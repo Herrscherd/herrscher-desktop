@@ -65,23 +65,23 @@ export function formatMemoryFigure(language: Language, bytes: number): string {
   );
 }
 
-function gibibyteFormat(language: Language, decimals: number): Intl.NumberFormat {
+function formatGibibytes(language: Language, bytes: number, decimals: number): string {
   return cachedNumberFormat(language, {
     style: "unit",
     unit: "gigabyte",
     unitDisplay: "short",
     maximumFractionDigits: decimals,
-  });
+  })
+    .format(bytes / bytesPerGibibyte)
+    .replace("\u202f", "\u00a0");
 }
 
 export function formatMemory(language: Language, bytes: number): string {
-  return gibibyteFormat(language, 0).format(bytes / bytesPerGibibyte);
+  return formatGibibytes(language, bytes, 0);
 }
 
 export function formatDiskSize(language: Language, bytes: number): string {
-  return gibibyteFormat(language, 1)
-    .format(bytes / bytesPerGibibyte)
-    .replace("\u202f", "\u00a0");
+  return formatGibibytes(language, bytes, 1);
 }
 
 export function formatSeconds(language: Language, milliseconds: number): string {
@@ -107,4 +107,8 @@ export function formatDateTime(language: Language, value: string | number): stri
     dateTimeFormats.set(language, format);
   }
   return format.format(date);
+}
+
+export function capitalized(words: string): string {
+  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
 }

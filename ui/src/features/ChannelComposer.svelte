@@ -1,53 +1,70 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Card, ChannelInput, Code, Stack, Text } from "../lib/ui";
+import { Button, ChannelInput, Code, Stack } from "../lib/ui";
+import type { ChannelDraft, Undelivered } from "../model/channelDraft.svelte";
 import { type Cast, recipientsOf } from "../model/channelFeed";
-import type { Draft } from "../model/draft.svelte";
-import { failureLead } from "../model/failure";
-import type { ChannelRefusal } from "../model/workspace.svelte";
 import AttachedFiles from "./AttachedFiles.svelte";
+import UndeliveredCard from "./UndeliveredCard.svelte";
 
 interface Props {
-  draft: Draft;
+  draft: ChannelDraft;
   channel: string;
   cast: Cast;
   fallback: string;
+  escalatesToPrincipal?: boolean;
   disabled: boolean;
-  ondeliver: (text: string, recipients: readonly string[]) => Promise<ChannelRefusal | null>;
+  ondeliver: (text: string, recipients: readonly string[]) => Promise<Undelivered>;
+  onresend: (undelivered: Undelivered) => void;
+  ongiveup: (undelivered: Undelivered) => void;
 }
 
-let { draft, channel, cast, fallback, disabled, ondeliver }: Props = $props();
+let { draft, channel, cast, fallback, escalatesToPrincipal = false, disabled, ondeliver, onresend, ongiveup }: Props = $props();
 
 const { t } = useLocale();
+const principalMention = $derived(`@${cast.vendor === "" ? cast.parent : cast.vendor}`);
 const attachments = $derived(draft.attachments);
-let busy = $state(false);
-let refused = $state<ChannelRefusal | null>(null);
+let refusals = $state.raw<Undelivered>([]);
 
 async function send(text: string) {
-  busy = true;
-  refused = null;
-  refused = await ondeliver(text, recipientsOf(text, cast, fallback));
-  busy = false;
+  refusals = [];
+  refusals = await ondeliver(text, recipientsOf(text, cast, fallback));
 }
 </script>
 
-{#if refused !== null}
-  <Card tone="err">
-    <Text size="md" weight={500} tone="fg">{t("salon.sendFailed", { name: refused.name })}</Text>
-    <Text size="md" tone="mu">{failureLead(refused.failure, t)}</Text>
-  </Card>
+{#if refusals.length > 0 || draft.undelivered.length > 0}
+  <Stack gap={2} paddingCss="0 var(--space-14) var(--space-8)">
+    {#if refusals.length > 0}
+      <UndeliveredCard {refusals} {cast} />
+    {/if}
+    {#each draft.undelivered as undelivered (undelivered)}
+      <UndeliveredCard refusals={undelivered} {cast}>
+        {#snippet actions()}
+          <Button variant="secondary" size="sm" disabled={disabled || draft.sending} onclick={() => onresend(undelivered)}>{t("salon.resend")}</Button>
+          <Button variant="ghost" size="sm" disabled={draft.sending} onclick={() => ongiveup(undelivered)}>{t("salon.giveUp")}</Button>
+        {/snippet}
+      </UndeliveredCard>
+    {/each}
+  </Stack>
 {/if}
-<Stack paddingCss="0 var(--space-14)"><AttachedFiles {attachments} disabled={busy} /></Stack>
+<Stack paddingCss="0 var(--space-14)"><AttachedFiles {attachments} disabled={draft.sending} /></Stack>
 <ChannelInput
   bind:value={draft.text}
-  label={t("salon.composerLabel", { channel })}
+  label={escalatesToPrincipal
+    ? t("lineage.composerLabel", { name: fallback, mention: principalMention })
+    : t("salon.composerLabel", { channel })}
   sendLabel={t("composer.send")}
   attachLabel={t("composer.attach")}
   onattach={() => attachments.choose()}
   {disabled}
-  {busy}
+  busy={draft.sending}
   onsubmit={send}
   onempty={() => attachments.needText()}
 >
-  {#snippet hint()}{t("salon.composerBefore", { channel })} <Code>@</Code> {t("salon.composerAfter")}{/snippet}
+  {#snippet hint()}
+    {#if escalatesToPrincipal}
+      {t("lineage.composerBefore", { name: fallback })} <Code>{principalMention}</Code> {t("lineage.composerAfter")}
+    {:else}
+      {t("salon.composerBefore", { channel })} <Code>@</Code> {t("salon.composerAfter")}
+    {/if}
+  {/snippet}
 </ChannelInput>

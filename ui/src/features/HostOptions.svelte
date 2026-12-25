@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Listbox, ListboxOption, Stack, Text } from "../lib/ui";
-import { type HostRow, localHostName } from "../model/hosts";
+import { type HostRow, localHostName, remoteHostsOf } from "../model/hosts";
 
 interface Props {
   value: string;
@@ -32,7 +32,7 @@ function optionId(index: number): string {
       <Text size="caption" tone="di" truncate>{localHostName}</Text>
     </Stack>
   </ListboxOption>
-  {#each hosts as host, position (host.name)}
+  {#each remoteHostsOf(hosts) as host, position (host.name)}
     <ListboxOption
       id={optionId(position + 1)}
       index={position + 1}

@@ -32,6 +32,11 @@ const APPROVAL_RISKS = ["low", "medium", "high"] as const;
 
 export type ApprovalRisk = (typeof APPROVAL_RISKS)[number];
 
+export interface QuotedReply {
+  who: string;
+  text: string;
+}
+
 export interface ToolMeasures {
   added?: number;
   removed?: number;
@@ -84,7 +89,7 @@ type Frame<T extends EventType, Payload extends object = object> = Envelope & {
 } & Payload;
 
 export type EventFrame =
-  | Frame<"chunk", { text: string; table: ReplyTable | null }>
+  | Frame<"chunk", { text: string; table: ReplyTable | null; quote: QuotedReply | null }>
   | Frame<"thinking", { text: string }>
   | Frame<"status", { text: string; toolCall: ToolCall | null }>
   | Frame<"tool_done", { toolCall: ToolCall | null }>
@@ -267,6 +272,15 @@ function toolCallOf(value: unknown): ToolCall | null {
   };
 }
 
+function quotedReplyOf(value: unknown): QuotedReply | null {
+  if (!isFields(value)) {
+    return null;
+  }
+  const who = textOf(value.who);
+  const text = textOf(value.text);
+  return who === "" || text === "" ? null : { who, text };
+}
+
 function subagentOf(value: unknown): Subagent | null {
   if (!isFields(value)) {
     return null;
@@ -319,7 +333,13 @@ function menuOf(value: unknown): MenuPayload | null {
 function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFrame {
   switch (t) {
     case "chunk":
-      return { ...envelope, t, text: textOf(fields.text), table: replyTableOf(fields.block) };
+      return {
+        ...envelope,
+        t,
+        text: textOf(fields.text),
+        table: replyTableOf(fields.block),
+        quote: quotedReplyOf(fields.quote),
+      };
     case "thinking":
       return { ...envelope, t, text: textOf(fields.text) };
     case "status":

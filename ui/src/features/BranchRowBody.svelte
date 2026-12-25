@@ -33,7 +33,7 @@ function markOf(shown: BranchRow): { glyph: IconGlyph; tone: Tone } {
     case "pull":
       return { glyph: GitPullRequest, tone: "sage" };
     case "local":
-      return { glyph: GitBranch, tone: shown.local?.merged === true ? "dim" : "mu" };
+      return { glyph: GitBranch, tone: shown.local?.merged === true ? "merged" : "mu" };
     case "default":
       return { glyph: GitBranch, tone: "mu" };
   }

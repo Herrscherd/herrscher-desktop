@@ -24,11 +24,16 @@ export interface ModelChoice {
   effort: string;
 }
 
+export interface NewBranch {
+  name: string;
+  origin: "typed" | "issue";
+}
+
 export interface SessionDraft {
   prompt: string;
   project: string;
   base: string;
-  branch: string;
+  branch: NewBranch | null;
   acceptsBranchName: boolean | null;
   agent: string;
   model: ModelChoice | null;
@@ -97,7 +102,7 @@ export function appSessionDraft(
     prompt,
     project,
     base: "",
-    branch: "",
+    branch: null,
     acceptsBranchName: null,
     agent: "",
     model: null,
@@ -119,11 +124,12 @@ export function withProject(draft: SessionDraft, project: string): SessionDraft 
   if (next === draft.project.trim()) {
     return { ...draft, project };
   }
-  return { ...draft, project, base: "", branch: "" };
+  const branch = draft.branch?.origin === "typed" ? draft.branch : null;
+  return { ...draft, project, base: "", branch };
 }
 
 function namedBranchOf(draft: SessionDraft): string {
-  return draft.shared ? "" : draft.branch;
+  return draft.shared || draft.branch === null ? "" : draft.branch.name;
 }
 
 export function canLaunch(draft: SessionDraft): boolean {
@@ -136,8 +142,22 @@ export function canLaunch(draft: SessionDraft): boolean {
   );
 }
 
+const paragraphBreak = "\n\n";
+
+function startsParagraph(prompt: string, start: string): boolean {
+  const opening = start.trim();
+  return prompt
+    .split(paragraphBreak)
+    .some(
+      (paragraph) => paragraph.startsWith(opening) && !/^\S/.test(paragraph.slice(opening.length)),
+    );
+}
+
 export function withStart(prompt: string, placed: string, start: string): string {
-  return prompt.trim() === "" || prompt === placed ? start : `${prompt.trimEnd()}\n\n${start}`;
+  if (prompt.trim() === "" || prompt === placed) {
+    return start;
+  }
+  return startsParagraph(prompt, start) ? prompt : `${prompt.trimEnd()}${paragraphBreak}${start}`;
 }
 
 function accountNamesOf(vendor: string, accounts: readonly AccountLimits[]): string[] {
@@ -173,22 +193,13 @@ export function shownAccountOf(
   return names.length === 1 && only !== undefined ? only : "";
 }
 
-function onNamedBranch(call: VerbCall, branch: string): VerbCall {
-  return { verb: { ...call.verb, open: true }, input: { ...call.input, branch } };
-}
-
 export type SessionCreation =
   | { kind: "ready"; call: VerbCall }
   | { kind: "refused"; reason: MessageKey };
 
 export function sessionCreation(name: string, draft: SessionDraft): SessionCreation {
-  const call = sessionCreateCall(name, draft);
-  const branch = namedBranchOf(draft);
-  if (branch === "") {
-    return { kind: "ready", call };
-  }
-  return draft.acceptsBranchName === true
-    ? { kind: "ready", call: onNamedBranch(call, branch) }
+  return namedBranchOf(draft) === "" || draft.acceptsBranchName === true
+    ? { kind: "ready", call: sessionCreateCall(name, draft) }
     : { kind: "refused", reason: "newSession.branchNotAnnounced" };
 }
 
@@ -198,6 +209,7 @@ function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
     name,
     project: draft.project.trim(),
     base: orAbsent(draft.base.trim()),
+    branch: orAbsent(namedBranchOf(draft)),
     model: draft.model?.id,
     vendor: draft.model?.vendor,
     effort: orAbsent(draft.model?.effort ?? ""),

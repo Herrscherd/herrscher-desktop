@@ -6,23 +6,22 @@ export function svgDataUrl(svg: string): string {
 
 const paintColour = /(?:fill|stop-color)="#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})"/g;
 const greySpread = 4;
+const darkestOnDark = 0xc0;
+const lightestOnLight = 0x40;
 
 function channelsOf(hex: string): number[] {
   const digits = hex.length === 3 ? [...hex].map((digit) => digit + digit) : hex.match(/../g);
   return (digits ?? []).map((pair) => Number.parseInt(pair, 16));
 }
 
-export interface Ink {
-  onLight: string;
-  onDark: string;
+const themeInk = "var(--fg)";
+
+function coloursOf(svg: string): Set<string> {
+  return new Set([...svg.matchAll(paintColour)].map(([, hex = ""]) => hex.toLowerCase()));
 }
 
-const themeInk = "var(--fg)";
-const darkestOnDark = 0xc0;
-const lightestOnLight = 0x40;
-
-export function inkOf(svg: string): Ink | null {
-  const colours = new Set([...svg.matchAll(paintColour)].map(([, hex = ""]) => hex.toLowerCase()));
+export function inkOf(svg: string): string | null {
+  const colours = coloursOf(svg);
   const [only] = colours;
   if (colours.size !== 1 || only === undefined) {
     return null;
@@ -33,8 +32,12 @@ export function inkOf(svg: string): Ink | null {
   if (lightest - darkest > greySpread) {
     return null;
   }
-  return {
-    onLight: lightest <= lightestOnLight ? `#${only}` : themeInk,
-    onDark: darkest >= darkestOnDark ? `#${only}` : themeInk,
-  };
+  const onLight = lightest <= lightestOnLight ? `#${only}` : themeInk;
+  const onDark = darkest >= darkestOnDark ? `#${only}` : themeInk;
+  return `light-dark(${onLight}, ${onDark})`;
+}
+
+export function markColour(svg: string): string | null {
+  const [first] = coloursOf(svg);
+  return inkOf(svg) ?? (first === undefined ? null : `#${first}`);
 }

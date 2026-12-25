@@ -154,8 +154,8 @@ onMount(() => {
 
 {#snippet footerLine()}
   {#if version !== ""}
-    <Stack direction="row" gap={2} align="center">
-      <Dot tone="live" />
+    <Stack direction="row" gap={2} align="center" height="100%">
+      <Dot tone="ok" />
       <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
     </Stack>
   {/if}

@@ -125,7 +125,9 @@
   --mono-key: "JetBrains Mono", monospace;
   --motion: 150ms;
   --r-xs: 5px;
+  --r-row: 6px;
   --r-sm: 7px;
+  --r-tile: 8px;
   --r-md: 10px;
   --r-lg: 14px;
   --foot: light-dark(rgba(0, 0, 0, 0.02), rgba(255, 255, 255, 0.015));
@@ -157,6 +159,7 @@
   --share-2: light-dark(#5c5c5c, #a3a3a3);
   --share-3: light-dark(#919191, #6e6e6e);
   --rail-add: light-dark(#767676, #6e6e6e);
+  --branch-merged: light-dark(#767676, #6e6e6e);
   --bank-unreviewed: light-dark(#919191, #6e6e6e);
   --bank-keep: light-dark(#059669, #34d399);
   --bank-maybe: light-dark(#d97706, #fbbf24);
@@ -270,6 +273,7 @@
   --size-380: 380px;
   --size-440: 440px;
   --size-560: 560px;
+  --size-760: 760px;
   --size-840: 840px;
   --monogram-edge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.07));
 }
@@ -368,8 +372,8 @@ body {
   color: var(--pri-soft);
 }
 
-[data-tone="dim"] {
-  color: var(--rail-add);
+[data-tone="merged"] {
+  color: var(--branch-merged);
 }
 
 [data-tone="warn-soft"] {

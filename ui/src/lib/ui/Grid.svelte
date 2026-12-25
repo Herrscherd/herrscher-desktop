@@ -46,7 +46,12 @@ let { gap = 4, wide = false, pair = false, minColumn = undefined, children }: Pr
 
   @container (min-width: 880px) {
     .grid.wide {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      display: flex;
+    }
+
+    .grid.wide > :global(*) {
+      flex: 1 1 0;
+      min-width: 0;
     }
   }
 </style>

@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { SessionSignals } from "./groups";
 import { parseSessionListing } from "./sessions";
 import {
+  canBeStopped,
   hasThread,
   isLive,
   lastSpokeSince,
   launchPoints,
+  leadState,
   listedState,
   type ThreadRow,
   threadRows,
@@ -82,6 +84,45 @@ describe("threadState", () => {
     expect(isLive("ready")).toBe(false);
     expect(isLive("done")).toBe(false);
     expect(isLive("paused")).toBe(false);
+  });
+});
+
+describe("canBeStopped", () => {
+  const stoppable: Record<ThreadRow["state"], boolean> = {
+    working: true,
+    awaiting: true,
+    ready: false,
+    done: false,
+    paused: false,
+    archived: false,
+    unknown: false,
+  };
+
+  it.each(Object.entries(stoppable))("a sub-agent %s: %s", (state, expected) => {
+    expect(canBeStopped(state as ThreadRow["state"])).toBe(expected);
+  });
+});
+
+describe("leadState", () => {
+  const threadsIn = (overview: "working" | "idle") =>
+    threadRows(
+      [
+        { ...threadOf("running", {}), name: "protocole" },
+        { ...threadOf("running", {}), name: "schema", parent: "protocole" },
+      ],
+      "protocole",
+      () => ({ overview, awaiting: false }),
+    );
+
+  it("keeps a lead between two turns at work while a sub-agent is live", () => {
+    expect(leadState("done", threadsIn("working"))).toBe("working");
+    expect(leadState("done", threadsIn("idle"))).toBe("done");
+  });
+
+  it("never hides an approval, a pause or an unread state of the lead itself", () => {
+    for (const own of ["awaiting", "paused", "archived", "unknown"] as const) {
+      expect(leadState(own, threadsIn("working"))).toBe(own);
+    }
   });
 });
 

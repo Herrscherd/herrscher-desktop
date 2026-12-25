@@ -12,7 +12,7 @@ export type Tone =
   | "sage"
   | "pri"
   | "pri-soft"
-  | "dim"
+  | "merged"
   | "title"
   | "title-active"
   | "warn-soft"

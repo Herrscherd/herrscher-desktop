@@ -10,7 +10,7 @@ export function popoverTop(
   anchor: AnchorSpan,
   height: number,
   windowHeight: number,
-  anchorGap: number = popoverAnchorGap,
+  anchorGap = popoverAnchorGap,
 ): number {
   const below = anchor.bottom + anchorGap;
   const lowest = windowHeight - height - popoverEdgeGap;

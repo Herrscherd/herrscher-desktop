@@ -1,11 +1,13 @@
 use std::collections::HashMap;
 use std::env;
+use std::ffi::OsStr;
 use std::fs::{self, DirBuilder, File, Metadata, OpenOptions};
 use std::io::{self, Read};
 #[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use rfd::AsyncFileDialog;
 use serde::Serialize;
@@ -22,6 +24,8 @@ const MOST_BYTES: u64 = 10 * 1024 * 1024;
 const MOST_FILES: usize = 8;
 const STAGING_FOLDER: &str = "herrscher-attachments";
 const RUN_PREFIX: &str = "desktop-";
+const LOCK_FILE: &str = "lock";
+const DEAD_RUN_KEPT_FOR: Duration = Duration::from_hours(7 * 24);
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum AttachmentError {
@@ -99,9 +103,15 @@ struct KeptCopy {
     handed_over: bool,
 }
 
+#[derive(Debug)]
+struct Run {
+    folder: PathBuf,
+    lock: File,
+}
+
 #[derive(Debug, Default)]
 struct Shelf {
-    run: Option<PathBuf>,
+    run: Option<Run>,
     slots: u64,
     copies: HashMap<String, KeptCopy>,
 }
@@ -132,11 +142,11 @@ impl Staging {
 
     fn next_slot(&self) -> io::Result<PathBuf> {
         let mut held = self.shelf();
-        let run = match held.run.take().filter(|run| run.is_dir()) {
+        let run = match held.run.take().filter(|run| run.folder.is_dir()) {
             Some(run) => run,
             None => open_run(&self.root)?,
         };
-        let slot = run.join(held.slots.to_string());
+        let slot = run.folder.join(held.slots.to_string());
         held.slots = held.slots.saturating_add(1);
         held.run = Some(run);
         Ok(slot)
@@ -199,8 +209,13 @@ impl Staging {
         if held.copies.is_empty()
             && let Some(run) = held.run.take()
         {
-            remove(&run);
+            drop(run.lock);
+            remove(&run.folder);
         }
+    }
+
+    pub(crate) fn sweep(&self) {
+        remove_dead_runs(&self.root, DEAD_RUN_KEPT_FOR).unwrap_or_default();
     }
 }
 
@@ -243,7 +258,56 @@ fn same_owner(folder: &Metadata, ours: &Metadata) -> bool {
     same
 }
 
-fn open_run(root: &Path) -> io::Result<PathBuf> {
+fn gate_of(root: &Path) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    options.mode(0o600);
+    let gate = options.open(root.join(LOCK_FILE))?;
+    gate.lock()?;
+    Ok(gate)
+}
+
+fn is_unlocked(run: &Path) -> bool {
+    match OpenOptions::new().write(true).open(run.join(LOCK_FILE)) {
+        Ok(lock) => lock.try_lock().is_ok(),
+        Err(error) => error.kind() == io::ErrorKind::NotFound,
+    }
+}
+
+fn is_our_run(folder: &Path, root: &Metadata) -> bool {
+    folder
+        .file_name()
+        .and_then(OsStr::to_str)
+        .is_some_and(|name| name.starts_with(RUN_PREFIX))
+        && folder
+            .symlink_metadata()
+            .is_ok_and(|found| found.is_dir() && same_owner(&found, root))
+}
+
+fn is_older_than(folder: &Path, age: Duration) -> bool {
+    folder
+        .symlink_metadata()
+        .and_then(|found| found.modified())
+        .is_ok_and(|modified| modified.elapsed().is_ok_and(|elapsed| elapsed > age))
+}
+
+fn remove_dead_runs(root: &Path, kept_for: Duration) -> io::Result<()> {
+    let found = root.symlink_metadata()?;
+    if !closed_to_others(&found) {
+        return Err(not_private());
+    }
+    let _gate = gate_of(root)?;
+    for entry in root.read_dir()? {
+        let folder = entry?.path();
+        if is_our_run(&folder, &found) && is_older_than(&folder, kept_for) && is_unlocked(&folder) {
+            remove(&folder);
+        }
+    }
+    Ok(())
+}
+
+fn open_run(root: &Path) -> io::Result<Run> {
     match private_folder(root) {
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
         outcome => outcome?,
@@ -252,6 +316,7 @@ fn open_run(root: &Path) -> io::Result<PathBuf> {
     if !closed_to_others(&found) {
         return Err(not_private());
     }
+    let _gate = gate_of(root)?;
     let mut naming = tempfile::Builder::new();
     naming.prefix(RUN_PREFIX);
     #[cfg(unix)]
@@ -260,7 +325,12 @@ fn open_run(root: &Path) -> io::Result<PathBuf> {
     if !same_owner(&found, &run.path().symlink_metadata()?) {
         return Err(not_private());
     }
-    Ok(run.keep())
+    let lock = private_file(&run.path().join(LOCK_FILE))?;
+    lock.lock()?;
+    Ok(Run {
+        folder: run.keep(),
+        lock,
+    })
 }
 
 fn is_readable(path: &Path) -> bool {
@@ -376,13 +446,16 @@ mod tests {
     #[cfg(unix)]
     use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
     use std::path::{Path, PathBuf};
+    use std::time::Duration;
+    #[cfg(unix)]
+    use std::time::SystemTime;
     use std::{env, fs, io, slice};
 
     use tempfile::TempDir;
 
     use super::{
-        AttachmentCode, AttachmentError, MOST_BYTES, MOST_FILES, Staging, copy_into, open_run,
-        private_file,
+        AttachmentCode, AttachmentError, MOST_BYTES, MOST_FILES, RUN_PREFIX, Staging, copy_into,
+        open_run, private_file, remove_dead_runs,
     };
 
     struct Desk {
@@ -403,13 +476,36 @@ mod tests {
             Ok(path)
         }
 
+        fn copy_of_a_dead_launch(&self) -> Result<PathBuf, io::Error> {
+            let source = self.holding("notes.md", b"")?;
+            let dead = Staging::under(self.staging.root.clone());
+            let left = dead.stage(&source).map_err(|error| told(&error))?;
+            dead.hand_over(slice::from_ref(&left.path));
+            Ok(PathBuf::from(left.path))
+        }
+
+        fn runs(&self) -> Result<Vec<PathBuf>, io::Error> {
+            folders_in(&self.staging.root)
+        }
+
         fn copies(&self) -> Result<usize, io::Error> {
             let mut found = 0_usize;
-            for run in fs::read_dir(&self.staging.root)? {
-                found = found.saturating_add(fs::read_dir(run?.path())?.count());
+            for run in self.runs()? {
+                found = found.saturating_add(folders_in(&run)?.len());
             }
             Ok(found)
         }
+    }
+
+    fn folders_in(parent: &Path) -> Result<Vec<PathBuf>, io::Error> {
+        let mut folders = Vec::new();
+        for entry in fs::read_dir(parent)? {
+            let path = entry?.path();
+            if path.is_dir() {
+                folders.push(path);
+            }
+        }
+        Ok(folders)
     }
 
     fn told(error: &AttachmentError) -> io::Error {
@@ -513,7 +609,9 @@ mod tests {
     #[test]
     fn opens_a_new_folder_at_every_launch() -> Result<(), io::Error> {
         let desk = Desk::new()?;
-        assert_ne!(open_run(&desk.staging.root)?, open_run(&desk.staging.root)?);
+        let first = open_run(&desk.staging.root)?;
+        let second = open_run(&desk.staging.root)?;
+        assert_ne!(first.folder, second.folder);
         Ok(())
     }
 
@@ -640,7 +738,7 @@ mod tests {
         let source = desk.holding("notes.md", b"")?;
         desk.staging.stage(&source).map_err(|error| told(&error))?;
         desk.staging.close();
-        assert_eq!(fs::read_dir(&desk.staging.root)?.count(), 0);
+        assert_eq!(desk.runs()?, Vec::<PathBuf>::new());
         Ok(())
     }
 
@@ -654,6 +752,72 @@ mod tests {
         desk.staging.close();
         assert!(Path::new(&sent.path).exists());
         assert!(!Path::new(&unsent.path).exists());
+        Ok(())
+    }
+
+    #[test]
+    fn keeps_the_handed_over_copy_of_a_recently_dead_launch() -> Result<(), io::Error> {
+        let desk = Desk::new()?;
+        let copy = desk.copy_of_a_dead_launch()?;
+        desk.staging.sweep();
+        assert!(copy.exists());
+        Ok(())
+    }
+
+    #[test]
+    fn sweeps_the_folders_of_launches_dead_for_long() -> Result<(), io::Error> {
+        let desk = Desk::new()?;
+        desk.copy_of_a_dead_launch()?;
+        fs::create_dir(desk.staging.root.join(format!("{RUN_PREFIX}unlocked")))?;
+        remove_dead_runs(&desk.staging.root, Duration::ZERO)?;
+        assert_eq!(desk.runs()?, Vec::<PathBuf>::new());
+        Ok(())
+    }
+
+    #[test]
+    fn keeps_the_old_folder_of_a_living_launch() -> Result<(), io::Error> {
+        let desk = Desk::new()?;
+        let source = desk.holding("notes.md", b"")?;
+        let read = desk.staging.stage(&source).map_err(|error| told(&error))?;
+        remove_dead_runs(&desk.staging.root, Duration::ZERO)?;
+        assert!(Path::new(&read.path).exists());
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn keeps_a_dead_folder_dated_in_the_future() -> Result<(), io::Error> {
+        let desk = Desk::new()?;
+        let copy = desk.copy_of_a_dead_launch()?;
+        let later = SystemTime::now()
+            .checked_add(Duration::from_hours(1))
+            .ok_or(io::ErrorKind::InvalidInput)?;
+        for run in desk.runs()? {
+            fs::File::open(run)?.set_modified(later)?;
+        }
+        remove_dead_runs(&desk.staging.root, Duration::ZERO)?;
+        assert!(copy.exists());
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sweeps_neither_a_link_nor_a_folder_it_did_not_name() -> Result<(), io::Error> {
+        let desk = Desk::new()?;
+        drop(open_run(&desk.staging.root)?);
+        let elsewhere = desk.folder.path().join("elsewhere");
+        let foreign = desk.staging.root.join("herrscher-1");
+        for folder in [&elsewhere, &foreign] {
+            fs::create_dir(folder)?;
+            fs::write(folder.join("notes.md"), b"")?;
+        }
+        let link = desk.staging.root.join("desktop-link");
+        symlink(&elsewhere, &link)?;
+        remove_dead_runs(&desk.staging.root, Duration::ZERO)?;
+        assert!(elsewhere.join("notes.md").exists());
+        assert!(foreign.join("notes.md").exists());
+        assert!(link.is_symlink());
+        assert_eq!(desk.runs()?.len(), 2);
         Ok(())
     }
 }

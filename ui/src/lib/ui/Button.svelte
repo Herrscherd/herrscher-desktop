@@ -4,6 +4,7 @@ import DisclosureChevron from "./DisclosureChevron.svelte";
 import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
+import type { Tone } from "./tone";
 
 interface Props extends Fidable {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
@@ -11,7 +12,8 @@ interface Props extends Fidable {
   icon?: IconGlyph | undefined;
   iconSize?: 12 | 13 | 14 | 16;
   iconStrokeWidth?: 1.75 | 2;
-  iconEndSize?: 11 | 12 | 14 | undefined;
+  iconEndSize?: 11 | 12 | undefined;
+  iconEndTone?: Tone | undefined;
   loose?: boolean;
   iconBleed?: boolean;
   insetStart?: boolean;
@@ -44,6 +46,7 @@ let {
   iconSize,
   iconStrokeWidth = 1.75,
   iconEndSize = undefined,
+  iconEndTone = undefined,
   loose = false,
   iconBleed = false,
   insetStart = false,
@@ -80,11 +83,11 @@ const descriptionId = `${uid}-description`;
   class="button"
   data-variant={variant}
   data-size={size}
+  class:grow
   class:loose
   class:iconBleed
   class:insetStart
   class:truncate
-  class:grow
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
@@ -108,7 +111,7 @@ const descriptionId = `${uid}-description`;
   {#if disclosureOpen !== undefined}
     <DisclosureChevron open={disclosureOpen} size={glyphSize} />
   {:else if iconEnd}
-    <Icon glyph={iconEnd} size={iconEndSize ?? glyphSize} tone={iconEndSize === undefined ? undefined : "di"} />
+    <Icon glyph={iconEnd} size={iconEndSize ?? glyphSize} tone={iconEndTone} />
   {/if}
   {#if description !== undefined}
     <span id={descriptionId} hidden>{description}</span>
@@ -116,6 +119,11 @@ const descriptionId = `${uid}-description`;
 </button>
 
 <style>
+  .button.grow {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
   .button {
     height: 28px;
     padding: 0 var(--space-10);
@@ -176,11 +184,6 @@ const descriptionId = `${uid}-description`;
     min-width: 0;
     max-width: 100%;
     justify-content: flex-start;
-  }
-
-  .button.grow {
-    flex: 1 1 auto;
-    justify-content: center;
   }
 
   .button.loose {

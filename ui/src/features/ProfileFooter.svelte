@@ -3,7 +3,7 @@ import { useLocale } from "../i18n/context";
 import { AccountButton, Icon, ListItem, Popover, Server, Settings, ShieldCheck, Text } from "../lib/ui";
 import { humanPaint } from "../model/channel";
 import { formatDollars } from "../model/format";
-import { hostTable } from "../model/hosts";
+import { awakeHosts } from "../model/hosts";
 import { nativeRoute, type Route, settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import type { Workspace } from "../model/workspace.svelte";
@@ -20,7 +20,7 @@ const id = $props.id();
 let open = $state(false);
 const name = $derived(workspace.person?.name ?? "");
 const hosts = $derived.by(() => {
-  const count = hostTable(workspace.hostRows).length;
+  const count = awakeHosts(workspace.hostRows).length;
   return t(count === 1 ? "profile.hosts.one" : "profile.hosts.many", { count });
 });
 const spend = $derived(

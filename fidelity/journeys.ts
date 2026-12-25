@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { type Browser, chromium, type Page } from "playwright";
+import { animationsEnded } from "./settle.ts";
 
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
@@ -36,9 +37,7 @@ type PartName = keyof typeof newSessionParts;
 type PartBoxes = Record<PartName, { x: number; y: number; width: number; height: number }>;
 
 async function partBoxes(page: Page): Promise<PartBoxes> {
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((animation) => animation.finished)),
-  );
+  await animationsEnded(page);
   const measured = await Promise.all(
     Object.entries(newSessionParts).map(async ([name, selector]) => {
       const box = await page.locator(selector).boundingBox();
@@ -84,6 +83,18 @@ function assertAttached({ menu, "bouton de branche": trigger }: PartBoxes) {
   }
 }
 
+async function openSessionAgents(page: Page, session: string) {
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").getByRole("combobox").fill(session);
+  await page
+    .getByRole("option", { name: new RegExp(session) })
+    .first()
+    .click();
+  const panel = page.getByRole("complementary", { name: "Détails de la session" });
+  await panel.getByRole("radio", { name: "Agents", exact: true }).click();
+  await panel.getByText("Ramener dans la session").waitFor({ state: "visible" });
+}
+
 const narrowWidths = [720, 820, 1100];
 
 async function sessionBarFits(page: Page, fixture: string) {
@@ -107,6 +118,34 @@ const journeys: Journey[] = [
       await button(page, "inventaire-tui, voir la lignée").click();
       await button(page, "Ramener dans la session").click();
       await page.getByLabel("Message à la session", { exact: true }).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "un sous-agent qui attend un accord peut être arrêté, et le refus du démon se voit",
+    async (page) => {
+      await open(page, "SubagentsFil");
+      await sidebar(page)
+        .getByRole("button", { name: /^schema-draft/ })
+        .click();
+      await button(page, "Arrêter le sous-agent").waitFor({ state: "visible" });
+      await button(page, "schema-draft, voir la lignée").click();
+      await page
+        .getByLabel(/^Agents précédents de « .+ », \d+/)
+        .first()
+        .waitFor({ state: "visible" });
+      await button(page, "Arrêter le sous-agent").first().click();
+      await seen(page, "Arrêt refusé");
+      await seen(page, "fixture: session interrupt --name=schema-draft");
+    },
+  ],
+  [
+    "le panneau d'une session ne propose d'arrêter qu'un sous-agent vivant",
+    async (page) => {
+      await open(page, "SessionSousAgents");
+      await openSessionAgents(page, "schema-draft");
+      await button(page, "Arrêter le sous-agent").waitFor({ state: "visible" });
+      await openSessionAgents(page, "revue-schema");
+      await button(page, "Arrêter le sous-agent").waitFor({ state: "detached" });
     },
   ],
   [
@@ -182,6 +221,44 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "choisir deux fois la même issue ne l'écrit qu'une fois dans la consigne",
+    async (page) => {
+      await open(page, "NouvelleSessionBranche");
+      const issue = page.locator('[data-fid="issue-277"]');
+      await issue.click();
+      const once = await page.locator("textarea").inputValue();
+      await issue.click();
+      const twice = await page.locator("textarea").inputValue();
+      if (once !== twice) {
+        throw new Error(`consigne après le second choix : ${twice}`);
+      }
+    },
+  ],
+  [
+    "changer de projet garde la branche tapée et retire celle que l'issue proposait",
+    async (page) => {
+      const change = async (from: string, to: string) => {
+        await button(page, from).click();
+        await page.getByRole("option", { name: to }).click();
+      };
+      await open(page, "NouvelleSessionBranche");
+      await button(page, "#277 propose fix/277-etat-legacy").click();
+      const proposed = page.getByRole("button", { name: /fix\/277-etat-legacy/ });
+      await proposed.waitFor({ state: "visible" });
+      await change("Herrscherd/herrscher", "neublox");
+      await proposed.waitFor({ state: "detached" });
+      await change("neublox", "herrscher");
+      await button(page, "origin/master").click();
+      await page.getByRole("combobox").fill("fix/tapee");
+      await page.getByText("Créer fix/tapee").waitFor({ state: "visible" });
+      await page.keyboard.press("Enter");
+      const typed = page.getByRole("button", { name: /fix\/tapee/ });
+      await typed.waitFor({ state: "visible" });
+      await change("Herrscherd/herrscher", "neublox");
+      await typed.waitFor({ state: "visible" });
+    },
+  ],
+  [
     "avec un fil ouvert à côté, Entrée n'approuve que depuis la conversation qui porte l'accord",
     async (page) => {
       await open(page, "SubagentsFil");
@@ -198,6 +275,23 @@ const journeys: Journey[] = [
       await request.getByText("go test ./core/contracts/... -run Schema").click();
       await page.keyboard.press("Enter");
       await answered.first().waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "un message refusé par un seul des agents visés se renvoie à lui seul ou s'abandonne",
+    async (page) => {
+      await open(page, "SubagentsSalon");
+      const composer = page.getByLabel(/^Écrire dans #coulisses/);
+      await composer.fill("@schema-draft @inventaire-tui relisez");
+      await composer.press("Enter");
+      const unserved = page.getByText("Le message n’est pas parti vers inventaire-tui.");
+      await unserved.waitFor({ state: "visible" });
+      if ((await composer.inputValue()) !== "") {
+        throw new Error("le message déjà reçu par un agent est revenu au brouillon");
+      }
+      await button(page, "Renvoyer").click();
+      await button(page, "Abandonner").click();
+      await unserved.waitFor({ state: "detached" });
     },
   ],
   [
@@ -221,6 +315,36 @@ const journeys: Journey[] = [
     async (page) => {
       await open(page, "ModeImages");
       await page.getByRole("button", { name: /^trié par : / }).waitFor();
+    },
+  ],
+  [
+    "la barre latérale nomme le sous-agent qui attend un accord pendant que son parent travaille",
+    async (page) => {
+      await open(page, "Flotte");
+      await sidebar(page)
+        .getByRole("button", {
+          name: /le sous-agent lecture-studio attend ton accord.*Synchro du studio Roblox/,
+        })
+        .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "le clavier fait lire l'outil et la commande entière avant de répondre à une demande",
+    async (page) => {
+      const command = "go test ./core/contracts/... -run Schema";
+      const tooltip = page.getByRole("tooltip");
+      await page.setViewportSize({ width: 1440, height: 240 });
+      await open(page, "Flotte");
+      await page.locator('[data-fid="fleet-new"]').focus();
+      await page.keyboard.press("Tab");
+      await button(page, `Autoriser Bash : ${command}`).and(page.locator(":focus")).waitFor();
+      await page.waitForTimeout(settleMs);
+      await tooltip.getByText("Bash", { exact: true }).waitFor({ state: "visible" });
+      await tooltip.getByText(command, { exact: true }).waitFor({ state: "visible" });
+      await page.keyboard.press("Tab");
+      await button(page, `Refuser Bash : ${command}`).and(page.locator(":focus")).waitFor();
+      await page.keyboard.press("Escape");
+      await tooltip.waitFor({ state: "detached" });
     },
   ],
 ];

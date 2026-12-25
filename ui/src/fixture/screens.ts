@@ -393,6 +393,19 @@ const localPerson = {
   organisations: [],
 };
 
+const executionDefaults = {
+  wait: "10m0s",
+  wait_min: "1m0s",
+  wait_max: "13m30s",
+  mode: "accept-edits",
+  session_cost: 5,
+  session_cost_max: 1000,
+  day_cost: 25,
+  day_cost_max: 1000,
+  subagents: true,
+  subscriptions: true,
+};
+
 const quietDaemon = {
   "whoami --json": JSON.stringify(localPerson),
   "config get --key=accounts.fallback": "true",
@@ -408,6 +421,7 @@ const quietDaemon = {
   "schedule list --json": "[]",
   "approve list --json": "[]",
   "approve granted --json": JSON.stringify({ granted: 0 }),
+  "approve defaults --json": JSON.stringify(executionDefaults),
   "ui contributions --json": JSON.stringify(fleetBrands),
   "ui catalog --json": "[]",
   "ui apps list --json": "[]",
@@ -479,19 +493,6 @@ const shellReplies = {
 const settingsReplies = {
   ...shellReplies,
   "health --json": JSON.stringify(settingsHealth),
-};
-
-const executionDefaults = {
-  wait: "10m0s",
-  wait_min: "1m0s",
-  wait_max: "13m30s",
-  mode: "accept-edits",
-  session_cost: 5,
-  session_cost_max: 1000,
-  day_cost: 25,
-  day_cost_max: 1000,
-  subagents: true,
-  subscriptions: true,
 };
 
 const executionRules = [
@@ -964,6 +965,7 @@ interface FleetSession {
   costCap?: number;
   state: "waiting" | "working" | "idle";
   activeSeconds: number;
+  startedSeconds?: number;
   pullRequest?: number;
   draft?: boolean;
   checks?: "none" | "pending" | "passed" | "failed" | "action_required";
@@ -990,6 +992,7 @@ interface AnnouncedRow {
   role?: "review";
   openPullRequests?: number;
   activity?: string;
+  previousAgentsTotal?: number;
 }
 
 function fleetExtras(session: FleetSession): Pick<SessionRow, "pullRequest" | "issue"> {
@@ -1040,7 +1043,7 @@ function fleetRow(session: FleetSession): SessionRow {
       ...(session.lastReplySeconds === undefined
         ? {}
         : { last_reply_at: secondsAgo(session.lastReplySeconds) }),
-      started_at: secondsAgo(session.activeSeconds),
+      started_at: secondsAgo(session.startedSeconds ?? session.activeSeconds),
     },
   };
 }
@@ -1069,7 +1072,7 @@ function fleetInfo(session: FleetSession) {
   };
 }
 
-const fleetApprovals = [
+const mainApprovals = [
   {
     id: "approbation-protocole",
     session: mainSession,
@@ -1077,35 +1080,6 @@ const fleetApprovals = [
     subject: "go test ./core/contracts/... -run Schema",
     rule: "go test",
     age: 40_000_000_000,
-  },
-  {
-    id: "approbation-roblox",
-    session: "synchro-studio-roblox",
-    tool: "Bash",
-    subject: "git push origin feat/studio-sync",
-    age: 240_000_000_000,
-  },
-];
-
-const fleetDetails: Record<string, Partial<FleetSession>> = {
-  [mainSession]: { state: "waiting" },
-  "synchro-studio-roblox": { state: "waiting" },
-};
-
-const fleetHosts = [
-  {
-    name: "build1",
-    ssh: "build1",
-    workspace: "",
-    load: 5.68,
-    loadat: minutesAgo(0),
-    cores: 8,
-    memorybytes: 64 * 1024 ** 3,
-    keychanged: "",
-    maxsessions: 0,
-    whenfull: "refuse",
-    projects: [],
-    allprojects: true,
   },
 ];
 
@@ -1131,7 +1105,7 @@ const protocolSessions: FleetSession[] = [
     effort: "high",
     account: "Personnel",
     cost: 1.84,
-    state: "working",
+    state: "idle",
     activeSeconds: 40,
     pullRequest: 286,
     checks: "passed",
@@ -1326,10 +1300,114 @@ function withDetails(details: Record<string, Partial<FleetSession>>): FleetSessi
   return protocolSessions.map((session) => ({ ...session, ...details[session.name] }));
 }
 
+const gibibyte = 1024 ** 3;
+
+const protocolHosts = [
+  {
+    name: "local",
+    local: true,
+    load: 3.04,
+    loadat: secondsAgo(20),
+    cores: 8,
+    memorybytes: 32 * gibibyte,
+    memoryusedbytes: 20.48 * gibibyte,
+    resourcesat: secondsAgo(20),
+    sessions: 5,
+  },
+  {
+    name: "build1",
+    ssh: "build1",
+    workspace: "",
+    load: 5.68,
+    loadat: secondsAgo(20),
+    cores: 8,
+    memorybytes: 64 * gibibyte,
+    memoryusedbytes: 30.72 * gibibyte,
+    resourcesat: secondsAgo(20),
+    reachable: true,
+    reachableat: secondsAgo(20),
+    sessions: 2,
+    keychanged: "",
+    maxsessions: 0,
+    whenfull: "refuse",
+    projects: [],
+    allprojects: true,
+  },
+  {
+    name: "runner-eu",
+    ssh: "runner-eu",
+    workspace: "",
+    keychanged: "",
+    maxsessions: 0,
+    whenfull: "refuse",
+    projects: [],
+    allprojects: true,
+    ephemeral: true,
+    hourlyprice: { amount: "0.31", currency: "USD" },
+    startable: true,
+  },
+];
+
+const spendStepSeconds = 40 * 60;
+const spendToday = 6.42;
+const spendYesterday = 7.04;
+const todaySpendHeights = [32, 38, 29, 44, 51, 42, 60, 56, 48, 64, 72, 58];
+const todayHeightTotal = todaySpendHeights.reduce((sum, height) => sum + height, 0);
+
+const yesterdayBuckets = 13;
+const nightBuckets = 11;
+
+const spendCosts = [
+  ...Array.from({ length: yesterdayBuckets }, () => spendYesterday / yesterdayBuckets),
+  ...Array.from({ length: nightBuckets }, () => 0),
+  ...todaySpendHeights.map((height) => (height * spendToday) / todayHeightTotal),
+];
+
+const protocolSpend = {
+  cost: spendToday + spendYesterday,
+  previousCost: 11.41,
+  unpriced: [],
+  buckets: spendCosts.map((cost, index) => ({
+    start: secondsAgo((spendCosts.length - index) * spendStepSeconds),
+    cost,
+    vendor: index === spendCosts.length - 2 ? "claude" : "codex",
+  })),
+  accounts: [
+    { vendor: "claude", account: "Personnel", cost: 6.34 },
+    { vendor: "claude", account: "VSK Studio", cost: 2.78 },
+    { vendor: "codex", account: "ChatGPT Plus", cost: 3.05 },
+    { vendor: "grok", account: "clé xAI", cost: 0.84 },
+    { vendor: "cursor", account: "", cost: 0.25 },
+    { vendor: "antigravity", account: "", cost: 0.2 },
+  ],
+};
+
+const protocolApprovals = [
+  {
+    id: "approbation-protocole",
+    session: "schema-draft",
+    tool: "Bash",
+    subject: "go test ./core/contracts/... -run Schema",
+    age: 40_000_000_000,
+  },
+  {
+    id: "approbation-roblox",
+    session: "lecture-studio",
+    tool: "Bash",
+    subject: "git push origin feat/studio-sync",
+    age: 240_000_000_000,
+  },
+];
+
 const protocolReplies: Record<string, string> = {
   ...sessionReplies(galleryRailProfile),
   ...fleetReplies(protocolSessions),
-  "host list --json": JSON.stringify(fleetHosts),
+  "usage --range=24h --json": JSON.stringify({
+    ...usageLimits,
+    at: new Date(fixtureNowMs).toISOString(),
+    spend: protocolSpend,
+  }),
+  "host list --json": JSON.stringify(protocolHosts),
   "health --json": JSON.stringify({
     ...health,
     checks: [
@@ -1347,7 +1425,7 @@ const protocolReplies: Record<string, string> = {
       age: 40_000_000_000,
     },
   ]),
-  "session changes --name=inventaire-tui --json": JSON.stringify({
+  "session changes --name=inventaire-tui --json --summary": JSON.stringify({
     base: "master",
     head: "inventaire-tui",
     files: [],
@@ -1404,6 +1482,23 @@ const threadReplies: Record<string, string> = {
       age: 40_000_000_000,
     },
   ]),
+};
+
+const lineageDetails: Record<string, Partial<FleetSession>> = {
+  [mainSession]: { startedSeconds: 1100, announced: { previousAgentsTotal: 31 } },
+  "migration-etat-daemon": { startedSeconds: 1500 },
+  "inventaire-tui": {
+    startedSeconds: 295,
+    announced: { activity: "lit les clients TUI et web" },
+  },
+  "schema-draft": { startedSeconds: 150 },
+};
+
+const lineageReplies: Record<string, string> = {
+  ...threadReplies,
+  ...fleetReplies(
+    withDetails(threadDetails).map((session) => ({ ...session, ...lineageDetails[session.name] })),
+  ),
 };
 
 function reviewReplies(
@@ -1502,7 +1597,7 @@ const galleryShellReplies = {
       ContextWindow: 0,
     },
   ]),
-  "approve list --json": JSON.stringify(fleetApprovals.slice(0, 1)),
+  "approve list --json": JSON.stringify(mainApprovals),
   "ui contributions --json": JSON.stringify([subagentProvider, ...galleryBundles]),
 };
 
@@ -1588,7 +1683,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     section: "approvals",
     replies: {
       ...settingsReplies,
-      "approve defaults --json": JSON.stringify(executionDefaults),
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
@@ -1644,12 +1738,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   Flotte: {
     kind: "view",
     view: "fleet",
+    overlay: { visited: [conversationPlace] },
     pinned: protocolPins,
     replies: {
       ...protocolReplies,
-      ...fleetReplies(withDetails(fleetDetails)),
-      "approve list --json": JSON.stringify(fleetApprovals),
-      "approve granted --json": JSON.stringify({ granted: 14 }),
+      "models list --json": JSON.stringify({
+        models: [
+          ...modelList.models,
+          { ...model("gpt-5.5", "gpt-5.5"), vendor: "codex" },
+          { ...model("grok-4", "Grok 4"), vendor: "grok" },
+          { ...model("gemini-3-pro", "Gemini 3 Pro"), vendor: "antigravity" },
+          { ...model("composer-2", "composer-2"), vendor: "cursor" },
+        ],
+      }),
+      "approve list --json": JSON.stringify(protocolApprovals),
+      "approve granted --json": JSON.stringify({ granted: 14, remote: 7 }),
     },
   },
   SessionSousAgents: {
@@ -1678,7 +1781,10 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { visited: [conversationPlace] },
     events: salonTurns,
     pinned: protocolPins,
-    replies: protocolReplies,
+    replies: {
+      ...protocolReplies,
+      "session send --name=schema-draft --text=@schema-draft @inventaire-tui relisez": "",
+    },
   },
   SubagentsFil: {
     kind: "subagents",
@@ -1696,9 +1802,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     focus: "inventaire-tui",
     mode: "lignee",
     overlay: { visited: [conversationPlace] },
-    events: salonTurns,
+    events: threadTurns,
     pinned: protocolPins,
-    replies: protocolReplies,
+    replies: lineageReplies,
   },
   SessionMemoire: {
     kind: "session",

@@ -17,7 +17,7 @@ describe("formatMemory", () => {
   });
 
   it("follows the interface language", () => {
-    expect(formatMemory("fr", 32 * 1024 ** 3)).toBe("32\u202fGo");
+    expect(formatMemory("fr", 32 * 1024 ** 3)).toBe("32\u00a0Go");
   });
 });
 

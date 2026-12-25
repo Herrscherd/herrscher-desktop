@@ -2,6 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Text } from "../lib/ui";
 import type { ToolMeasures } from "../model/eventFrame";
+import LineDelta from "./LineDelta.svelte";
 
 interface Props {
   measures: ToolMeasures;
@@ -25,5 +26,4 @@ const results = $derived.by(() => {
   {#if terse}<Text size="xs" tone="di" numeric title={results}>{numbers.format(measures.results)}</Text>{:else}{results}{/if}
 {/if}
 {#if measures.lines !== undefined}{t("tool.lines", { count: numbers.format(measures.lines) })}{/if}
-{#if measures.added}<Text size="xs" tone="sage" numeric>+{measures.added}</Text>{/if}
-{#if measures.removed}<Text size="xs" tone="ci-failed" numeric>−{measures.removed}</Text>{/if}
+<LineDelta added={measures.added} removed={measures.removed} />

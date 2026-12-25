@@ -220,6 +220,7 @@ async function copyCommand() {
       onclick={toggle}
       iconEnd={ChevronDown}
       iconEndSize={12}
+      iconEndTone="di"
     >
       <Icon glyph={Share2} size={13} />
       <CollapsibleLabel text={triggerLabel} />

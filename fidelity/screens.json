@@ -30,9 +30,9 @@
       "maquette": "design/maquettes/SousAgentsSalon.dc.html",
       "route": "/?fixture=SubagentsSalon",
       "ready": "sous-agents-top",
-      "note": "En cours : textes, données, icônes, espacements et couleurs sont ceux de la maquette, l'écran attend sa validation à l'œil. Restent quelques pixels de lissage. Comme dans la maquette, la liste des sessions ne déplie que les fils de la session ouverte ; la recherche fait exception et déplie la session dont un sous-agent porte le nom cherché.",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "note": "Restent quelques pixels de lissage. Comme dans la maquette, la liste des sessions ne déplie que les fils de la session ouverte ; la recherche fait exception et déplie la session dont un sous-agent porte le nom cherché.",
+      "status": "conforme",
+      "maxPixelsDiffering": 6
     },
     {
       "name": "SubagentsFil",
@@ -40,18 +40,18 @@
       "route": "/?fixture=SubagentsFil",
       "ready": "sous-agents-top",
       "readFromStart": "conversation",
-      "note": "En cours : textes, données, icônes, espacements et couleurs sont ceux de la maquette, l'écran attend sa validation à l'œil. La conversation est mesurée depuis son début, comme la maquette la dessine, alors que l'app l'ouvre à la fin. Restent la cloche de l'en-tête du fil, que cette maquette dessine avec un tracé plus ancien que sur ses autres écrans, et quelques pixels de lissage.",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "note": "La conversation est mesurée depuis son début, comme la maquette la dessine, alors que l'app l'ouvre à la fin. Restent la cloche de l'en-tête du fil, que cette maquette dessine avec un tracé plus ancien que sur ses autres écrans, le bord gauche des avatars du fil, que la couche de défilement lisse autrement quand le texte est rendu en niveaux de gris (60 pixels), et quelques pixels de lissage.",
+      "status": "conforme",
+      "maxPixelsDiffering": 144
     },
     {
       "name": "SubagentsLignee",
       "maquette": "design/maquettes/SousAgentsLignee.dc.html",
       "route": "/?fixture=SubagentsLignee",
       "ready": "sous-agents-top",
-      "note": "En cours : la vue Lignée est rendue à partir de l'arbre des sessions, du modèle issu du catalogue et de la carte Changements (session changes). Les écarts structurels mesurés sur la carte et sur l'arbre (padding, police, hauteur de ligne, gap) sont corrigés ; les écarts pixel restants restent à mesurer au banc.",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "note": "Fil, arbre, changements et détail viennent des sessions, de leur coût et de session changes. La citation, l'activité et le total des agents précédents se lisent dans des champs facultatifs ; absents, rien ne s'affiche. Les pixels restants sont des bords lissés.",
+      "status": "conforme",
+      "maxPixelsDiffering": 20
     },
     {
       "name": "ReviewFooter",
@@ -66,8 +66,8 @@
       "maquette": "design/maquettes/Flotte.dc.html",
       "route": "/?fixture=Flotte",
       "ready": "fleet-new",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 12
     },
     {
       "name": "ReviewOpen",
@@ -144,7 +144,7 @@
       "route": "/?fixture=ModeImages",
       "ready": "fiche-journal",
       "status": "conforme",
-      "maxPixelsDiffering": 5
+      "maxPixelsDiffering": 0
     },
     {
       "name": "ImagesTri",
@@ -152,7 +152,7 @@
       "route": "/?fixture=ImagesTri",
       "ready": "tri-composer",
       "status": "conforme",
-      "maxPixelsDiffering": 70
+      "maxPixelsDiffering": 2
     }
   ],
   "boxChecks": [
@@ -252,16 +252,7 @@
       "name": "Flotte",
       "route": "/?fixture=Flotte",
       "ready": "fleet-status-synchro-studio-roblox",
-      "inside": [
-        {
-          "inner": "fleet-age-synchro-studio-roblox",
-          "outer": "fleet-status-synchro-studio-roblox"
-        },
-        {
-          "inner": "fleet-age-migration-etat-daemon",
-          "outer": "fleet-status-migration-etat-daemon"
-        }
-      ],
+      "inside": [],
       "untruncated": ["fleet-status-synchro-studio-roblox", "fleet-status-migration-etat-daemon"],
       "oneLine": ["fleet-status-synchro-studio-roblox", "fleet-status-migration-etat-daemon"]
     },

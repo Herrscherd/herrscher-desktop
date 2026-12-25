@@ -11,10 +11,12 @@ interface Props extends Fidable {
   bare?: boolean;
   snug?: boolean;
   clip?: boolean;
+  row?: boolean;
   surface?: "card" | "raised";
   label?: string;
   header?: Snippet | undefined;
   wrapHead?: boolean;
+  height?: string | undefined;
   paddingCss?: string | undefined;
   gapCss?: string | undefined;
   fontSize?: string | undefined;
@@ -31,24 +33,26 @@ let {
   bare = false,
   snug = false,
   clip = false,
+  row = false,
   surface = "card",
   label,
   header,
   wrapHead = false,
+  height = undefined,
   paddingCss = undefined,
   gapCss = undefined,
   fontSize = undefined,
   children,
 }: Props = $props();
-const hugsContent = $derived(bare && header === undefined);
+const paddedOutside = $derived(row || (bare && header === undefined));
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:padding={hugsContent ? paddingCss : undefined} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip class:row data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:height={height} style:padding={paddedOutside ? paddingCss : undefined} style:gap={row ? gapCss : undefined} {...group}>
   {#if header}
     <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
-  <div class="body" style:padding={hugsContent ? undefined : paddingCss} style:gap={gapCss}>{@render children()}</div>
+  <div class="body" style:padding={paddedOutside ? undefined : paddingCss} style:gap={row ? undefined : gapCss}>{@render children()}</div>
 </div>
 
 <style>
@@ -116,6 +120,15 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
   .card.flush .body {
     padding: var(--space-4) var(--space-14);
     gap: 0;
+  }
+
+  .card.row {
+    display: flex;
+    align-items: center;
+  }
+
+  .card.row > .body {
+    display: contents;
   }
 
   .card.clip {

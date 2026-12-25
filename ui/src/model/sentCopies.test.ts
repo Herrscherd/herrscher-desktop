@@ -64,6 +64,43 @@ describe("copies of the files sent with a message", () => {
     expect(staging.discardFiles).not.toHaveBeenCalled();
   });
 
+  it("wait for the recipients that can still be sent the message again", () => {
+    const served = message("api", "look");
+    const refused = message("web", "look");
+    copies.expect(served);
+    copies.expect(refused);
+    copies.accept(served);
+    copies.refuse(refused);
+    copies.hear(read("api", "look"));
+    copies.hear(done("api"));
+    copies.hear(read("web", "look"));
+    copies.hear(done("web"));
+    expect(staging.discardFiles).not.toHaveBeenCalled();
+    copies.release(refused);
+    expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]]]);
+  });
+
+  it("go when the session passes over the message and reads the next one", () => {
+    const passedOver = message("api", "one");
+    copies.expect(passedOver);
+    copies.accept(passedOver);
+    copies.expect(message("api", "two", [capture]));
+    copies.hear(read("api", "two"));
+    expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]]]);
+  });
+
+  it("stay while the session may still read the message after the current one", () => {
+    const first = message("api", "one");
+    const second = message("api", "two", [capture]);
+    copies.expect(first);
+    copies.expect(second);
+    copies.accept(second);
+    copies.accept(first);
+    copies.hear(read("api", "one"));
+    copies.hear(done("api"));
+    expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]]]);
+  });
+
   it("are handed over once the daemon has taken the message", () => {
     copies.accept(message("api", "read this"));
     copies.accept(message("api", "no file", []));
