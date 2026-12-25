@@ -6,10 +6,11 @@ import {
   agentSetBudget,
   agentSetDefault,
   agentSetReply,
+  agentSetSoul,
 } from "../verbs/catalog";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile, SwitchState } from "./agentProfile";
-import { avatarFrameCall, visibilityCall } from "./agentStudio";
+import { avatarFrameCall, botIdentityCall, visibilityCall } from "./agentStudio";
 import { type AgentWrite, writeAgent } from "./agentWrite";
 import { type AvatarFrame, sameFrame, wholeFrame } from "./avatarFrame";
 import { rgbOf } from "./contrast";
@@ -25,7 +26,9 @@ export type AgentEdit =
   | { kind: "visibility"; value: string }
   | { kind: "reply"; rule: string }
   | { kind: "budget"; sessionCost: number }
-  | { kind: "default"; on: boolean };
+  | { kind: "default"; on: boolean }
+  | { kind: "soul"; soul: string }
+  | { kind: "botPush"; gateway: string; on: boolean };
 
 export interface AgentValues {
   name: string;
@@ -44,6 +47,8 @@ export interface AgentValues {
   sessionCost: string;
   isDefault: boolean;
   reply: string;
+  soul: string;
+  botPushes: Readonly<Record<string, boolean>>;
 }
 
 export const descriptionLength = 80;
@@ -81,6 +86,8 @@ export function valuesOf(profile: AgentProfile): AgentValues {
     sessionCost: budgetInput(profile),
     isDefault: profile.isDefault,
     reply: profile.reply,
+    soul: profile.soul,
+    botPushes: {},
   };
 }
 
@@ -118,16 +125,9 @@ export function personaToSave(profile: AgentProfile, draft: string): string | nu
   return persona === profile.soul.trim() ? null : persona;
 }
 
-export function engineValuesOf(profile: AgentProfile): Record<EngineField, string> {
-  return {
-    model: profile.model,
-    fallbackModel: profile.fallbackModel,
-    host: profile.host,
-    budget: budgetInput(profile),
-  };
-}
+export type EngineValue = "model" | "fallbackModel" | "host" | "sessionCost";
 
-export function engineVendorOf(profile: AgentProfile, field: EngineField): string {
+export function engineVendorOf(profile: AgentProfile, field: EngineValue): string {
   if (field === "model") {
     return profile.backend;
   }
@@ -166,6 +166,15 @@ export function agentEdits(profile: AgentProfile, values: AgentValues): AgentEdi
   }
   if (values.reply !== profile.reply) {
     edits.push({ kind: "reply", rule: values.reply });
+  }
+  if (values.soul !== profile.soul) {
+    edits.push({ kind: "soul", soul: values.soul });
+  }
+  for (const { gateway, push } of profile.botIdentities) {
+    const on = values.botPushes[gateway];
+    if (on !== undefined && on !== push) {
+      edits.push({ kind: "botPush", gateway, on });
+    }
   }
   const rename = renameOf(profile, values.name);
   if (rename !== null) {
@@ -240,9 +249,7 @@ export function colorChoices(taken: readonly TakenColor[], own = ""): string[] {
   );
 }
 
-export type EngineField = "model" | "fallbackModel" | "host" | "budget";
-
-export type EditableField = EngineField | "account";
+export type EditableField = "model" | "account" | "budget";
 
 export function engineEdit(
   profile: AgentProfile,
@@ -272,6 +279,8 @@ const editLabels: Record<Exclude<AgentEdit["kind"], "field">, MessageKey> = {
   reply: "agents.change.reply",
   budget: "agents.change.budget",
   default: "agents.change.default",
+  soul: "agents.change.soul",
+  botPush: "agents.change.botPush",
 };
 
 const fieldLabels: Record<AgentField, MessageKey> = {
@@ -287,14 +296,27 @@ const fieldLabels: Record<AgentField, MessageKey> = {
   fallbackModel: "agents.change.fallbackModel",
 };
 
+const editedValues: Record<Exclude<AgentEdit["kind"], "field">, keyof AgentValues> = {
+  rename: "name",
+  frame: "avatarFrame",
+  visibility: "visibility",
+  reply: "reply",
+  budget: "sessionCost",
+  default: "isDefault",
+  soul: "soul",
+  botPush: "botPushes",
+};
+
+export function valueKeyOf(edit: AgentEdit): keyof AgentValues {
+  return edit.kind === "field" ? edit.field : editedValues[edit.kind];
+}
+
+export function changeLabel(edit: AgentEdit): MessageKey {
+  return edit.kind === "field" ? fieldLabels[edit.field] : editLabels[edit.kind];
+}
+
 export function changedParts(edits: readonly AgentEdit[]): MessageKey[] {
-  return [
-    ...new Set(
-      edits.map((edit) =>
-        edit.kind === "field" ? fieldLabels[edit.field] : editLabels[edit.kind],
-      ),
-    ),
-  ];
+  return [...new Set(edits.map(changeLabel))];
 }
 
 export function colorEdits(color: string): AgentEdit[] {
@@ -342,11 +364,11 @@ export async function saveAgentEdits(
   name: string,
   edits: readonly AgentEdit[],
   language: Language,
-): Promise<AgentWrite> {
-  for (const edit of edits) {
+): Promise<{ ok: true } | (AgentWriteFailure & { refusedAt: number })> {
+  for (const [index, edit] of edits.entries()) {
     const outcome = await writeAgent(editCall(name, edit), language);
     if (!outcome.ok) {
-      return outcome;
+      return { ...outcome, refusedAt: index };
     }
   }
   return { ok: true };
@@ -368,5 +390,9 @@ export function editCall(name: string, edit: AgentEdit): DaemonCall {
       return callOf(agentSetBudget, { name, "session-cost": edit.sessionCost });
     case "default":
       return callOf(agentSetDefault, edit.on ? { name } : {});
+    case "soul":
+      return callOf(agentSetSoul, { name, soul: edit.soul });
+    case "botPush":
+      return botIdentityCall(name, edit.gateway, edit.on);
   }
 }

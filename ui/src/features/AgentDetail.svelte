@@ -2,24 +2,19 @@
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { ListItem, Separator, Stack, Tabs, Text } from "../lib/ui";
-import { valuesOf } from "../model/agentFields";
-import {
-  type AgentProfile,
-  gatewaysOf,
-  loadAgentProfile,
-} from "../model/agentProfile";
+import { type AgentProfile, gatewaysOf } from "../model/agentProfile";
 import type { AgentStudio } from "../model/agentStudio";
 import type { AgentOption } from "../model/agents";
 import type { AgentTab } from "../model/agentTabs";
+import type { AgentWorkbench, PendingProfile } from "../model/agentWorkbench.svelte";
 import { loadSkills } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
-import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { GatewayCheck } from "../model/gateways";
 import type { HealthSource } from "../model/health.svelte";
 import { overlaysPanel } from "../model/layout";
 import type { Listing, Reading } from "../model/listing";
 import { loadMCPRegistry } from "../model/mcp";
-import { ProfileDraft } from "../model/profileDraft.svelte";
+import type { ProfileDraft } from "../model/profileDraft.svelte";
 import type { Session } from "../model/sessions";
 import AgentBots from "./AgentBots.svelte";
 import AgentEngineCard from "./AgentEngineCard.svelte";
@@ -27,6 +22,7 @@ import AgentHeader from "./AgentHeader.svelte";
 import AgentMemory from "./AgentMemory.svelte";
 import AgentPreview from "./AgentPreview.svelte";
 import AgentProfileTab from "./AgentProfileTab.svelte";
+import AgentSaveBar from "./AgentSaveBar.svelte";
 import AgentSkills from "./AgentSkills.svelte";
 import AgentTools from "./AgentTools.svelte";
 import DuplicateAgent from "./DuplicateAgent.svelte";
@@ -39,33 +35,27 @@ interface Props {
   agent: AgentOption;
   tab: AgentTab;
   sessions: Session[];
-  agents: AgentOption[];
+  workbench: AgentWorkbench;
   organisations: readonly string[];
   studio: AgentStudio;
   onopen: (name: string) => void;
-  onsaved: (name: string) => void;
-  ondeleted: () => void;
-  onduplicated: (name: string) => void;
   onnewsession: (name: string) => void;
 }
 
 type Load =
   | { state: "loading" }
   | { state: "offline" }
-  | { state: "ready"; profile: AgentProfile }
+  | { state: "ready"; profile: AgentProfile; pending: PendingProfile; draft: ProfileDraft }
   | { state: "failed"; failure: Failure };
 
 let {
   agent,
   tab = $bindable(),
   sessions,
-  agents,
+  workbench,
   organisations,
   studio,
   onopen,
-  onsaved,
-  ondeleted,
-  onduplicated,
   onnewsession,
   health,
   daemonOnline,
@@ -73,19 +63,13 @@ let {
 
 const name = $derived(agent.name);
 
+const agents = $derived(workbench.agents);
 const taken = $derived(agents.map((agent) => agent.name));
+const profile = $derived(workbench.profile);
 
 const { language, t } = useLocale();
 let duplicating = $state(false);
-const profileDraft = new ProfileDraft(fixtureOverlay()?.agentDraft);
 
-const profile = daemonResource(
-  async () => {
-    const outcome = await loadAgentProfile(name, language);
-    return outcome.ok ? { ok: true, value: outcome.profile } : outcome;
-  },
-  { online: () => daemonOnline, key: () => name },
-);
 const checks = daemonResource(() => health.readGatewayChecks(language), { online: () => daemonOnline });
 const registryRead = daemonResource(() => loadMCPRegistry(language).then(readingOfListing), { online: () => daemonOnline });
 const skillsRead = daemonResource(() => loadSkills(language).then(readingOfListing), { online: () => daemonOnline });
@@ -94,19 +78,16 @@ const gatewayChecks = $derived<GatewayCheck[]>(checks.value ?? []);
 const registry = $derived(listingOf(registryRead.reading));
 const skills = $derived(listingOf(skillsRead.reading));
 
-$effect(() => {
-  profileDraft.follow(name);
-});
-
 const load = $derived.by((): Load => {
-  if (profile.value !== null) {
-    return { state: "ready", profile: profile.value };
+  if (daemonOnline && profile.failure !== null) {
+    return { state: "failed", failure: profile.failure };
+  }
+  const { pending, draft } = workbench;
+  if (profile.value !== null && pending !== null && draft !== null) {
+    return { state: "ready", profile: profile.value, pending, draft };
   }
   if (!daemonOnline) {
     return { state: "offline" };
-  }
-  if (profile.failure !== null) {
-    return { state: "failed", failure: profile.failure };
   }
   return { state: "loading" };
 });
@@ -130,14 +111,15 @@ function countOf(count: number | undefined): { count?: number } {
   return count === undefined ? {} : { count };
 }
 
-function saved(savedName: string) {
-  if (savedName === name) {
-    void profile.reload();
-  }
-  onsaved(savedName);
-}
+const barShown = $derived(
+  load.state === "ready" &&
+    (tab === "profile" ||
+      load.pending.refusal !== null ||
+      (load.pending.dirty && load.pending.problem !== null) ||
+      load.pending.edits.some((edit) => tab !== "soul" || edit.kind !== "soul")),
+);
 
-const reload = () => saved(name);
+const save = () => void workbench.save();
 
 function listingOf<T>(reading: Reading<T[]> | null): Listing<T> | null {
   if (reading === null) {
@@ -149,7 +131,7 @@ function listingOf<T>(reading: Reading<T[]> | null): Listing<T> | null {
 function closeDuplicate(created: string | null) {
   duplicating = false;
   if (created !== null) {
-    onduplicated(created);
+    void workbench.show(created);
   }
 }
 </script>
@@ -158,19 +140,19 @@ function closeDuplicate(created: string | null) {
 
 {#snippet engine()}
   {#if load.state === "ready"}
-    <AgentEngineCard profile={load.profile} onsaved={reload} />
+    <AgentEngineCard profile={load.profile} values={load.pending.values} onchange={load.draft.change} />
   {/if}
 {/snippet}
 
-<Stack direction="column" align="stretch" grow scrollY={panelBelow} fid="agent-detail">
+<Stack direction="column" align="stretch" grow gapCss="normal" scrollY={panelBelow} fid="agent-detail">
   <AgentHeader
     {agent}
     profile={profile.value}
     compact={panelBelow}
     onduplicate={() => { duplicating = true; }}
     onsession={() => onnewsession(name)}
-    onsaved={reload}
-    {ondeleted}
+    onsaved={() => void workbench.refresh()}
+    ondeleted={(deleted) => void workbench.deleted(deleted)}
   />
   <Separator />
   <Tabs
@@ -187,52 +169,80 @@ function closeDuplicate(created: string | null) {
     }}
   >
     <Stack direction={panelBelow ? "column" : "row"} align="stretch" grow={!panelBelow} gapCss="normal">
-      <Stack direction="column" grow scrollY={!panelBelow}>
-        {#if tab === "sessions"}
-          {#if sessions.length === 0}
-            <TabState message={t("agents.sessionsEmpty")} />
+      <Stack direction="column" grow>
+        <Stack direction="column" grow scrollY={!panelBelow}>
+          {#if tab === "sessions"}
+            {#if sessions.length === 0}
+              <TabState message={t("agents.sessionsEmpty")} />
+            {:else}
+              <Stack direction="column" gap={1} paddingCss="var(--space-12) var(--space-14)">
+                {#each sessions as session (session.name)}
+                  <ListItem onclick={() => onopen(session.name)}>
+                    <Text tone="fg" size="sm" truncate>{session.name}</Text>
+                    {#if session.task !== ""}
+                      <Text size="xs" tone="di" truncate>{session.task}</Text>
+                    {/if}
+                  </ListItem>
+                {/each}
+              </Stack>
+            {/if}
+          {:else if tab === "tools"}
+            <AgentTools {registry} />
+          {:else if tab === "skills"}
+            <AgentSkills {skills} />
+          {:else if tab === "memory"}
+            <AgentMemory />
+          {:else if load.state === "loading"}
+            <TabState message={t("agents.loading")} />
+          {:else if load.state === "offline"}
+            <TabState message={t("agents.offline")} />
+          {:else if load.state === "failed"}
+            <TabState failure={load.failure} onretry={() => void profile.reload()} />
+          {:else if tab === "profile"}
+            {#key load.draft}
+              <AgentProfileTab
+                profile={load.profile}
+                values={load.pending.values}
+                {agents}
+                {organisations}
+                {studio}
+                online={daemonOnline}
+                disabled={load.draft.saving}
+                onchange={load.draft.change}
+              />
+            {/key}
+          {:else if tab === "bots"}
+            <AgentBots values={load.pending.values} {gateways} checks={gatewayChecks} disabled={load.draft.saving} onchange={load.draft.change} />
           {:else}
-            <Stack direction="column" gap={1} paddingCss="var(--space-12) var(--space-14)">
-              {#each sessions as session (session.name)}
-                <ListItem onclick={() => onopen(session.name)}>
-                  <Text tone="fg" size="sm" truncate>{session.name}</Text>
-                  {#if session.task !== ""}
-                    <Text size="xs" tone="di" truncate>{session.task}</Text>
-                  {/if}
-                </ListItem>
-              {/each}
-            </Stack>
+            <SoulEditor
+              name={load.profile.name}
+              saved={load.profile.soul}
+              soul={load.pending.values.soul}
+              savable={load.pending.dirty && load.pending.problem === null && !load.draft.saving}
+              cancellable={load.pending.dirty && !load.draft.saving}
+              saving={load.draft.saving}
+              savedBelow={barShown}
+              onchange={(soul) => load.draft.change({ soul })}
+              oncancel={load.draft.clear}
+              onsave={save}
+            />
           {/if}
-        {:else if tab === "tools"}
-          <AgentTools {registry} />
-        {:else if tab === "skills"}
-          <AgentSkills {skills} />
-        {:else if tab === "memory"}
-          <AgentMemory />
-        {:else if load.state === "loading"}
-          <TabState message={t("agents.loading")} />
-        {:else if load.state === "offline"}
-          <TabState message={t("agents.offline")} />
-        {:else if load.state === "failed"}
-          <TabState failure={load.failure} />
-        {:else if tab === "profile"}
-          <AgentProfileTab profile={load.profile} {agents} {organisations} {studio} online={daemonOnline} draft={profileDraft} onsaved={saved} />
-        {:else if tab === "bots"}
-          <AgentBots profile={load.profile} {gateways} checks={gatewayChecks} onsaved={reload} />
-        {:else}
-          <SoulEditor name={load.profile.name} soul={load.profile.soul} onsaved={reload} />
+        </Stack>
+        {#if load.state === "ready" && barShown}
+          <AgentSaveBar pending={load.pending} saving={load.draft.saving} oncancel={load.draft.clear} onsave={save} />
         {/if}
       </Stack>
       {#if load.state === "ready"}
         <AgentPreview
           profile={load.profile}
-          values={profileDraft.valuesOr(valuesOf(load.profile))}
+          values={load.pending.values}
           {gateways}
           checks={gatewayChecks}
           {studio}
           stacked={panelBelow}
           onlink={() => { tab = "bots"; }}
-          onsaved={reload}
+          disabled={load.draft.saving}
+          onchange={load.draft.change}
           children={tab === "soul" ? engine : undefined}
         />
       {/if}

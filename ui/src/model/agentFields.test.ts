@@ -16,7 +16,6 @@ import {
   copyEdits,
   editCall,
   engineEdit,
-  engineValuesOf,
   engineVendorOf,
   followBotDrafts,
   modelEdits,
@@ -245,7 +244,7 @@ describe("engineEdit", () => {
       field: "model",
       value: "grok-4",
     });
-    expect(engineEdit(profile, "host", profile.host)).toBeNull();
+    expect(engineEdit(profile, "model", profile.model)).toBeNull();
   });
 
   it("sends the budget when its amount moved, zero when cleared", () => {
@@ -340,18 +339,21 @@ describe("saveAgentEdits", () => {
     ]);
   });
 
-  it("stops at the first refused edit and returns its refusal", async () => {
-    write.mockResolvedValueOnce({ ok: false, refused: "couleur invalide" });
+  it("stops at the first refused edit and says which one with its refusal", async () => {
+    write
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false, refused: "couleur invalide" });
     const outcome = await saveAgentEdits(
       "rin",
       [
+        { kind: "field", field: "description", value: "Relit tout" },
         { kind: "field", field: "color", value: "rouge" },
         { kind: "budget", sessionCost: 2 },
       ],
       "fr",
     );
-    expect(outcome).toEqual({ ok: false, refused: "couleur invalide" });
-    expect(write).toHaveBeenCalledTimes(1);
+    expect(outcome).toEqual({ ok: false, refused: "couleur invalide", refusedAt: 1 });
+    expect(write).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -477,17 +479,6 @@ describe("followBotDrafts", () => {
     const typing = { ...shown, persona: "en cours de saisie" };
     const other = { ...profile, name: "autre", soul: "calme" };
     expect(followBotDrafts(typing, profile, other).persona).toBe("calme");
-  });
-});
-
-describe("engineValuesOf", () => {
-  it("reads the engine fields of a profile, the budget as its input text", () => {
-    expect(engineValuesOf({ ...profile, sessionCostBudget: 0 })).toEqual({
-      model: "sonnet-5-5",
-      fallbackModel: "grok-4",
-      host: "build1",
-      budget: "",
-    });
   });
 });
 

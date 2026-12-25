@@ -1,29 +1,113 @@
-import type { AgentValues } from "./agentFields";
+import type { Language } from "../i18n";
+import {
+  type AgentEdit,
+  type AgentValues,
+  type AgentWriteFailure,
+  agentEdits,
+  saveAgentEdits,
+  valueKeyOf,
+  valuesOf,
+} from "./agentFields";
+import type { AgentProfile } from "./agentProfile";
+
+type Changes = Partial<AgentValues>;
+type ValueKey = keyof AgentValues;
+
+export interface DraftRefusal {
+  edit: AgentEdit;
+  failure: AgentWriteFailure;
+}
 
 export class ProfileDraft {
-  #agent = $state<string | null>(null);
-  #changes = $state.raw<Partial<AgentValues>>({});
+  #changes = $state.raw<Changes>({});
+  #refusal = $state.raw<DraftRefusal | null>(null);
+  #saving = $state(false);
 
-  constructor(opened: Partial<AgentValues> = {}) {
-    this.#changes = opened;
+  get saving(): boolean {
+    return this.#saving;
   }
 
-  follow(agent: string): void {
-    if (this.#agent !== null && agent !== this.#agent) {
-      this.#changes = {};
-    }
-    this.#agent = agent;
+  get touched(): boolean {
+    return Object.keys(this.#changes).length > 0;
   }
 
   valuesOr(saved: AgentValues): AgentValues {
     return { ...saved, ...this.#changes };
   }
 
-  change(changes: Partial<AgentValues>): void {
-    this.#changes = { ...this.#changes, ...changes };
+  refusalAmong(edits: readonly AgentEdit[]): DraftRefusal | null {
+    const refusal = this.#refusal;
+    return refusal !== null && edits.some((edit) => valueKeyOf(edit) === valueKeyOf(refusal.edit))
+      ? refusal
+      : null;
   }
 
-  clear(): void {
+  readonly change = (changes: Changes): void => {
+    this.#changes = { ...this.#changes, ...changes };
+    if (this.#refusal !== null && valueKeyOf(this.#refusal.edit) in changes) {
+      this.#refusal = null;
+    }
+  };
+
+  readonly clear = (): void => {
     this.#changes = {};
+    this.#refusal = null;
+  };
+
+  async save(
+    profile: AgentProfile,
+    language: Language,
+    reread: (name: string) => Promise<void>,
+  ): Promise<void> {
+    if (this.#saving) {
+      return;
+    }
+    const sent = this.#changes;
+    const edits = agentEdits(profile, { ...valuesOf(profile), ...sent });
+    this.#saving = true;
+    this.#refusal = null;
+    const outcome = await saveAgentEdits(profile.name, edits, language);
+    const accepted = outcome.ok ? edits : edits.slice(0, outcome.refusedAt);
+    const refused = outcome.ok ? undefined : edits[outcome.refusedAt];
+    await reread(nameAfter(profile.name, accepted));
+    this.#changes = unsettled(this.#changes, sent, edits.slice(accepted.length));
+    if (!outcome.ok && refused !== undefined) {
+      this.#refusal = { edit: refused, failure: outcome };
+    }
+    this.#saving = false;
+  }
+}
+
+function nameAfter(name: string, accepted: readonly AgentEdit[]): string {
+  return accepted.find((edit) => edit.kind === "rename")?.to ?? name;
+}
+
+function unsettled(current: Changes, sent: Changes, unsaved: readonly AgentEdit[]): Changes {
+  const held = new Set(unsaved.map(valueKeyOf));
+  const kept = (Object.keys(current) as ValueKey[]).filter(
+    (key) => held.has(key) || current[key] !== sent[key],
+  );
+  return Object.fromEntries(kept.map((key) => [key, current[key]]));
+}
+
+export class AgentDrafts {
+  readonly #byName = new Map<string, ProfileDraft>();
+
+  of(name: string): ProfileDraft {
+    const known = this.#byName.get(name);
+    if (known !== undefined) {
+      return known;
+    }
+    const fresh = new ProfileDraft();
+    this.#byName.set(name, fresh);
+    return fresh;
+  }
+
+  alias(before: string, after: string): void {
+    this.#byName.set(after, this.of(before));
+  }
+
+  drop(name: string): void {
+    this.#byName.delete(name);
   }
 }

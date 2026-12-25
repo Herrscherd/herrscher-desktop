@@ -34,11 +34,12 @@ interface Props {
   studio: AgentStudio;
   stacked: boolean;
   onlink: () => void;
-  onsaved: () => void;
+  disabled: boolean;
+  onchange: (changes: Partial<AgentValues>) => void;
   children?: Snippet | undefined;
 }
 
-let { profile, values, gateways, checks, studio, stacked, onlink, onsaved, children }: Props = $props();
+let { profile, values, gateways, checks, studio, stacked, onlink, disabled, onchange, children }: Props = $props();
 
 const { t } = useLocale();
 const avatar = $derived(values.avatar.trim());
@@ -105,7 +106,12 @@ const troubles = $derived(
   {#if identities.length > 0}
     <PanelSection title={t("agents.side.sendToBots")} airy>
       {#each identities as identity (identity.gateway)}
-        <BotIdentityRow name={profile.name} {identity} {onsaved} />
+        <BotIdentityRow
+          {identity}
+          pushed={values.botPushes[identity.gateway] ?? identity.push}
+          {disabled}
+          onpush={(on) => onchange({ botPushes: { ...values.botPushes, [identity.gateway]: on } })}
+        />
       {/each}
     </PanelSection>
   {/if}

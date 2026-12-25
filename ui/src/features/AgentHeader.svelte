@@ -14,7 +14,7 @@ interface Props {
   onduplicate: () => void;
   onsession: () => void;
   onsaved: () => void;
-  ondeleted: () => void;
+  ondeleted: (name: string) => void;
 }
 
 let { agent, profile, compact, onduplicate, onsession, onsaved, ondeleted }: Props = $props();

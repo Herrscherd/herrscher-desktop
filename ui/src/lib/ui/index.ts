@@ -1,4 +1,5 @@
 export { default as AccountButton } from "./AccountButton.svelte";
+export { default as ActionBar } from "./ActionBar.svelte";
 export { default as AskBox } from "./AskBox.svelte";
 export { default as Badge } from "./Badge.svelte";
 export { default as Banner } from "./Banner.svelte";

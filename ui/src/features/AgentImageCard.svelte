@@ -35,7 +35,6 @@ import AvatarCropper from "./AvatarCropper.svelte";
 import AvatarGenerator from "./AvatarGenerator.svelte";
 import AvatarInitial from "./AvatarInitial.svelte";
 import AvatarRenders from "./AvatarRenders.svelte";
-import AvatarUpload from "./AvatarUpload.svelte";
 import AvatarVersions from "./AvatarVersions.svelte";
 import FailureNotice from "./FailureNotice.svelte";
 
@@ -108,13 +107,14 @@ async function generate(prompt: string, from: string | null): Promise<boolean> {
 }
 
 async function store(file: string) {
+  const fill = onchange;
   const stored = await whileBusy(
     (next) => (busy = next),
     () => pluginRead(avatarStoreCall(name, file), language, parseStoredAvatar),
   );
   failure = stored.ok ? null : stored.failure;
   if (stored.ok) {
-    choose(stored.value);
+    fill({ avatar: stored.value, avatarFrame: null });
   }
 }
 
@@ -161,9 +161,7 @@ $effect(() => {
         <AvatarGenerator made={tries.value} {agents} avatar={values.avatar} {busy} onpick={choose} ongenerate={generate} />
       {:else if source === "bank"}
         <AvatarBank families={studio.banks} avatar={values.avatar} {online} onpick={choose} />
-      {:else if source === "upload"}
-        <AvatarUpload {busy} onstore={(file) => void store(file)} />
-      {:else}
+      {:else if source === "initial"}
         <AvatarInitial avatar={values.avatar} onpick={choose} />
       {/if}
       <FailureNotice failure={failure ?? tries.failure} />

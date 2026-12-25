@@ -10,7 +10,7 @@ interface Props {
   name: string;
   isDefault: boolean;
   onsaved: () => void;
-  ondeleted: () => void;
+  ondeleted: (name: string) => void;
 }
 
 let { name, isDefault, onsaved, ondeleted }: Props = $props();
@@ -47,7 +47,10 @@ function askDeletion() {
 }
 
 const makeDefault = () => write(() => saveAgentEdits(name, [{ kind: "default", on: true }], language), onsaved);
-const remove = () => write(() => writeAgent(callOf(agentDelete, { name }), language), ondeleted);
+function remove() {
+  const removed = name;
+  return write(() => writeAgent(callOf(agentDelete, { name: removed }), language), () => ondeleted(removed));
+}
 </script>
 
 <Popover bind:wrapper {open} label={t("agents.menu.open")} width={200} onclose={close}>

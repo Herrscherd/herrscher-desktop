@@ -12,9 +12,8 @@ import {
   Tabs,
   Text,
 } from "../lib/ui";
-import { refusalMessage, saveAgentEdits } from "../model/agentFields";
+import type { AgentValues } from "../model/agentFields";
 import {
-  type AgentProfile,
   type Gateway,
   gatewayLabel,
   replyLabel,
@@ -24,18 +23,17 @@ import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
-  profile: AgentProfile;
+  values: AgentValues;
   gateways: Gateway[];
   checks: GatewayCheck[];
-  onsaved: () => void;
+  disabled: boolean;
+  onchange: (changes: Partial<AgentValues>) => void;
 }
 
-let { profile, gateways, checks, onsaved }: Props = $props();
+let { values, gateways, checks, disabled, onchange }: Props = $props();
 
-const { language, t } = useLocale();
-let saving = $state(false);
-let refusal = $state<string | null>(null);
-const reply = $derived(replyLabel(profile.reply, t));
+const { t } = useLocale();
+const reply = $derived(replyLabel(values.reply, t));
 const replies = $derived([
   { label: null, options: replyRules.map((rule) => ({ value: rule, label: replyLabel(rule, t) })) },
 ]);
@@ -52,16 +50,6 @@ const columns = $derived<DataColumn[]>([
   { key: "channel", label: t("agents.bots.column.channel"), width: "50%" },
   { key: "reply", label: t("agents.bots.column.reply") },
 ]);
-
-async function saveReply(rule: string) {
-  saving = true;
-  const outcome = await saveAgentEdits(profile.name, [{ kind: "reply", rule }], language);
-  saving = false;
-  refusal = outcome.ok ? null : refusalMessage(outcome, t);
-  if (outcome.ok) {
-    onsaved();
-  }
-}
 </script>
 
 {#snippet lead(kind: string)}
@@ -105,10 +93,7 @@ async function saveReply(rule: string) {
           {t("agents.bots.channels")}
         {/snippet}
         <Field variant="row" tall term={t("agents.field.reply")}>
-          <Select framed width="200px" bind:value={() => profile.reply, (rule) => void saveReply(rule)} label={t("agents.field.reply")} groups={replies} disabled={saving} />
-          {#if refusal !== null}
-            <Text size="xs" tone="err">{refusal}</Text>
-          {/if}
+          <Select framed width="200px" bind:value={() => values.reply, (reply) => onchange({ reply })} label={t("agents.field.reply")} groups={replies} {disabled} />
         </Field>
         {#if current.conversations.length === 0}
           <Text tone="di">{t("agents.bots.noChannel")}</Text>

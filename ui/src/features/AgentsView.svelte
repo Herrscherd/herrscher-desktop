@@ -1,14 +1,13 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Pane, Stack } from "../lib/ui";
-import { agentDirectory } from "../model/agentDirectory.svelte";
 import { agentSessions } from "../model/agentProfile";
 import { bareStudio, studioOf } from "../model/agentStudio";
-import { currentAgent, filterAgents } from "../model/agents";
 import type { AgentTab } from "../model/agentTabs";
+import { AgentWorkbench } from "../model/agentWorkbench.svelte";
 import { AvatarImages, provideAvatarImages } from "../model/avatarImages.svelte";
 import { loadDaemonVerbs } from "../model/commands";
-import { loadAgents } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { Workspace } from "../model/workspace.svelte";
@@ -25,30 +24,30 @@ interface Props {
 let { workspace, onopen, onnewsession }: Props = $props();
 
 const { language, t } = useLocale();
-let query = $state("");
-let picked = $state<string | null>(fixtureOverlay()?.agent ?? null);
-let tab = $state<AgentTab>(fixtureOverlay()?.agentTab ?? "profile");
+const overlay = fixtureOverlay();
+let tab = $state<AgentTab>(overlay?.agentTab ?? "profile");
 let startingSoul = $state<string | null>(null);
 
-const directory = agentDirectory(() => loadAgents(language), () => workspace.online);
+const drafts = untrack(() => workspace.agentDrafts);
+if (overlay?.agent !== undefined && overlay.agentDraft !== undefined) {
+  drafts.of(overlay.agent).change(overlay.agentDraft);
+}
+const workbench = new AgentWorkbench({
+  language,
+  online: () => workspace.online,
+  drafts,
+  opened: overlay?.agent ?? null,
+});
 const verbs = daemonResource(() => loadDaemonVerbs(language).then(readingOfListing), { online: () => workspace.online });
 const studio = $derived(verbs.value === null ? bareStudio : studioOf(verbs.value));
-const agents = $derived(directory.value ?? []);
-const visible = $derived(filterAgents(agents, query));
-const current = $derived(currentAgent(visible, picked));
+const current = $derived(workbench.current);
 
 provideAvatarImages(new AvatarImages(language, () => studio));
-
-async function show(name: string | null) {
-  query = "";
-  await directory.reload();
-  picked = name;
-}
 
 function closeCreation(created: string | null) {
   startingSoul = null;
   if (created !== null) {
-    void show(created);
+    void workbench.show(created);
   }
 }
 </script>
@@ -56,15 +55,15 @@ function closeCreation(created: string | null) {
 <Pane label={t("agents.label")}>
   <Stack direction="row" align="stretch" grow>
     <AgentSidebar
-      {directory}
-      {visible}
+      directory={workbench.directory}
+      visible={workbench.visible}
       {current}
-      bind:query
+      bind:query={workbench.query}
       sessions={workspace.sessions}
       schedules={workspace.schedules}
       {studio}
       online={workspace.online}
-      onpick={(name) => { picked = name; }}
+      onpick={(name) => workbench.pick(name)}
       oncreate={() => { startingSoul = ""; }}
       onsoul={() => { tab = "soul"; }}
       ontemplate={(soul) => { startingSoul = soul; }}
@@ -74,13 +73,10 @@ function closeCreation(created: string | null) {
         agent={current}
         bind:tab
         sessions={agentSessions(workspace.sessions, current.name)}
-        {agents}
+        {workbench}
         organisations={workspace.person?.organisations ?? []}
         {studio}
         {onopen}
-        onsaved={(name) => void show(name)}
-        ondeleted={() => void show(null)}
-        onduplicated={(name) => void show(name)}
         {onnewsession}
         health={workspace.health}
         daemonOnline={workspace.online}
@@ -88,6 +84,6 @@ function closeCreation(created: string | null) {
     {/if}
   </Stack>
   {#if startingSoul !== null}
-    <NewAgent {agents} {startingSoul} onclose={closeCreation} health={workspace.health} />
+    <NewAgent agents={workbench.agents} {startingSoul} onclose={closeCreation} health={workspace.health} />
   {/if}
 </Pane>
