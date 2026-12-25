@@ -321,6 +321,18 @@ describe("typed payloads", () => {
     ).toMatchObject({ delegated: false });
   });
 
+  it("reads the session and the person behind a human frame", () => {
+    const frame = { ...envelope, t: "human", who: "handoff", text: "fini", attachments: [] };
+    expect(decodedFrameOf({ ...frame, from: "tui" })).toMatchObject({
+      from: "tui",
+      authorId: null,
+    });
+    expect(decodedFrameOf({ ...frame, author_id: "42" })).toMatchObject({
+      from: null,
+      authorId: "42",
+    });
+  });
+
   it("reads the trigger and the reason of a compaction", () => {
     expect(decodedFrameOf(examples.compaction_started)).toMatchObject({ trigger: "manual" });
     expect(decodedFrameOf(examples.compaction_done)).toMatchObject({ trigger: "automatic" });

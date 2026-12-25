@@ -128,7 +128,7 @@ function presenceText(human: HumanPresence): string {
   {/if}
   {#if humans.length > 0}
     <LabelGroup label={t("salon.humans", { count: humans.length })}>
-      {#each humans as human (human.name)}
+      {#each humans as human (human.key)}
         {@const voice = { name: human.name, speaker: "human" as const }}
         <RosterRow
           name={voiceLabel(voice, t)}

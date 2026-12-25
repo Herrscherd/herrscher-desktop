@@ -41,7 +41,7 @@ $effect(() => {
 
 const budget = $derived(parseCapInput(values.budget));
 const budgetHint = $derived(
-  budget === null || budget === 0 ? null : t("agents.engine.budgetHint", { amount: formatDollars(language, budget) }),
+  budget === null || budget === 0 ? null : t("agents.engine.budgetHint", { amount: formatDollars(budget) }),
 );
 const fallbackHint = $derived(
   values.fallbackModel.trim() === "" || values.model.trim() === ""
