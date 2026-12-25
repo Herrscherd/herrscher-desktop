@@ -61,10 +61,10 @@ let {
     flex: none;
     gap: var(--space-8);
     width: 100%;
-    height: 40px;
+    height: var(--space-40);
     padding: 0 var(--space-8);
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--space-6);
     background: none;
     color: var(--lbl);
     font: inherit;
@@ -95,7 +95,7 @@ let {
   .row.branch::before {
     content: "";
     position: absolute;
-    left: -10px;
+    left: calc(-1 * var(--space-10));
     top: 0;
     bottom: 0;
     border-left: 1.5px solid var(--avatar-edge);
@@ -104,24 +104,24 @@ let {
   .row.branch::after {
     content: "";
     position: absolute;
-    left: -10px;
-    top: 20px;
-    width: 14px;
+    left: calc(-1 * var(--space-10));
+    top: var(--space-20);
+    width: var(--space-14);
     border-top: 1.5px solid var(--avatar-edge);
   }
 
   .row.branch.last::before {
     bottom: auto;
-    height: 20px;
+    height: var(--space-20);
   }
 
   .row.branch.last::after {
-    top: 10px;
-    height: 10px;
+    top: var(--space-10);
+    height: var(--space-10);
     border: 0 solid var(--avatar-edge);
     border-left-width: 1.5px;
     border-bottom-width: 1.5px;
-    border-bottom-left-radius: 7px;
+    border-bottom-left-radius: var(--r-sm);
   }
 
   .avatar {
@@ -132,10 +132,10 @@ let {
 
   .dot {
     position: absolute;
-    right: -2px;
-    bottom: -2px;
-    width: 8px;
-    height: 8px;
+    right: calc(-1 * var(--space-2));
+    bottom: calc(-1 * var(--space-2));
+    width: var(--space-8);
+    height: var(--space-8);
     border-radius: 50%;
     background: var(--idle);
     box-shadow: 0 0 0 2px var(--side);
