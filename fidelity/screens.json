@@ -119,7 +119,7 @@
       "ready": "agent-detail",
       "maquetteReady": "div.main",
       "status": "conforme",
-      "maxPixelsDiffering": 125
+      "maxPixelsDiffering": 123
     },
     {
       "name": "ReglagesExecution",
