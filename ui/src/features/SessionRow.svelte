@@ -120,7 +120,9 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
       <Text tone={active ? "title-active" : "title"} weight={active ? 500 : 400} truncate>{title}</Text>
       <Stack direction="row" gapCss="var(--space-7)" align="center" height="var(--size-17)">
         {#if session.branch !== ""}
-          <Text fid={fid("branch")} tone="di" fontSize="var(--fs-10-5)" mono truncate width="100%" minWidth="0">{session.branch}</Text>
+          <Stack fid={fid("branch")} grow basisCss="0" minWidthCss="0">
+            <Text tone="di" fontSize="var(--fs-10-5)" mono truncate width="100%" minWidth="0">{session.branch}</Text>
+          </Stack>
         {:else}
           <Spacer />
         {/if}

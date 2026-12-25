@@ -34,5 +34,6 @@ sans maquette ni score de pixels. Chaque contrôle indique :
 
 - `inside` : paires `{ inner, outer }` dont la boîte `inner` doit rester dans la boîte `outer`.
 - `untruncated` : `data-fid` dont le texte ne doit pas être tronqué par une ellipse.
+- `apart` : `data-fid` dont les boîtes ne doivent pas se chevaucher deux à deux.
 
 Tout échec fait échouer le job, et les résultats figurent dans la section « Boîtes » du rapport.
