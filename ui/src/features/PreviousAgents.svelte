@@ -30,7 +30,7 @@ let open = $state(false);
       <UsersGlyph size={14} strokeWidth={1.75} aria-hidden="true" />
     {/snippet}
     {#each session.previousAgents as previous, index (index)}
-      <Stack direction="column" gap={0}>
+      <Stack direction="column" gap={0} paddingX={2}>
         <Stack direction="row" align="center" gap={2}>
           <Text size="md" truncate title={previous.name} fid="previous-agent">{previous.name}</Text>
           <Spacer />

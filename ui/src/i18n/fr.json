@@ -1651,7 +1651,7 @@
   "subagents.changes.since": "depuis {base}",
   "subagents.git.branch": "Branche",
   "subagents.git.base": "Base",
-  "subagents.git.ahead": "En avance sur la base",
+  "subagents.git.ahead": "Avance",
   "subagents.git.none": "Aucun commit non poussé",
   "panel.changeHost": "Changer",
   "panel.changed": "Modifiés",
