@@ -1,7 +1,8 @@
 <script lang="ts">
-import { formatList } from "../i18n";
+import { joinedNames } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { ArrowDown, ArrowUp, Bars, Card, Chip, Hx, Icon, markColour, Pin, Spacer, Stack, Text } from "../lib/ui";
+import { brandRegistry } from "../model/brandRegistry";
 import { formatDollars } from "../model/format";
 import type { AccountLimits } from "../model/providers";
 import {
@@ -17,7 +18,6 @@ import {
 } from "../model/spend";
 import { vendorNames } from "../model/vendors";
 import BrandMark from "./BrandMark.svelte";
-import { brandRegistry } from "./brandRegistry";
 
 interface Props {
   spend: DailySpend;
@@ -44,7 +44,7 @@ function peakColour(vendor: string | null): string | undefined {
 }
 
 function lineText(line: SpendLine): string {
-  const names = formatList(language, line.vendors.map(vendorName));
+  const names = joinedNames(line.vendors.map(vendorName), language);
   if (line.vendors.length > 1) {
     return names;
   }

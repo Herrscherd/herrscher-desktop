@@ -130,6 +130,7 @@ export { default as SvgMark } from "./SvgMark.svelte";
 export { default as Swatch } from "./Swatch.svelte";
 export { default as Switch } from "./Switch.svelte";
 export { ariaSortOf, type SortDirection, type SortState } from "./sortState";
+export { markColour } from "./svgIcon";
 export { default as TabPanel } from "./TabPanel.svelte";
 export { default as Tabs } from "./Tabs.svelte";
 export { default as TagChip } from "./TagChip.svelte";

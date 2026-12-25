@@ -1,5 +1,5 @@
 <script lang="ts">
-import { formatList } from "../i18n";
+import { joinedNames } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   ArrowUpRight,
@@ -17,11 +17,11 @@ import {
   Text,
 } from "../lib/ui";
 import { gatewayLabel } from "../model/agentProfile";
-import type { Approval } from "../model/overview";
 import { detailOrNoDetail, failureLead } from "../model/failure";
 import { approvalAgeText, grantedText } from "../model/fleet";
 import { titleParts } from "../model/follow";
 import { type GatewayCheck, gatewayTitle } from "../model/gateways";
+import type { Approval } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { titleOf } from "../model/sessions";
 import { rootOf } from "../model/subagents";
@@ -103,7 +103,7 @@ function noticeOf(approval: Approval): string | null {
             {#each gateways as gateway (gateway)}
               <BrandMark name={gateway} size="note" />
             {/each}
-            <Text size="xs" tone="di" truncate>{t("fleet.approvals.alsoOn", { surfaces: formatList(language, gateways.map(placeOf)) })}</Text>
+            <Text size="xs" tone="di" truncate>{t("fleet.approvals.alsoOn", { surfaces: joinedNames(gateways.map(placeOf), language) })}</Text>
           </Stack>
         {/if}
       </Stack>

@@ -26,7 +26,7 @@ import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { groupSessions } from "../model/groups";
 import { shortVersion } from "../model/health";
 import type { NavigationHistory } from "../model/navigation.svelte";
-import { pinStorage, readPinned, togglePinned, writePinned } from "../model/pins";
+import { pinStorage, togglePinned, writePinned } from "../model/pins";
 import type { Registry } from "../model/registry.svelte";
 import { searchSessions } from "../model/search";
 import type { Session } from "../model/sessions";
@@ -45,6 +45,7 @@ interface Props {
   selected: string | null;
   thread?: string | null;
   search?: HTMLInputElement | null;
+  pinned: ReadonlySet<string>;
   history: NavigationHistory;
   turnRunning: boolean;
   onselect: (name: string) => void;
@@ -63,6 +64,7 @@ let {
   selected,
   thread = null,
   search = $bindable(null),
+  pinned = $bindable(),
   history,
   turnRunning,
   onselect,
@@ -78,7 +80,6 @@ const { language, t } = useLocale();
 let query = $state("");
 const root = $derived(selected === null ? null : rootOf(workspace.sessions, selected));
 const matches = $derived(searchSessions(workspace.sessions, query));
-let pinned = $state<ReadonlySet<string>>(readPinned(pinStorage()));
 const groups = $derived(groupSessions(matches.roots, pinned));
 
 function togglePin(name: string) {

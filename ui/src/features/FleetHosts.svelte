@@ -1,4 +1,5 @@
 <script lang="ts">
+import { outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -18,7 +19,7 @@ import {
   Text,
 } from "../lib/ui";
 import { whileBusy } from "../model/busy";
-import { outcomeFailure, outcomeFailureText } from "../model/failure";
+import { failureDetail, failureLead } from "../model/failure";
 import {
   type HostRow,
   hostPriceText,
@@ -88,7 +89,7 @@ async function start(host: HostRow) {
     },
     async () => {
       const failure = outcomeFailure(await sendCall(hostStartCall(host.name), language));
-      startNotice = failure === null ? null : { host: host.name, text: outcomeFailureText(failure, t) };
+      startNotice = failure === null ? null : { host: host.name, text: `${failureLead(failure, t)} ${failureDetail(failure, t)}` };
       await workspace.refresh();
     },
   );
