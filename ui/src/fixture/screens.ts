@@ -1600,6 +1600,7 @@ const inboxSessions: InboxSession[] = [
     name: "passerelle-telegram",
     task: "Passerelle Telegram",
     project: "herrscher",
+    pullRequest: { number: 284, state: "open", draft: false, checks: "passed" },
     row: {
       number: 284,
       title: "Passerelle Telegram compilée",

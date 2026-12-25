@@ -77,8 +77,8 @@ describe("thread selection", () => {
   it("compte chaque message d'une conversation, réponses comprises", () => {
     const [first, second] = threads as [ReviewThread, ReviewThread];
     const answer = { author: "ana", body: "vu", createdAt: "", byReviewer: false };
-    const answered = { ...first, comments: [...first.comments, answer] };
-    expect(messageCount([answered, second])).toBe(2);
+    const answered = { ...first, comments: [...first.comments, answer, answer] };
+    expect(messageCount([answered, second])).toBe(3);
   });
 
   it("counts the open threads and the threads per file", () => {

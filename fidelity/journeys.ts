@@ -53,6 +53,32 @@ const journeys: Journey[] = [
       await seen(page, "Demandée par le sous-agent schema-draft");
     },
   ],
+  [
+    "la palette ouvre les fichiers modifiés que l'écran Revue ne montre plus",
+    async (page) => {
+      await open(page, "ModeRevue");
+      await page.locator('[data-fid="review-merge"]').waitFor({ state: "visible" });
+      await button(page, "Committer tout").waitFor({ state: "detached" });
+      await page.keyboard.press("Control+k");
+      await page.keyboard.type("fichiers modifiés");
+      await page.keyboard.press("Enter");
+      await button(page, "Committer tout").waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "la boîte de revue ne garde que les PR de la personne sous « Les miennes »",
+    async (page) => {
+      await open(page, "ModeRevue");
+      const inbox = page.locator('[data-fid="review-inbox"]');
+      const foreign = inbox.getByText("Synchro du studio Roblox", { exact: true });
+      await foreign.waitFor({ state: "visible" });
+      await inbox.getByRole("radio", { name: /^Les miennes/ }).check({ force: true });
+      await foreign.waitFor({ state: "detached" });
+      await inbox
+        .getByText("Clippy sur vogt-interface", { exact: true })
+        .waitFor({ state: "visible" });
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {
