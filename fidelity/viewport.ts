@@ -61,7 +61,10 @@ export function viewportOf(screen: { viewport?: Viewport }, fallback: Viewport):
 }
 
 export function screensNamed(screens: Screen[], filter: string): Screen[] {
-  const names = filter.split(",").map((name) => name.trim()).filter((name) => name !== "");
+  const names = filter
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "");
   if (names.length === 0) {
     return screens;
   }

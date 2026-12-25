@@ -17,7 +17,14 @@ import {
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
 import { measureBoxElements } from "./measure.ts";
 import { settledAt } from "./settle.ts";
-import { type BoxCheck, loadConfig, type Screen, screensNamed, type Viewport, viewportOf } from "./viewport.ts";
+import {
+  type BoxCheck,
+  loadConfig,
+  type Screen,
+  screensNamed,
+  type Viewport,
+  viewportOf,
+} from "./viewport.ts";
 
 interface Measured {
   fid: string;

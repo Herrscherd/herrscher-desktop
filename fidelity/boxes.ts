@@ -43,7 +43,10 @@ function overlapPixelsOf(first: BoxRect, second: BoxRect): { width: number; heig
   };
 }
 
-function apartFailuresOf(fids: readonly string[], measured: ReadonlyMap<string, BoxMeasure>): string[] {
+function apartFailuresOf(
+  fids: readonly string[],
+  measured: ReadonlyMap<string, BoxMeasure>,
+): string[] {
   const missing = fids.flatMap((fid) =>
     (measured.get(fid)?.rect ?? null) === null ? [`${fid} absent de la page`] : [],
   );

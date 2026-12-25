@@ -59,7 +59,10 @@ describe("boxFailures", () => {
       ["review-thread-resolve", button(250, 340)],
       ["review-thread-pr", button(340, 360)],
     ]);
-    assert.deepEqual(boxFailures({ ...check, apart: ["review-thread-resolve", "review-thread-pr"] }, measured), []);
+    assert.deepEqual(
+      boxFailures({ ...check, apart: ["review-thread-resolve", "review-thread-pr"] }, measured),
+      [],
+    );
   });
 
   it("signale deux éléments qui se chevauchent, en pixels", () => {
@@ -68,9 +71,10 @@ describe("boxFailures", () => {
       ["review-thread-resolve", button(250, 340)],
       ["review-thread-pr", button(330, 360)],
     ]);
-    assert.deepEqual(boxFailures({ ...check, apart: ["review-thread-resolve", "review-thread-pr"] }, measured), [
-      "review-thread-resolve chevauche review-thread-pr de 10 px",
-    ]);
+    assert.deepEqual(
+      boxFailures({ ...check, apart: ["review-thread-resolve", "review-thread-pr"] }, measured),
+      ["review-thread-resolve chevauche review-thread-pr de 10 px"],
+    );
   });
 
   it("ne signale pas deux éléments seulement bord à bord", () => {
@@ -79,7 +83,10 @@ describe("boxFailures", () => {
       ["review-thread-pr", button(340, 360)],
     ]);
     assert.deepEqual(
-      boxFailures({ ...check, inside: [], apart: ["review-thread-resolve", "review-thread-pr"] }, measured),
+      boxFailures(
+        { ...check, inside: [], apart: ["review-thread-resolve", "review-thread-pr"] },
+        measured,
+      ),
       [],
     );
   });
@@ -89,8 +96,9 @@ describe("boxFailures", () => {
       ["review-thread-card", card],
       ["review-thread-resolve", button(250, 340)],
     ]);
-    assert.deepEqual(boxFailures({ ...check, apart: ["review-thread-resolve", "review-thread-pr"] }, measured), [
-      "review-thread-pr absent de la page",
-    ]);
+    assert.deepEqual(
+      boxFailures({ ...check, apart: ["review-thread-resolve", "review-thread-pr"] }, measured),
+      ["review-thread-pr absent de la page"],
+    );
   });
 });

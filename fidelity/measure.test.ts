@@ -20,6 +20,7 @@ const containment = (inner: string): BoxCheck => ({
   ready: "review-thread-card",
   inside: [{ inner, outer: "review-thread-card" }],
   untruncated: [],
+  apart: [],
 });
 
 const truncation: BoxCheck = {
@@ -28,6 +29,7 @@ const truncation: BoxCheck = {
   ready: "review-thread-card",
   inside: [],
   untruncated: ["cut"],
+  apart: [],
 };
 
 describe("measureBoxElements dans Chromium", () => {

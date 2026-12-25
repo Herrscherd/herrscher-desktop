@@ -185,8 +185,22 @@ describe("loadConfig", () => {
 
 describe("screensNamed", () => {
   const screens = [
-    { name: "Principal", maquette: "a.dc.html", route: "/", ready: "a", status: "en-cours", maxPixelsDiffering: 0 },
-    { name: "Autre", maquette: "b.dc.html", route: "/", ready: "b", status: "en-cours", maxPixelsDiffering: 0 },
+    {
+      name: "Principal",
+      maquette: "a.dc.html",
+      route: "/",
+      ready: "a",
+      status: "en-cours",
+      maxPixelsDiffering: 0,
+    },
+    {
+      name: "Autre",
+      maquette: "b.dc.html",
+      route: "/",
+      ready: "b",
+      status: "en-cours",
+      maxPixelsDiffering: 0,
+    },
   ] as const;
 
   it("garde tous les écrans sans filtre", () => {
@@ -194,7 +208,10 @@ describe("screensNamed", () => {
   });
 
   it("garde les écrans nommés, dans l'ordre de la configuration", () => {
-    assert.deepEqual(screensNamed([...screens], "Autre, Principal").map((screen) => screen.name), ["Principal", "Autre"]);
+    assert.deepEqual(
+      screensNamed([...screens], "Autre, Principal").map((screen) => screen.name),
+      ["Principal", "Autre"],
+    );
   });
 
   it("refuse un nom inconnu", () => {
