@@ -12,7 +12,7 @@ import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { fixtureNowMs, minutesAgo, secondsAgo } from "./clock";
 import gatewayContributions from "./contributions.json";
-import { type FixtureFrame, salonTurns } from "./events";
+import { type FixtureFrame, salonTurns, threadTurns } from "./events";
 import {
   browseParams,
   browseReplies,
@@ -979,6 +979,8 @@ interface FleetSession {
   task?: string;
   turns?: number;
   toolCalls?: number;
+  messages?: number;
+  lastReply?: string;
   contextTokens?: number;
   effort?: string;
   account?: string;
@@ -1158,6 +1160,8 @@ function fleetRow(session: FleetSession, ago: SecondsAgo): SessionRow {
       ...row.usage,
       ...(session.turns === undefined ? {} : { turns: session.turns }),
       ...(session.toolCalls === undefined ? {} : { tool_calls: session.toolCalls }),
+      ...(session.messages === undefined ? {} : { messages: session.messages }),
+      ...(session.lastReply === undefined ? {} : { last_reply: session.lastReply }),
       started_at: ago(session.activeSeconds),
     },
   };
@@ -1528,6 +1532,48 @@ const protocolReplies: Record<string, string> = {
   ...unreadMailReply,
 };
 
+const threadDetails: Record<string, Partial<FleetSession>> = {
+  "protocole-client": { state: "waiting", contextTokens: 82_000 },
+  "inventaire-tui": { messages: 14, lastReply: "6 messages dans le TUI, 8 dans le web." },
+  "schema-draft": {
+    activeSeconds: 300,
+    messages: 5,
+    lastReply: "J’attends la liste finale avant d’écrire le schéma.",
+  },
+};
+
+const threadSessions = protocolSessions.map((session) => ({
+  ...session,
+  ...threadDetails[session.name],
+}));
+
+const threadReplies: Record<string, string> = {
+  ...protocolReplies,
+  "session list --json": JSON.stringify(
+    threadSessions.map((session) => fleetRow(session, protocolSecondsAgo)),
+  ),
+  "session overview": JSON.stringify(
+    threadSessions.map((session) => fleetReading(session, protocolSecondsAgo)),
+  ),
+  "session info": JSON.stringify(threadSessions.map(fleetInfo)),
+  "approve list --json": JSON.stringify([
+    {
+      id: "approbation-essais",
+      session: "protocole-client",
+      tool: "Bash",
+      subject: "go test ./core/contracts/... -run Schema",
+      age: 40_000_000_000,
+    },
+    {
+      id: "approbation-schema",
+      session: "schema-draft",
+      tool: "Bash",
+      subject: "go test ./core/contracts/...",
+      age: 40_000_000_000,
+    },
+  ]),
+};
+
 function reviewSidebarReplies(
   rows: readonly unknown[],
   overviews: readonly unknown[],
@@ -1773,9 +1819,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     parent: "protocole-client",
     focus: "inventaire-tui",
     mode: "fil",
-    events: salonTurns,
+    events: threadTurns,
     pinned: protocolPins,
-    replies: protocolReplies,
+    replies: threadReplies,
   },
   SubagentsLignee: {
     kind: "subagents",

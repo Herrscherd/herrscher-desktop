@@ -1,29 +1,118 @@
 import type { MessageKey } from "../i18n";
-import { Bot, FilePen, FileText, type IconGlyph, Search, Terminal, Wrench } from "../lib/ui";
+import {
+  BookOpen,
+  Bot,
+  FileDiff,
+  FilePen,
+  FileText,
+  type IconGlyph,
+  Search,
+  Split,
+  Terminal,
+  Wrench,
+} from "../lib/ui";
 import type { Tone } from "../lib/ui/tone";
+import type { StepRun } from "../model/transcript";
+
+export interface FoldedLook {
+  key: MessageKey;
+  countOf: (run: StepRun) => number;
+  names: boolean;
+}
 
 export interface ToolLook {
   glyph: IconGlyph;
+  stepGlyph?: IconGlyph;
   verb: MessageKey;
   runningVerb?: MessageKey;
   doneTone?: Tone;
+  request?: MessageKey;
+  folded?: FoldedLook;
 }
 
 const looks = new Map<string, ToolLook>([
   ["Grep", { glyph: Search, verb: "tool.search" }],
   ["Glob", { glyph: Search, verb: "tool.search" }],
-  ["Read", { glyph: FileText, verb: "tool.read" }],
-  ["Agent", { glyph: Bot, verb: "tool.agent" }],
-  ["Write", { glyph: FilePen, verb: "tool.write", doneTone: "sage" }],
-  ["Edit", { glyph: FilePen, verb: "tool.edit", doneTone: "sage" }],
-  ["MultiEdit", { glyph: FilePen, verb: "tool.edit", doneTone: "sage" }],
-  ["Bash", { glyph: Terminal, verb: "tool.bash", runningVerb: "tool.bashRunning" }],
+  [
+    "Read",
+    {
+      glyph: FileText,
+      stepGlyph: BookOpen,
+      verb: "tool.read",
+      request: "approval.request.read",
+      folded: { key: "tool.readMany", countOf: (run) => run.subjects.length, names: true },
+    },
+  ],
+  [
+    "Agent",
+    {
+      glyph: Bot,
+      stepGlyph: Split,
+      verb: "tool.agent",
+      doneTone: "agent-soft",
+      folded: { key: "tool.agentMany", countOf: (run) => run.entries.length, names: false },
+    },
+  ],
+  [
+    "Write",
+    {
+      glyph: FilePen,
+      stepGlyph: FileDiff,
+      verb: "tool.write",
+      doneTone: "sage",
+      request: "approval.request.write",
+    },
+  ],
+  [
+    "Edit",
+    {
+      glyph: FilePen,
+      stepGlyph: FileDiff,
+      verb: "tool.edit",
+      doneTone: "sage",
+      request: "approval.request.edit",
+    },
+  ],
+  [
+    "MultiEdit",
+    {
+      glyph: FilePen,
+      stepGlyph: FileDiff,
+      verb: "tool.edit",
+      doneTone: "sage",
+      request: "approval.request.edit",
+    },
+  ],
+  [
+    "Bash",
+    {
+      glyph: Terminal,
+      verb: "tool.bash",
+      runningVerb: "tool.bashRunning",
+      request: "approval.request.command",
+    },
+  ],
 ]);
 
 const fallback: ToolLook = { glyph: Wrench, verb: "tool.other" };
 
 export function toolLook(tool: string): ToolLook {
   return looks.get(tool) ?? fallback;
+}
+
+export function stepGlyph(tool: string): IconGlyph {
+  const look = toolLook(tool);
+  return look.stepGlyph ?? look.glyph;
+}
+
+export function toolFolds(tool: string): boolean {
+  return toolLook(tool).folded !== undefined;
+}
+
+export function foldedCount(run: StepRun): { look: FoldedLook; count: number } | null {
+  const look = toolLook(run.entries[0]?.tool ?? "").folded;
+  const count = look?.countOf(run) ?? 0;
+  return look === undefined || count < 2 ? null : { look, count };
 }
 
 export function toolDoneTone(tool: string): Tone {

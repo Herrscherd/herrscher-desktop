@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import DisclosureChevron from "./DisclosureChevron.svelte";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 import type { Tone } from "./tone";
@@ -9,19 +10,30 @@ interface Props {
   tone?: Tone;
   spin?: boolean;
   aside?: Snippet;
+  expanded?: boolean | undefined;
+  onclick?: (() => void) | undefined;
   children: Snippet;
 }
 
-let { glyph, tone = "di", spin = false, aside, children }: Props = $props();
+let { glyph, tone = "di", spin = false, aside, expanded = undefined, onclick = undefined, children }: Props = $props();
 </script>
 
-<div class="step">
+{#snippet content()}
   <span class="glyph"><Icon {glyph} size={13} {tone} {spin} /></span>
   <span class="label">{@render children()}</span>
+  {#if expanded !== undefined}
+    <DisclosureChevron open={expanded} size={11} />
+  {/if}
   {#if aside}
     <span class="aside">{@render aside()}</span>
   {/if}
-</div>
+{/snippet}
+
+{#if onclick === undefined}
+  <div class="step">{@render content()}</div>
+{:else}
+  <button type="button" class="step" aria-expanded={expanded} {onclick}>{@render content()}</button>
+{/if}
 
 <style>
   .step {
@@ -32,6 +44,22 @@ let { glyph, tone = "di", spin = false, aside, children }: Props = $props();
     font-size: var(--fs-12-5);
     color: var(--tx);
     min-width: 0;
+  }
+
+  button.step {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-xs);
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button.step:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 
   .glyph {
@@ -48,6 +76,10 @@ let { glyph, tone = "di", spin = false, aside, children }: Props = $props();
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--mu);
+  }
+
+  button.step:hover .label {
+    color: var(--tx);
   }
 
   .aside {

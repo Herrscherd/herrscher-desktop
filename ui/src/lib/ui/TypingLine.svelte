@@ -1,4 +1,6 @@
 <script lang="ts">
+import Icon from "./Icon.svelte";
+import { LoaderCircle } from "./icons";
 import SpeakerAvatar from "./SpeakerAvatar.svelte";
 
 interface Face {
@@ -20,6 +22,7 @@ const phrase = $derived(text.endsWith(trail) ? text.slice(0, -trail.length) : te
 </script>
 
 <div class="typing" class:dense role="status">
+  {#if dense}<Icon glyph={LoaderCircle} size={12} spin />{/if}
   {#if faces.length > 0}
     <span class="faces">
       {#each faces as face, index (index)}

@@ -15,8 +15,8 @@ interface Props {
   stopLabel?: string;
   onstop?: () => void;
   onsubmit: (text: string) => void;
-  flush?: boolean;
   toolbar?: Snippet;
+  status?: Snippet;
   hint?: Snippet;
 }
 
@@ -31,8 +31,8 @@ let {
   stopLabel = "",
   onstop,
   onsubmit,
-  flush = false,
   toolbar,
+  status,
   hint,
 }: Props = $props();
 
@@ -62,7 +62,6 @@ function onkeydown(event: KeyboardEvent) {
 <form
   class="composer"
   class:disabled
-  class:flush
   onsubmit={(event) => {
     event.preventDefault();
     submit();
@@ -82,6 +81,9 @@ function onkeydown(event: KeyboardEvent) {
       {@render toolbar()}
     {/if}
     <span class="push"></span>
+    {#if status}
+      {@render status()}
+    {/if}
     {#if stoppable}
       {#if hint}
         <span class="hint">{@render hint()}</span>
@@ -95,7 +97,6 @@ function onkeydown(event: KeyboardEvent) {
 
 <style>
   .composer {
-    margin: 0 var(--space-24) var(--space-14);
     border-radius: 14px;
     background: var(--card);
     box-shadow:
@@ -110,10 +111,6 @@ function onkeydown(event: KeyboardEvent) {
     box-shadow: inset 0 0 0 1px var(--line3);
   }
 
-  .flush {
-    margin: 0 0 var(--space-14);
-  }
-
   .disabled {
     opacity: 0.6;
   }
@@ -125,7 +122,7 @@ function onkeydown(event: KeyboardEvent) {
     background: none;
     color: var(--fg);
     font: var(--fs-13) / 1.5 var(--font);
-    padding: var(--space-12) var(--space-14) var(--space-4);
+    padding: var(--space-11) var(--space-14) var(--space-4);
     max-height: 200px;
     field-sizing: content;
     min-height: 44px;
@@ -140,7 +137,7 @@ function onkeydown(event: KeyboardEvent) {
     padding: var(--space-6) var(--space-8) var(--space-8);
     display: flex;
     align-items: center;
-    gap: var(--space-6);
+    gap: var(--space-2);
   }
 
   .push {

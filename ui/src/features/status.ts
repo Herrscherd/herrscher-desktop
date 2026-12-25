@@ -115,3 +115,8 @@ export const threadWords: Record<ThreadState, MessageKey> = {
   archived: "thread.archived",
   unknown: "thread.unknown",
 };
+
+export const shortThreadWords: Record<ThreadState, MessageKey> = {
+  ...threadWords,
+  awaiting: "thread.awaitingShort",
+};

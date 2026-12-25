@@ -21,6 +21,8 @@ import {
   Shield,
   SidePanel,
   Spacer,
+  SpeakerAvatar,
+  Square,
   Stack,
   Step,
   Text,
@@ -33,6 +35,7 @@ import { agentPaints, channelRows, paintFor } from "../model/channel";
 import { backstageItems, type Cast, channelItems, humansOf, voiceOf, writingNames } from "../model/channelFeed";
 import { loadModels } from "../model/creation";
 import { effortText } from "../model/efforts";
+import { formatDollars } from "../model/format";
 import { defaultAccountOf } from "../model/health";
 import { type ModelOption, modelLabelOf } from "../model/models";
 import { contextRatio } from "../model/overview";
@@ -41,10 +44,10 @@ import type { SubagentsMode } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
 import { titleOf } from "../model/sessions";
-import { launchedByText, type SideTab, subagentTree } from "../model/subagents";
+import { type SideTab, subagentTree } from "../model/subagents";
 import type { SurfacePickerState } from "../model/surfacePicker.svelte";
 import { threadRows, threadState } from "../model/threads";
-import { groupTranscript } from "../model/transcript";
+import { clockOfDay } from "../model/time";
 import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import ChannelComposer from "./ChannelComposer.svelte";
@@ -54,8 +57,9 @@ import LinkBanner from "./LinkBanner.svelte";
 import SalonMembers from "./SalonMembers.svelte";
 import SalonsColumn from "./SalonsColumn.svelte";
 import SessionActions from "./SessionActions.svelte";
+import SessionTranscript from "./SessionTranscript.svelte";
 import SubagentLignee from "./SubagentLignee.svelte";
-import TranscriptBlocks from "./TranscriptBlocks.svelte";
+import ThreadStateChip from "./ThreadStateChip.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -124,12 +128,34 @@ const modelNames = $derived(
 const threads = $derived(threadRows(workspace.sessions, parent, (name) => workspace.signalsOf(name)));
 const focusSession = $derived(workspace.sessions.find((session) => session.name === focus) ?? null);
 const threadShown = $derived(mode !== "salon" && focusSession !== null);
-const followed = $derived(threadShown ? [parent, focus] : members.map((member) => member.name));
+const followed = $derived(threadShown ? [focus] : members.map((member) => member.name));
 const rows = $derived(channelRows(followed, salon.transcripts, salon.arrivals));
 const threadItems = $derived(channelItems(rows.filter((row) => row.name === focus), cast));
 const typing = $derived(writingNames(threadShown ? [focus] : [...cast.agents], rows, (name) => salon.isWorking(name)));
-const parentBlocks = $derived(groupTranscript(salon.transcripts[parent]?.entries ?? []));
-const focusLaunch = $derived(focusSession === null ? "" : launchedByText(workspace.sessions, focusSession, language, t));
+const focusLauncher = $derived(focusSession?.parent === parent ? cast.principal : (focusSession?.parent ?? ""));
+const focusBanner = $derived.by(() => {
+  const startedAt = focusSession?.usage?.startedAt ?? null;
+  return startedAt === null
+    ? t("subagents.banner", { name: focusLauncher })
+    : t("subagents.bannerAt", { name: focusLauncher, time: clockOfDay(startedAt, language) });
+});
+const focusState = $derived(threads.find((row) => row.session.name === focus)?.state ?? "unknown");
+const focusFacts = $derived.by(() => {
+  const percent = contextPercent(focus);
+  const cost = focusSession?.usage?.cost ?? 0;
+  return [
+    modelNames.get(focus) ?? "",
+    percent === null ? "" : t("composer.contextGauge", { percent }),
+    cost > 0 ? formatDollars(language, cost) : "",
+  ].filter((fact) => fact !== "");
+});
+const focusTools = $derived.by(() => {
+  const count = focusSession?.usage?.toolCalls ?? 0;
+  if (count === 0) {
+    return "";
+  }
+  return t(count === 1 ? "subagents.calls.one" : "subagents.calls.many", { count });
+});
 const now = $derived(workspace.daemonNow ?? workspace.now);
 const linkStates = $derived(followed.map((name) => salon.links[name]));
 const principalState = $derived(
@@ -264,7 +290,7 @@ onDestroy(() => salon.close());
               <Stack direction="row" align="center" gap={3} padding={3}>
                 <Icon glyph={GitBranch} size={14} tone="agent" />
                 <Stack direction="column" grow gap={1}>
-                  <Text size="sm" tone="tx">{t("subagents.launchCard.title", { launch: focusLaunch, title: titleOf(parentSession) })}</Text>
+                  <Text size="sm" tone="tx">{t("subagents.launchCard.title", { name: focusLauncher, title: titleOf(parentSession) })}</Text>
                   <Text size="xs" tone="di">{t("subagents.launchCard.hint", { name: focus })}</Text>
                 </Stack>
                 <Button variant="secondary" size="sm" onclick={onconversation}>{t("subagents.launchCard.back")}</Button>
@@ -305,30 +331,46 @@ onDestroy(() => salon.close());
           />
         </SidePanel>
       {:else if threadShown && focusSession !== null}
-        <ScrollArea label={t("conversation.label")} stickToEnd>
-          {#if parentSession !== null && parentBlocks.length > 0}
-            <Column>
-              <TranscriptBlocks
-                blocks={parentBlocks}
-                agent={parentSession.agent}
-                account={parentSession.account !== ""
-                  ? parentSession.account
-                  : defaultAccountOf(workspace.health.snapshot, parentSession.agent)}
-                model={modelNames.get(parent) ?? ""}
-                effort={effortText(parentInfo?.effort ?? "", t)}
-                liveActivity={null}
-                daemonNow={workspace.daemonNow}
-                gatewayChecks={workspace.gatewayChecks}
-              />
-            </Column>
+        <Stack direction="column" grow gapCss="normal">
+          {#if parentSession !== null}
+            <SessionTranscript
+              {workspace}
+              {registry}
+              session={parentSession}
+              account={parentSession.account !== ""
+                ? parentSession.account
+                : defaultAccountOf(workspace.health.snapshot, parentSession.agent)}
+              model={modelNames.get(parent) ?? ""}
+              effort={effortText(parentInfo?.effort ?? "", t)}
+              placeholder={t("composer.placeholderThreads")}
+              asThreads
+              onthread={(name) => onfil(parent, name)}
+            />
           {/if}
-        </ScrollArea>
+        </Stack>
         <ThreadAside
           glyph={Hash}
           color={paints.get(focus)?.color}
           title={focus}
-          subtitle={focusLaunch === "" ? "" : t("subagents.banner", { launch: focusLaunch })}
+          subtitle={focusBanner}
         >
+          {#snippet actions()}
+            <ThreadStateChip state={focusState} />
+            {#if focusState === "working"}
+              <IconButton glyph={Square} size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(focus)} />
+            {/if}
+            <IconButton glyph={X} size="sm" glyphSize={14} label={t("subagents.closeThread")} onclick={onconversation} />
+          {/snippet}
+          {#snippet facts()}
+            {@const face = faceOf(focus)}
+            <SpeakerAvatar letter={face.letter} fill={face.fill} size={16} />
+            {#each focusFacts as fact, index (index)}
+              {#if index > 0}<Text size="caption" tone="di">·</Text>{/if}
+              <Text size="caption" tone={index === 0 ? "mu" : "di"} numeric>{fact}</Text>
+            {/each}
+            <Spacer />
+            {#if focusTools !== ""}<Text size="caption" tone="di" numeric>{focusTools}</Text>{/if}
+          {/snippet}
           {@render threadFeed(focus)}
         </ThreadAside>
       {:else}

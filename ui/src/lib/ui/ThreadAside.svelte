@@ -18,7 +18,7 @@ let { glyph, color = undefined, title, subtitle = "", actions = undefined, facts
 
 <aside class="thread" aria-label={title}>
   <header class="head">
-    <span class="glyph" style:color><Icon {glyph} size={15} strokeWidth={2} /></span>
+    <span class="glyph" style:color><Icon {glyph} size={16} strokeWidth={2} /></span>
     <span class="names">
       <h2 class="title">{title}</h2>
       {#if subtitle !== ""}
@@ -90,7 +90,7 @@ let { glyph, color = undefined, title, subtitle = "", actions = undefined, facts
     display: flex;
     align-items: center;
     flex: none;
-    gap: var(--space-6);
+    gap: var(--space-8);
     padding: var(--space-8) var(--space-14);
     border-bottom: 1px solid var(--line);
     color: var(--di);

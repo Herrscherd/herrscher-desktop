@@ -106,6 +106,96 @@ export const salonTurns: Record<string, FixtureFrame[]> = {
   ],
 };
 
+const inventoryReply = [
+  "Le client lit **23 messages**, dont 6 seulement dans le TUI. Trois ne servent plus : je propose de les retirer avec le legacy.",
+  "",
+  "### Messages lus par les clients",
+  "",
+  "| Message | App | TUI | Discord | Verdict |",
+  "| --- | --- | --- | --- | --- |",
+  "| `session.delta` | ✓ | ✓ | ✓ | garder |",
+  "| `approval.request` | ✓ | ✓ | ✓ | garder |",
+  "| `legacy.status_v1` | non | ✓ | non | retirer |",
+].join("\n");
+
+interface FixtureTool {
+  tool: string;
+  detail: string;
+  from: number;
+  to: number;
+}
+
+function toolRuns(id: string, tools: readonly FixtureTool[]): FixtureFrame[] {
+  return tools.flatMap(({ tool, detail, from, to }, index) => [
+    toolStarted(`${id}-${index}`, tool, detail, from),
+    toolDone(`${id}-${index}`, tool, detail, to),
+  ]);
+}
+
+export const threadTurns: Record<string, FixtureFrame[]> = {
+  "protocole-client": [
+    inventoryRequest,
+    ...toolRuns("inventaire", [
+      { tool: "Grep", detail: "wire.", from: at(14, 2, 10), to: at(14, 2, 14) },
+      {
+        tool: "Read",
+        detail: "gateways/discord/events.go",
+        from: at(14, 2, 18),
+        to: at(14, 2, 19),
+      },
+      { tool: "Read", detail: "desktop/tui/client.go", from: at(14, 2, 24), to: at(14, 2, 25) },
+      { tool: "Read", detail: "core/contracts/events.go", from: at(14, 2, 32), to: at(14, 2, 33) },
+      {
+        tool: "Read",
+        detail: "core/contracts/approval.go",
+        from: at(14, 2, 41),
+        to: at(14, 2, 42),
+      },
+      { tool: "Read", detail: "core/contracts/session.go", from: at(14, 2, 50), to: at(14, 2, 51) },
+      { tool: "Agent", detail: "inventaire-tui", from: at(14, 3, 10), to: at(14, 3, 11) },
+      { tool: "Agent", detail: "schema-draft", from: at(14, 3, 40), to: at(14, 3, 41) },
+      {
+        tool: "Write",
+        detail: "docs/protocol/inventory.md",
+        from: at(14, 4, 40),
+        to: at(14, 4, 51),
+      },
+    ]),
+    chunk(inventoryReply, at(14, 7)),
+    toolStarted("essais", "Bash", "go test ./core/contracts/... -run Schema", at(14, 8)),
+  ],
+  "inventaire-tui": [
+    human(
+      "Claude",
+      "@inventaire-tui lis le client TUI et liste chaque message du protocole qu’il consomme, avec le fichier et la ligne. Lecture seule, rends-moi un tableau.",
+      at(14, 3, 10),
+    ),
+    chunk("Compris. Je pars de `desktop/tui/`, puis je remonte vers les contrats.", at(14, 3, 20)),
+    ...toolRuns("lecture", [
+      { tool: "Grep", detail: "wire.", from: at(14, 3, 30), to: at(14, 3, 32) },
+      { tool: "Read", detail: "tui/model/session.go", from: at(14, 3, 40), to: at(14, 3, 41) },
+      { tool: "Read", detail: "tui/model/approval.go", from: at(14, 3, 50), to: at(14, 3, 51) },
+    ]),
+    reply("", 0.12, at(14, 4)),
+    human(
+      "Shan",
+      "@inventaire-tui regarde aussi le client web, il lit peut-être des choses que le TUI ignore.",
+      at(14, 5),
+      "discord",
+    ),
+    chunk(
+      "Bonne idée, j’ajoute `web/`. Il lit 2 messages de plus : `artifact.update` et `cost.tick`.",
+      at(14, 5, 30),
+    ),
+    reply("", 0.1, at(14, 5, 40)),
+    human("Claude", "Donne-moi le compte par client.", at(14, 5, 50)),
+    chunk(
+      "@Claude 6 messages dans le TUI, 8 dans le web. `legacy.status_v1` n’est lu que par le TUI, ligne 88.",
+      at(14, 6),
+    ),
+  ],
+};
+
 export function fixtureEventLines(
   turns: Record<string, FixtureFrame[]>,
   session: string,

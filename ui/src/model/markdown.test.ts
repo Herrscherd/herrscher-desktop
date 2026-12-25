@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inlineRuns, markdownBlocks } from "./markdown";
+import { fitsEvenColumns, inlineRuns, isCheck, markdownBlocks, type TableBlock } from "./markdown";
 
 describe("inlineRuns", () => {
   it("returns the whole text as one run when there is no marker", () => {
@@ -35,6 +35,7 @@ describe("markdownBlocks", () => {
       { kind: "text", text: "Avant" },
       {
         kind: "table",
+        title: "",
         header: ["Message", "Verdict"],
         rows: [
           ["session.delta", "garder"],
@@ -45,7 +46,65 @@ describe("markdownBlocks", () => {
     ]);
   });
 
+  it.each([
+    ["### Messages lus", "Messages lus"],
+    ["**Messages lus**", "Messages lus"],
+    ["## Lus par `tui`", "Lus par tui"],
+  ])("gives the table the heading written just above it: %s", (line, title) => {
+    expect(markdownBlocks(`Avant\n\n${line}\n\n| a |\n|---|\n| 1 |\n\nAprès`)).toEqual([
+      { kind: "text", text: "Avant" },
+      { kind: "table", title, header: ["a"], rows: [["1"]] },
+      { kind: "text", text: "Après" },
+    ]);
+  });
+
+  it("leaves an ordinary sentence above a table in the text", () => {
+    expect(markdownBlocks("Il lit **23** messages\n\n| a |\n|---|")).toEqual([
+      { kind: "text", text: "Il lit **23** messages" },
+      { kind: "table", title: "", header: ["a"], rows: [] },
+    ]);
+  });
+
   it("does not read a line with a pipe and no separator as a table", () => {
     expect(markdownBlocks("a | b\nc")).toEqual([{ kind: "text", text: "a | b\nc" }]);
+  });
+});
+
+describe("isCheck", () => {
+  it.each(["✓", "✔", "✔\uFE0F", "✅"])("reads %s as a check mark", (cell) => {
+    expect(isCheck(cell)).toBe(true);
+  });
+
+  it.each(["", "oui", "✓ garder", "✗"])("leaves %j as text", (cell) => {
+    expect(isCheck(cell)).toBe(false);
+  });
+});
+
+describe("fitsEvenColumns", () => {
+  const table = (header: string[], ...rows: string[][]): TableBlock => ({
+    kind: "table",
+    title: "",
+    header,
+    rows,
+  });
+
+  it("shares the width when only the first column may be long", () => {
+    expect(
+      fitsEvenColumns(table(["Message", "App"], ["`legacy.status_version_one1`", "retirer"])),
+    ).toBe(true);
+  });
+
+  it("measures the text without its marks", () => {
+    expect(fitsEvenColumns(table(["Message", "App"], ["a", "**douze lettres**"]))).toBe(false);
+    expect(fitsEvenColumns(table(["Message", "App"], ["a", "**onze lettre**"]))).toBe(true);
+  });
+
+  it.each([
+    ["a single column", table(["Message"], ["a"])],
+    ["a long header", table(["Message", "Verdict détaillé"], ["a", "b"])],
+    ["a long first cell", table(["Message", "App"], ["a".repeat(29), "b"])],
+    ["too many columns", table(["a", "b", "c", "d", "e", "f"])],
+  ])("lets the content decide for %s", (_, wide) => {
+    expect(fitsEvenColumns(wide)).toBe(false);
   });
 });
