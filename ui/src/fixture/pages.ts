@@ -437,6 +437,7 @@ export function pageReplies(basis: PageBasis): Replies {
     "host list --json": JSON.stringify(hosts),
     "skill list --json": JSON.stringify(skills),
     "worktree list --json": JSON.stringify({ worktrees }),
+    "worktree delete --path=/w/ancienne-revue": "",
     "device list --json": JSON.stringify(devices),
     "connection list --json": JSON.stringify(connectionIds),
     "connection list --shared --json": JSON.stringify(shares),

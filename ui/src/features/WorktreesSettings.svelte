@@ -1,7 +1,8 @@
 <script lang="ts">
+import { tick } from "svelte";
 import { type CommandOutcome, type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Badge, Button, Card, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, X } from "../lib/ui";
+import { Badge, Button, Card, Check, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, useLayer, X } from "../lib/ui";
 import { wordInitials } from "../model/agents";
 import { whileBusy } from "../model/busy";
 import { removeWorktrees } from "../model/cleanup";
@@ -17,11 +18,13 @@ import {
   type WorktreeFilter,
   type WorktreeRow,
   type WorktreeState,
+  worktreeDeletable,
+  worktreeDeleteCall,
   worktreeKey,
   worktreeMatches,
-  worktreeRemoveCall,
   worktreeResumeCall,
   worktreeState,
+  worktreeTarget,
 } from "../model/worktrees";
 import { callFailure, sendCall, type VerbCall } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
@@ -41,6 +44,8 @@ const skippedNotice = $derived(skippedNoticeOf(sessions.value?.skipped ?? 0));
 let filters = $state<Record<string, WorktreeFilter>>({});
 let confirmRemove = $state<string | null>(null);
 let confirmCleanup = $state(false);
+let confirmElement = $state<HTMLButtonElement | undefined>();
+let removeTrigger: HTMLElement | null = null;
 let actionFailures = $state<{ key: string; failure: Failure }[]>([]);
 let busy = $state(false);
 const cleanupLock = $state({ held: false });
@@ -65,7 +70,6 @@ const working = $derived(busy || cleanupLock.held);
 const rows = $derived(worktrees.value ?? []);
 const repos = $derived(groupByRepo(rows));
 const usedCount = $derived(rows.filter((worktree) => worktree.session !== null).length);
-const merged = $derived(mergedWorktrees(rows));
 const sessionsByName = $derived.by(() => {
   const byName = new Map<string, Session>();
   for (const session of sessions.value?.sessions ?? []) {
@@ -73,6 +77,8 @@ const sessionsByName = $derived.by(() => {
   }
   return byName;
 });
+const merged = $derived(mergedWorktrees(rows, sessionsByName));
+const cleanupNotice = $derived(confirmCleanup ? t("worktrees.cleanupWhat") : null);
 const filterOptions = $derived<{ value: WorktreeFilter; label: string }[]>([
   { value: "all", label: t("worktrees.filter.all") },
   { value: "used", label: t("worktrees.filter.used") },
@@ -94,13 +100,26 @@ function run(call: VerbCall): Promise<CommandOutcome> {
   );
 }
 
-async function removeOne(worktree: WorktreeRow) {
-  const call = worktreeRemoveCall(worktree, false);
-  if (call === null) {
-    return;
+async function askRemoval(worktree: WorktreeRow) {
+  removeTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  confirmRemove = worktreeKey(worktree);
+  await tick();
+  confirmElement?.focus();
+}
+
+function cancelRemoval(): boolean {
+  if (confirmRemove === null) {
+    return false;
   }
   confirmRemove = null;
-  const failure = outcomeFailure(await run(call));
+  return true;
+}
+
+useLayer(() => confirmRemove !== null, { dismiss: cancelRemoval, fallback: () => removeTrigger });
+
+async function removeOne(worktree: WorktreeRow) {
+  confirmRemove = null;
+  const failure = outcomeFailure(await run(worktreeDeleteCall(worktree)));
   actionFailures = failure === null ? [] : [{ key: worktreeKey(worktree), failure }];
   await reloadAll();
 }
@@ -152,19 +171,21 @@ async function reloadAll() {
         <Dot tone={dotTone[worktreeState(worktree)]} />
       {/if}
     </Stack>
-    <Text size="sm" tone="fg" mono truncate>{worktree.branch === "" ? worktree.path : worktree.branch}</Text>
+    <Text size="sm" tone="fg" mono truncate>{worktreeTarget(worktree)}</Text>
   </Stack>
 {/snippet}
 
 {#snippet actionCell(worktree: WorktreeRow)}
   <Stack direction="row" gap={1} align="center" justify="end">
     {#if confirmRemove === worktreeKey(worktree)}
-      <Button variant="danger" size="sm" width={90} disabled={working} onclick={() => removeOne(worktree)}>{t("worktrees.removeConfirm")}</Button>
+      <IconButton bind:element={confirmElement} glyph={Check} label={t("worktrees.removeConfirm", { target: worktreeTarget(worktree) })} variant="send" size="sm" glyphSize={14} strokeWidth={2.25} disabled={working} onclick={() => removeOne(worktree)} />
     {:else}
       {#if worktree.session !== null}
         <IconButton glyph={Play} label={t("worktrees.resume")} size="sm" disabled={working} onclick={() => resumeOne(worktree)} />
       {/if}
-      <IconButton glyph={X} label={t("worktrees.remove")} size="sm" disabled={working || worktreeRemoveCall(worktree, false) === null} onclick={() => { confirmRemove = worktreeKey(worktree); }} />
+      {#if worktreeDeletable(worktree, sessionsByName)}
+        <IconButton glyph={X} label={t("worktrees.remove", { target: worktreeTarget(worktree) })} size="sm" disabled={working} onclick={() => askRemoval(worktree)} />
+      {/if}
     {/if}
   </Stack>
 {/snippet}
@@ -173,15 +194,23 @@ async function reloadAll() {
   {#if key === "branch"}
     <Stack direction="column" gap={compact ? 1 : 0}>
       {@render branchName(worktree)}
-      {#if worktree.branch !== ""}
+      {#if confirmRemove === worktreeKey(worktree)}
+        <Stack paddingCss="0 0 0 var(--space-22)">
+          <Text size="xs" tone="mu" role="status">{t("worktrees.removeWhat")}</Text>
+        </Stack>
+      {:else if worktree.branch !== ""}
         <Stack paddingCss="0 0 0 var(--space-22)">
           <Text size="xs" tone="di" mono truncate>{worktree.path}</Text>
         </Stack>
       {/if}
       {#if compact}
-        {@render sessionCell(worktree)}
-        {@render stateChip(worktree)}
-        {@render actionCell(worktree)}
+        <Stack direction="column" gap={1} paddingCss="0 0 0 var(--space-22)">
+          {@render sessionCell(worktree)}
+          <Stack direction="row" gap={2} align="center" justify="between">
+            {@render stateChip(worktree)}
+            {@render actionCell(worktree)}
+          </Stack>
+        </Stack>
       {/if}
     </Stack>
   {:else if key === "session"}
@@ -222,11 +251,14 @@ async function reloadAll() {
   >
     {#snippet content()}
     <SettingsSection title={t("worktrees.list")} hint={t("worktrees.stat", { total: rows.length, used: usedCount })}>
+      {#if cleanupNotice !== null}
+        <Text size="sm" tone="mu" role="status">{cleanupNotice}</Text>
+      {/if}
       <Stack direction="column" gapCss="var(--space-12)">
         {#each repos as repo (repo.repo)}
           {@const filter = filters[repo.repo] ?? "all"}
           {@const visible = repo.rows.filter((worktree) => worktreeMatches(worktree, filter))}
-          <Card label={repo.repo} bare>
+          <Card label={repo.repo} bare clip>
             {#snippet header()}
               <Stack direction="row" gap={2} align="center" grow>
                 <Badge text={wordInitials(repoShortName(repo.repo))} size={14} fontSize="var(--fs-8)" />
