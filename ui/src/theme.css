@@ -123,7 +123,9 @@
   --mono-key: "JetBrains Mono", monospace;
   --motion: 150ms;
   --r-xs: 5px;
+  --r-row: 6px;
   --r-sm: 7px;
+  --r-tile: 8px;
   --r-md: 10px;
   --r-lg: 14px;
   --foot: light-dark(rgba(0, 0, 0, 0.02), rgba(255, 255, 255, 0.015));

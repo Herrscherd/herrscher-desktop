@@ -64,7 +64,7 @@ let {
     height: var(--space-40);
     padding: 0 var(--space-8);
     border: 0;
-    border-radius: var(--space-6);
+    border-radius: var(--r-row);
     background: none;
     color: var(--lbl);
     font: inherit;

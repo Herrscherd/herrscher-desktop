@@ -20,7 +20,7 @@ let { glyph, color }: Props = $props();
     flex: none;
     width: var(--space-28);
     height: var(--space-28);
-    border-radius: var(--space-8);
+    border-radius: var(--r-tile);
     background: color-mix(in srgb, var(--tile-color) 12%, transparent);
     color: var(--tile-color);
   }
