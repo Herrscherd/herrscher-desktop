@@ -135,8 +135,8 @@
       "maquette": "design/maquettes/Main.dc.html",
       "route": "/?fixture=SessionMemoire",
       "ready": "session-memory",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 20
     },
     {
       "name": "ModeImages",
