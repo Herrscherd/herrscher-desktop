@@ -155,7 +155,7 @@ const focusFacts = $derived.by(() => {
   return [
     { text: modelNames.get(focus) ?? "", numeric: false },
     { text: percent === null ? "" : t("composer.contextGauge", { percent }), numeric: false },
-    { text: cost > 0 ? formatDollars(language, cost) : "", numeric: true },
+    { text: cost > 0 ? formatDollars(cost) : "", numeric: true },
   ].filter((fact) => fact.text !== "");
 });
 const focusTools = $derived.by(() => {

@@ -1145,6 +1145,7 @@
   "salon.channel": "#backstage",
   "salon.description": "Everything {name} and its sub-agents say to each other during the session “{title}”. You can read, mention an agent or stop a thread.",
   "salon.principal": "lead",
+  "salon.relay": "Relayed message",
   "salon.members": "In this session",
   "fleet.spend.title": "Last 24 h cost",
   "fleet.spend.window": "Spent over 24 h",

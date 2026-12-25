@@ -13,25 +13,23 @@ function cachedNumberFormat(locale: string, options: Intl.NumberFormatOptions): 
   return format;
 }
 
-export function formatDollars(language: Language, dollars: number): string {
+export function formatDollars(dollars: number): string {
   if (dollars !== 0 && Math.abs(dollars) < smallestShownDollars / 2) {
-    const bound = dollarFormat(language, 0, 3).format(Math.sign(dollars) * smallestShownDollars);
+    const bound = dollarFormat(0, 3).format(Math.sign(dollars) * smallestShownDollars);
     return dollars > 0 ? `<${bound}` : `>${bound}`;
   }
   if (Number.isInteger(dollars)) {
-    return dollarFormat(language, 0, 0).format(dollars === 0 ? 0 : dollars);
+    return dollarFormat(0, 0).format(dollars === 0 ? 0 : dollars);
   }
-  return dollarFormat(language, 2, Math.abs(dollars) < 1 ? 3 : 2).format(dollars);
+  return dollarFormat(2, Math.abs(dollars) < 1 ? 3 : 2).format(dollars);
 }
 
-const dollarLocales: Record<Language, string> = { fr: "en", en: "en" };
+const dollarLocale = "en";
 
-function dollarFormat(
-  language: Language,
-  minimumFractionDigits: number,
-  maximumFractionDigits: number,
-) {
-  return cachedNumberFormat(dollarLocales[language], {
+export const dollarSign = "$";
+
+function dollarFormat(minimumFractionDigits: number, maximumFractionDigits: number) {
+  return cachedNumberFormat(dollarLocale, {
     style: "currency",
     currency: "USD",
     currencyDisplay: "narrowSymbol",
@@ -40,16 +38,8 @@ function dollarFormat(
   });
 }
 
-export type DollarAffix = { prefix: string } | { suffix: string };
-
-export function dollarAffix(language: Language): DollarAffix {
-  const parts = dollarFormat(language, 0, 0).formatToParts(1);
-  const symbol = parts.find((part) => part.type === "currency")?.value ?? "$";
-  return parts[0]?.type === "currency" ? { prefix: symbol } : { suffix: symbol };
-}
-
-export function formatAmountInput(language: Language, amount: number): string {
-  return cachedNumberFormat(dollarLocales[language], {
+export function formatAmountInput(amount: number): string {
+  return cachedNumberFormat(dollarLocale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 20,
     useGrouping: false,
