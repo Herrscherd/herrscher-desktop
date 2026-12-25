@@ -30,7 +30,7 @@
       "maquette": "design/maquettes/SousAgentsSalon.dc.html",
       "route": "/?fixture=SubagentsSalon",
       "ready": "sous-agents-top",
-      "note": "En cours : textes, données, icônes et couleurs sont ceux de la maquette. Restent deux boutons absents de l'app, « Ouvrir dans l'éditeur » en haut et « Joindre » dans le compositeur : ils demandent chacun une commande de l'application. Comme dans la maquette, la liste des sessions ne déplie que les fils de la session ouverte ; la recherche fait exception et déplie la session dont un sous-agent porte le nom cherché.",
+      "note": "En cours : textes, données, icônes, espacements et couleurs sont ceux de la maquette, l'écran attend sa validation à l'œil. Restent quelques pixels de lissage. Comme dans la maquette, la liste des sessions ne déplie que les fils de la session ouverte ; la recherche fait exception et déplie la session dont un sous-agent porte le nom cherché.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },
@@ -39,7 +39,8 @@
       "maquette": "design/maquettes/SousAgentsFil.dc.html",
       "route": "/?fixture=SubagentsFil",
       "ready": "sous-agents-top",
-      "note": "En cours : le fil du sous-agent, avec la conversation parente et le panneau, est rendu à partir du flux d'événements de la fixture (auteurs et textes de la maquette). Écarts restants : mise en page des messages et de l'en-tête. Le message humain affiche « envoyé depuis » avec la passerelle d'origine et l'heure de l'événement (at_ms et origin du daemon).",
+      "readFromStart": "conversation",
+      "note": "En cours : textes, données, icônes, espacements et couleurs sont ceux de la maquette, l'écran attend sa validation à l'œil. La conversation est mesurée depuis son début, comme la maquette la dessine, alors que l'app l'ouvre à la fin. Restent la cloche de l'en-tête du fil, que cette maquette dessine avec un tracé plus ancien que sur ses autres écrans, et quelques pixels de lissage.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },

@@ -17,17 +17,16 @@ import {
   Text,
   Tip,
 } from "../lib/ui";
-import { gatewayLabel } from "../model/agentProfile";
 import { detailOrNoDetail, failureLead } from "../model/failure";
 import { approvalAgeText, grantedText } from "../model/fleet";
-import { titleParts } from "../model/follow";
-import { type GatewayCheck, gatewayTitle } from "../model/gateways";
+import type { GatewayCheck } from "../model/gateways";
 import type { Approval } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { titleOf } from "../model/sessions";
 import { rootOf } from "../model/subagents";
 import type { Workspace } from "../model/workspace.svelte";
 import BrandMark from "./BrandMark.svelte";
+import { gatewayPlaceName } from "./gatewayPlace";
 
 interface Props {
   workspace: Workspace;
@@ -52,11 +51,6 @@ const entries = $derived(
     };
   }),
 );
-
-function placeOf(gateway: string): string {
-  const { surface, channel } = titleParts(gatewayTitle(gatewayChecks, gateway, gatewayLabel(gateway)));
-  return channel.startsWith("#") ? channel : surface;
-}
 
 function answerLabel(action: "approval.allow" | "approval.deny", { tool, subject }: Approval): string {
   return subject === "" ? `${t(action)} ${tool}` : t("fleet.approvals.answer", { action: t(action), tool, subject });
@@ -113,7 +107,7 @@ function noticeOf(approval: Approval): string | null {
               {#each gateways as gateway (gateway)}
                 <BrandMark name={gateway} size="note" />
               {/each}
-              <Text size="xs" tone="di" truncate>{t("fleet.approvals.alsoOn", { surfaces: joinedNames(gateways.map(placeOf), language) })}</Text>
+              <Text size="xs" tone="di" truncate>{t("approval.alsoOn", { place: joinedNames(gateways.map((gateway) => gatewayPlaceName(gatewayChecks, gateway)), language) })}</Text>
             </Stack>
           {/if}
         </Stack>

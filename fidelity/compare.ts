@@ -319,6 +319,11 @@ async function assertWindowSize(page: Page, screen: Screen): Promise<void> {
   }
 }
 
+async function scrollToStart(page: Page, fid: string): Promise<void> {
+  await page.locator(`[data-fid="${fid}"]`).evaluate((element) => element.scrollTo({ top: 0 }));
+  await waitForLayoutToSettle(page);
+}
+
 async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult> {
   const screenDir = resolve(reportDir, screen.name);
   await mkdir(screenDir, { recursive: true });
@@ -341,6 +346,9 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     });
     opened.push(app);
     await assertWindowSize(app.page, screen);
+    if (screen.readFromStart !== undefined) {
+      await scrollToStart(app.page, screen.readFromStart);
+    }
     const maquetteBlocks = await measure(maquette.page);
     const appBlocks = await measure(app.page);
     const maquetteShot = await maquette.page.screenshot();

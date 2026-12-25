@@ -318,7 +318,7 @@ function discardChange(target: string, file: ChangedFile) {
 
 function askAgent(target: string, threads: ReviewThread[]) {
   const open = threads.filter((thread) => !thread.resolved);
-  const lines = open.map((thread) => `- ${threadPlace(thread)} : ${thread.comments[0]?.body ?? ""}`);
+  const lines = open.map((thread) => `- ${t("value.labelled", { label: threadPlace(thread), value: thread.comments[0]?.body ?? "" })}`);
   const text = [t("review.agentRequest"), ...lines].join("\n");
   void runAction(() => sendToAgent(target, text, language), target);
 }
@@ -710,7 +710,10 @@ function onkeydown(event: KeyboardEvent) {
                 {#if review.pullRequest !== null}
                   <Stack direction="row" align="center" gap={2} height="var(--space-24)">
                     <Text size="sm" tone={checksTone(review.pullRequest.checks)}>
-                      {t("git.checks")}: {t(`git.checksState.${review.pullRequest.checks}`)}
+                      {t("value.labelled", {
+                        label: t("git.checks"),
+                        value: t(`git.checksState.${review.pullRequest.checks}`),
+                      })}
                     </Text>
                   </Stack>
                 {/if}

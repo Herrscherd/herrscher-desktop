@@ -19,6 +19,7 @@ import {
   statusTone,
 } from "../model/sessions";
 import type { ThreadState } from "../model/threads";
+import type { ToolAccess } from "../protocol/types";
 
 export type ChipTone = "neutral" | "warn" | "info";
 
@@ -114,4 +115,25 @@ export const threadWords: Record<ThreadState, MessageKey> = {
   done: "thread.done",
   archived: "thread.archived",
   unknown: "thread.unknown",
+};
+
+export const toolAccessWords: Record<ToolAccess, MessageKey> = {
+  read_only: "toolAccess.readOnly",
+  ask: "toolAccess.ask",
+  accept_edits: "toolAccess.acceptEdits",
+  allowlist: "toolAccess.allowlist",
+  unrestricted: "toolAccess.unrestricted",
+};
+
+export const shortToolAccessWords: Record<ToolAccess, MessageKey> = {
+  read_only: "toolAccess.short.readOnly",
+  ask: "toolAccess.short.ask",
+  accept_edits: "toolAccess.short.acceptEdits",
+  allowlist: "toolAccess.short.allowlist",
+  unrestricted: "toolAccess.short.unrestricted",
+};
+
+export const shortThreadWords: Record<ThreadState, MessageKey> = {
+  ...threadWords,
+  awaiting: "thread.awaitingShort",
 };

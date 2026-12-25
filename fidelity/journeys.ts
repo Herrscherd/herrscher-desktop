@@ -2,7 +2,7 @@ import { type Browser, chromium, type Page } from "playwright";
 
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
-const scrollSettleMs = 300;
+const settleMs = 300;
 
 type Journey = [name: string, walk: (page: Page) => Promise<void>];
 
@@ -22,12 +22,27 @@ async function seen(page: Page, text: string) {
   await page.getByText(text, { exact: true }).first().waitFor({ state: "visible" });
 }
 
+const narrowWidths = [720, 820, 1100];
+
+async function sessionBarFits(page: Page, fixture: string) {
+  for (const width of narrowWidths) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, fixture);
+    const bar = page.locator("main > header");
+    await bar.getByRole("button", { name: "Plus d’actions", exact: true }).waitFor();
+    const overflow = await bar.evaluate((header) => header.scrollWidth - header.clientWidth);
+    if (overflow > 0) {
+      throw new Error(`${fixture} : la barre dépasse de ${overflow} px à ${width} px de large`);
+    }
+  }
+}
+
 const journeys: Journey[] = [
   [
     "le fil d'un sous-agent mène à sa lignée, qui ramène dans la session",
     async (page) => {
       await open(page, "SubagentsFil");
-      await button(page, "Voir la lignée").click();
+      await button(page, "inventaire-tui, voir la lignée").click();
       await button(page, "Ramener dans la session").click();
       await page.getByLabel("Message à la session", { exact: true }).waitFor({ state: "visible" });
     },
@@ -43,7 +58,7 @@ const journeys: Journey[] = [
       await thread.waitFor({ state: "detached" });
       await sidebar(page).getByRole("searchbox").fill("inventaire");
       await thread.click();
-      await button(page, "Voir la lignée").waitFor({ state: "visible" });
+      await button(page, "inventaire-tui, voir la lignée").waitFor({ state: "visible" });
     },
   ],
   [
@@ -52,6 +67,65 @@ const journeys: Journey[] = [
       await open(page, "SubagentsSalon");
       await page.getByRole("button", { name: "conversation", exact: true }).click();
       await seen(page, "Demandée par le sous-agent schema-draft");
+    },
+  ],
+  [
+    "avec un fil ouvert à côté, Entrée n'approuve que depuis la conversation qui porte l'accord",
+    async (page) => {
+      await open(page, "SubagentsFil");
+      const answered = page.getByText(/fixture: approve/);
+      const request = page.getByLabel("Approbation demandée", { exact: true });
+      await request.waitFor({ state: "visible" });
+      await page.keyboard.press("Enter");
+      await page.getByRole("log", { name: "inventaire-tui" }).focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(settleMs);
+      if ((await answered.count()) > 0) {
+        throw new Error("Entrée a répondu à l'accord hors de sa conversation");
+      }
+      await request.getByText("go test ./core/contracts/... -run Schema").click();
+      await page.keyboard.press("Enter");
+      await answered.first().waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "un message refusé par un seul des agents visés se renvoie à lui seul ou s'abandonne",
+    async (page) => {
+      await open(page, "SubagentsSalon");
+      const composer = page.getByLabel(/^Écrire dans #coulisses/);
+      await composer.fill("@schema-draft @inventaire-tui relisez");
+      await composer.press("Enter");
+      const unserved = page.getByText("Le message n’est pas parti vers inventaire-tui.");
+      await unserved.waitFor({ state: "visible" });
+      if ((await composer.inputValue()) !== "") {
+        throw new Error("le message déjà reçu par un agent est revenu au brouillon");
+      }
+      await button(page, "Renvoyer").click();
+      await button(page, "Abandonner").click();
+      await unserved.waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "la barre d'une session tient dans une fenêtre étroite",
+    (page) => sessionBarFits(page, "EtatEnCours"),
+  ],
+  [
+    "la barre d'une session qui a des sous-agents tient dans une fenêtre étroite",
+    (page) => sessionBarFits(page, "SessionSousAgents"),
+  ],
+  [
+    "un réglage de la nouvelle session annonce son nom et sa valeur en français",
+    async (page) => {
+      await open(page, "NouvelleSessionBranche");
+      await button(page, "suivre sur : passerelles par défaut").waitFor();
+      await page.getByRole("button", { name: /^Approbations : / }).waitFor();
+    },
+  ],
+  [
+    "un filtre des images annonce son nom et sa valeur en français",
+    async (page) => {
+      await open(page, "ModeImages");
+      await page.getByRole("button", { name: /^trié par : / }).waitFor();
     },
   ],
   [
@@ -75,7 +149,7 @@ const journeys: Journey[] = [
       await page.locator('[data-fid="fleet-new"]').focus();
       await page.keyboard.press("Tab");
       await button(page, `Autoriser Bash : ${command}`).and(page.locator(":focus")).waitFor();
-      await page.waitForTimeout(scrollSettleMs);
+      await page.waitForTimeout(settleMs);
       await tooltip.getByText("Bash", { exact: true }).waitFor({ state: "visible" });
       await tooltip.getByText(command, { exact: true }).waitFor({ state: "visible" });
       await page.keyboard.press("Tab");

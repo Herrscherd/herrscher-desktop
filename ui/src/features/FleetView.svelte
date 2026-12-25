@@ -71,12 +71,13 @@ import {
 } from "../model/fleet";
 import { formatDollars } from "../model/format";
 import { gatewayTitle } from "../model/gateways";
-import { checkReady, identityLabel, noticeLook, shortVendorNameOf, stateChipTone, stateLook } from "../model/health";
+import { checkReady, identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
 import type { ModelOption } from "../model/models";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
 import { skippedNoticeOf } from "../model/sessions";
+import { shortVendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import BrandMark from "./BrandMark.svelte";
 import FleetApprovals from "./FleetApprovals.svelte";
@@ -102,7 +103,7 @@ const searchKey = "/";
 let { workspace, pinned, sidebarOpen, sidebarOverlay, onshowsidebar, onopen, onnew, onrules, onhosts }: Props = $props();
 
 const { language, t } = useLocale();
-const vendorName = (vendor: string) => shortVendorNameOf(workspace.health.snapshot, vendor);
+const vendorName = shortVendorNames();
 let filter = $state<FleetFilter>("all");
 let surface = $state<FleetSurface>({ kind: "all" });
 let query = $state("");

@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { popoverEdgeGap as edgeGap, popoverTop } from "./popoverTop";
 
 interface Props {
   tip: Snippet;
@@ -9,7 +10,7 @@ interface Props {
 let { tip, children }: Props = $props();
 
 const hoverDelayMs = 400;
-const edgeGap = 8;
+const anchorGap = 0;
 let hovered = $state(false);
 let focused = $state(false);
 let anchor: HTMLDivElement | undefined = $state();
@@ -48,12 +49,11 @@ function dismissOnEscape(event: KeyboardEvent) {
 }
 
 function place(anchored: HTMLElement, floating: HTMLElement) {
-  const { top, bottom, left } = anchored.getBoundingClientRect();
+  const span = anchored.getBoundingClientRect();
   const { width, height } = floating.getBoundingClientRect();
-  const fitsBelow = bottom + height + edgeGap <= window.innerHeight;
   placement = {
-    top: fitsBelow ? bottom : Math.max(edgeGap, top - height),
-    left: Math.max(edgeGap, Math.min(left, window.innerWidth - width - edgeGap)),
+    top: popoverTop(span, height, window.innerHeight, anchorGap),
+    left: Math.max(edgeGap, Math.min(span.left, window.innerWidth - width - edgeGap)),
   };
 }
 

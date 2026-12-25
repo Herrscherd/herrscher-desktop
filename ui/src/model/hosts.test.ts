@@ -729,6 +729,10 @@ describe("sessionMoveCall", () => {
       host: "build1",
     });
   });
+
+  it("names this machine, since the daemon refuses an empty host", () => {
+    expect(sessionMoveCall("fix-login", "").input).toEqual({ name: "fix-login", host: "local" });
+  });
 });
 
 describe("hostAddCall without projects", () => {

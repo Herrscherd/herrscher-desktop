@@ -40,16 +40,17 @@ describe("focusTrapTarget", () => {
 
 describe("dismissesOnKey", () => {
   it("closes on Escape", () => {
-    expect(dismissesOnKey({ key: "Escape", isComposing: false })).toBe(true);
+    expect(dismissesOnKey({ key: "Escape", isComposing: false, keyCode: 0 })).toBe(true);
   });
 
   it("ignores Escape while an IME composition is open", () => {
-    expect(dismissesOnKey({ key: "Escape", isComposing: true })).toBe(false);
+    expect(dismissesOnKey({ key: "Escape", isComposing: true, keyCode: 0 })).toBe(false);
+    expect(dismissesOnKey({ key: "Escape", isComposing: false, keyCode: 229 })).toBe(false);
   });
 
   it("ignores every other key", () => {
-    expect(dismissesOnKey({ key: "Enter", isComposing: false })).toBe(false);
-    expect(dismissesOnKey({ key: "Tab", isComposing: false })).toBe(false);
+    expect(dismissesOnKey({ key: "Enter", isComposing: false, keyCode: 0 })).toBe(false);
+    expect(dismissesOnKey({ key: "Tab", isComposing: false, keyCode: 0 })).toBe(false);
   });
 });
 

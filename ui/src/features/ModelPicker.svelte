@@ -125,7 +125,6 @@ function pickVendor(name: string) {
 </script>
 
 <Picker
-  chevronSize={12}
   label={t("newSession.model")}
   triggerLabel={triggerLabel}
   bind:open

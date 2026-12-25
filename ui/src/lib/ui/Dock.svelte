@@ -2,21 +2,21 @@
 import type { Snippet } from "svelte";
 
 interface Props {
-  centered?: boolean;
   children: Snippet;
 }
 
-let { centered = false, children }: Props = $props();
+let { children }: Props = $props();
 </script>
 
-<div class="dock" class:centered>{@render children()}</div>
+<div class="dock"><div class="lane">{@render children()}</div></div>
 
 <style>
   .dock {
-    width: 100%;
+    flex: none;
+    padding: var(--space-10) var(--space-24) var(--space-14);
   }
 
-  .centered {
+  .lane {
     max-width: 720px;
     margin: 0 auto;
   }

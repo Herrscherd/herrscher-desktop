@@ -7,7 +7,8 @@ import { provideLocale } from "./i18n/context";
 import { provideBrandRegistry } from "./model/brandRegistry";
 import { firstRunStorage, markFirstRunSeen } from "./model/firstRun";
 import { provideFixtureOverlay } from "./model/fixtureOverlay";
-import { pinStorage, writePinned } from "./model/pins";
+import { shortVendorNameOf } from "./model/health";
+import { nameSetStorage, pinnedStorageKey, writeNames } from "./model/nameSets";
 import { nativeRoute, sessionsRoute, settingsRoute, subagentsRoute } from "./model/registry";
 import { Registry } from "./model/registry.svelte";
 import { themeAttribute } from "./model/theme";
@@ -36,12 +37,15 @@ const registry = new Registry(
   ),
 );
 provideBrandRegistry(registry);
-provideVendorNames((kind) => workspace.health.vendorName(kind));
+provideVendorNames(
+  (kind) => workspace.health.vendorName(kind),
+  (kind) => shortVendorNameOf(workspace.health.snapshot, kind),
+);
 
 const initialFixture = untrack(() => fixture);
 if (initialFixture !== null) {
   markFirstRunSeen(firstRunStorage());
-  writePinned(pinStorage(), new Set(initialFixture.pinned));
+  writeNames(nameSetStorage(), pinnedStorageKey, new Set(initialFixture.pinned));
   provideFixtureOverlay(initialFixture.overlay ?? {});
   switch (initialFixture.kind) {
     case "session":

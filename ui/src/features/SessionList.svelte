@@ -25,8 +25,8 @@ import {
 import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { groupSessions } from "../model/groups";
 import { shortVersion } from "../model/health";
+import { nameSetStorage, pinnedStorageKey, toggleName, writeNames } from "../model/nameSets";
 import type { NavigationHistory } from "../model/navigation.svelte";
-import { pinStorage, togglePinned, writePinned } from "../model/pins";
 import type { Registry } from "../model/registry.svelte";
 import { searchSessions } from "../model/search";
 import type { Session } from "../model/sessions";
@@ -83,8 +83,8 @@ const matches = $derived(searchSessions(workspace.sessions, query));
 const groups = $derived(groupSessions(matches.roots, pinned));
 
 function togglePin(name: string) {
-  pinned = togglePinned(pinned, name);
-  writePinned(pinStorage(), pinned);
+  pinned = toggleName(pinned, name);
+  writeNames(nameSetStorage(), pinnedStorageKey, pinned);
 }
 const searchKeys = $derived(
   shortcutKeysOf(shortcutOf("palette", globalThis.navigator?.platform ?? "", registry.shortcuts), t),

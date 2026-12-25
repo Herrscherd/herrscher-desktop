@@ -2,10 +2,12 @@
 import { onDestroy, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
+  Bell,
   Button,
   Card,
   ChannelHead,
   Chip,
+  CollapsibleLabel,
   Column,
   Crumb,
   EmptyState,
@@ -13,7 +15,6 @@ import {
   Hash,
   Icon,
   IconButton,
-  ListTree,
   MessageSquare,
   Pane,
   PanelLeft,
@@ -22,18 +23,23 @@ import {
   Shield,
   SidePanel,
   Spacer,
+  SpeakerAvatar,
+  Square,
   Stack,
   Step,
   Text,
   ThreadAside,
+  ThreadSplit,
   TypingLine,
   Unplug,
   X,
 } from "../lib/ui";
 import { agentPaints, channelRows, paintFor } from "../model/channel";
+import type { ChannelDraft } from "../model/channelDraft.svelte";
 import { backstageItems, type Cast, channelItems, humansOf, sessionVoice, writingNames } from "../model/channelFeed";
 import { loadModels } from "../model/creation";
 import { effortText } from "../model/efforts";
+import { formatDollars } from "../model/format";
 import { defaultAccountOf, shortVendorNameOf } from "../model/health";
 import { type ModelOption, modelLabelOf } from "../model/models";
 import { contextRatio } from "../model/overview";
@@ -42,10 +48,10 @@ import type { SubagentsMode } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
 import { titleOf } from "../model/sessions";
-import { launchedByText, type SideTab, subagentIn, subagentTree } from "../model/subagents";
+import { type SideTab, subagentIn, subagentTree } from "../model/subagents";
 import type { SurfacePickerState } from "../model/surfacePicker.svelte";
 import { leadState, threadRows, threadState } from "../model/threads";
-import { groupTranscript } from "../model/transcript";
+import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import ChannelComposer from "./ChannelComposer.svelte";
 import ChannelFeed from "./ChannelFeed.svelte";
@@ -54,8 +60,10 @@ import LinkBanner from "./LinkBanner.svelte";
 import SalonMembers from "./SalonMembers.svelte";
 import SalonsColumn from "./SalonsColumn.svelte";
 import SessionActions from "./SessionActions.svelte";
+import SessionTranscript from "./SessionTranscript.svelte";
 import SubagentLignee from "./SubagentLignee.svelte";
-import TranscriptBlocks from "./TranscriptBlocks.svelte";
+import { shortToolAccessWords, toolAccessWords } from "./status";
+import ThreadStateChip from "./ThreadStateChip.svelte";
 
 interface Props {
   workspace: Workspace;
@@ -97,7 +105,7 @@ const { language, t } = useLocale();
 const salon = untrack(() => new Salon());
 let sideTab = $state<SideTab>("agents");
 let models = $state<ModelOption[]>([]);
-let terminalCopyFailed = $state(false);
+let actionFailure = $state("");
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
 const parentInfo = $derived(workspace.infoOf(parent));
@@ -126,12 +134,44 @@ const modelNames = $derived(
 const threads = $derived(threadRows(workspace.sessions, parent, (name) => workspace.signalsOf(name)));
 const focusSession = $derived(subagentIn(workspace.sessions, parent, focus));
 const threadShown = $derived(mode !== "salon" && focusSession !== null);
-const followed = $derived(threadShown ? [parent, focus] : members.map((member) => member.name));
+const followed = $derived(threadShown ? [focus] : members.map((member) => member.name));
 const rows = $derived(channelRows(followed, salon.transcripts, salon.arrivals));
 const threadItems = $derived(channelItems(rows.filter((row) => row.name === focus), cast));
 const typing = $derived(writingNames(threadShown ? [focus] : [...cast.launchers.keys()], rows, (name) => salon.isWorking(name)));
-const parentBlocks = $derived(groupTranscript(salon.transcripts[parent]?.entries ?? []));
-const focusLaunch = $derived(focusSession === null ? "" : launchedByText(workspace.sessions, focusSession, language, t));
+const focusLauncher = $derived(focusSession?.parent === parent ? cast.principal : (focusSession?.parent ?? ""));
+const focusBanner = $derived.by(() => {
+  const startedAt = focusSession?.usage?.startedAt ?? null;
+  const access = focusSession?.toolAccess ?? null;
+  return [
+    startedAt === null
+      ? t("subagents.banner", { name: focusLauncher })
+      : t("subagents.bannerAt", { name: focusLauncher, time: clockOfDay(startedAt, language) }),
+    access === null ? "" : t(toolAccessWords[access]),
+  ]
+    .filter((part) => part !== "")
+    .join(", ");
+});
+const focusState = $derived(threads.find((row) => row.session.name === focus)?.state ?? "unknown");
+const focusFacts = $derived.by(() => {
+  const percent = contextPercent(focus);
+  const cost = focusSession?.usage?.cost ?? 0;
+  return [
+    { text: modelNames.get(focus) ?? "", numeric: false },
+    { text: percent === null ? "" : t("composer.contextGauge", { percent }), numeric: false },
+    { text: cost > 0 ? formatDollars(cost) : "", numeric: true },
+  ].filter((fact) => fact.text !== "");
+});
+const focusTools = $derived.by(() => {
+  const count = focusSession?.usage?.toolCalls ?? 0;
+  const access = focusSession?.toolAccess ?? null;
+  return [
+    count === 0 ? "" : t(count === 1 ? "thread.tools.one" : "thread.tools.many", { count }),
+    access === null ? "" : t(shortToolAccessWords[access]),
+  ]
+    .filter((part) => part !== "")
+    .join(", ");
+});
+const focusFollowed = $derived(workspace.followedThreads.has(focus));
 const now = $derived(workspace.daemonNow ?? workspace.now);
 const linkStates = $derived(followed.map((name) => salon.links[name]));
 const principalState = $derived(
@@ -210,7 +250,7 @@ onDestroy(() => salon.close());
       /></Stack>
     {/if}
     {#if workspace.awaitingApproval(parent)}
-      <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content"><Chip tone="warn" icon={Shield} iconSize={11}>{t("subagents.awaiting")}</Chip></Stack>
+      <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content"><Chip tone="warn" icon={Shield} iconSize={11} title={t("subagents.awaiting")} spoken={t("subagents.awaiting")}><CollapsibleLabel text={t("subagents.awaiting")} collapseAt={3} /></Chip></Stack>
     {/if}
     <Spacer />
     <SessionActions
@@ -221,20 +261,35 @@ onDestroy(() => salon.close());
       {panelOpen}
       {ontogglepanel}
       {onopenpalette}
-      bind:copyFailed={terminalCopyFailed}
+      bind:failure={actionFailure}
     />
   {/if}
 {/snippet}
 
 {#snippet notices()}
-  {#if terminalCopyFailed}
-    <Card tone="err"><Text size="md" tone="fg">{t("follow.copyFailed")}</Text></Card>
+  {#if actionFailure !== ""}
+    <Card tone="err"><Text size="md" tone="fg">{actionFailure}</Text></Card>
   {/if}
   {#if linkStates.includes("lost")}
     <Card tone="warn"><Step glyph={Unplug} tone="warn">{t("salon.lost")}</Step></Card>
   {:else if linkStates.includes("reconnecting")}
     <Text size="xs" tone="warn">{t("salon.reconnecting")}</Text>
   {/if}
+{/snippet}
+
+{#snippet channelComposer(channel: string, fallback: string, draft: ChannelDraft, disabled: boolean)}
+  {#key draft}
+    <ChannelComposer
+      {draft}
+      {channel}
+      {cast}
+      {fallback}
+      {disabled}
+      ondeliver={(text, recipients) => workspace.sendToChannel(draft, text, recipients)}
+      onresend={(undelivered) => workspace.resend(draft, undelivered)}
+      ongiveup={(undelivered) => workspace.giveUp(draft, undelivered)}
+    />
+  {/key}
 {/snippet}
 
 {#snippet threadFeed(name: string)}
@@ -250,12 +305,12 @@ onDestroy(() => salon.close());
     </Stack>
   </ScrollArea>
   {@render notices()}
-  <ChannelComposer
-    channel={`#${name}`}
-    {cast}
-    fallback={name}
-    disabled={!workspace.online || focusSession?.status === "archived"}
-  />
+  {@render channelComposer(
+    `#${name}`,
+    name,
+    workspace.channelDraft(parent, name),
+    !workspace.online || focusSession?.status === "archived",
+  )}
 {/snippet}
 
 <Stack direction="column" grow relative gapCss="normal" fid={threadShown ? "sous-agents-fil" : "sous-agents-salon"}>
@@ -269,7 +324,7 @@ onDestroy(() => salon.close());
               <Stack direction="row" align="center" gap={3} padding={3}>
                 <Icon glyph={GitBranch} size={14} tone="agent" />
                 <Stack direction="column" grow gap={1}>
-                  <Text size="sm" tone="tx">{t("subagents.launchCard.title", { launch: focusLaunch, title: titleOf(parentSession) })}</Text>
+                  <Text size="sm" tone="tx">{t("subagents.launchCard.title", { name: focusLauncher, title: titleOf(parentSession) })}</Text>
                   <Text size="xs" tone="di">{t("subagents.launchCard.hint", { name: focus })}</Text>
                 </Stack>
                 <Button variant="secondary" size="sm" onclick={onconversation}>{t("subagents.launchCard.back")}</Button>
@@ -310,35 +365,61 @@ onDestroy(() => salon.close());
           />
         </SidePanel>
       {:else if threadShown && focusSession !== null}
-        <ScrollArea label={t("conversation.label")} stickToEnd>
-          {#if parentSession !== null && parentBlocks.length > 0}
-            <Column>
-              <TranscriptBlocks
-                blocks={parentBlocks}
-                agent={parentSession.agent}
+        <ThreadSplit>
+          {#snippet conversation()}
+            {#if parentSession !== null}
+              <SessionTranscript
+                {workspace}
+                {registry}
+                session={parentSession}
                 account={parentSession.account !== ""
                   ? parentSession.account
                   : defaultAccountOf(workspace.health.snapshot, parentSession.agent)}
                 model={modelNames.get(parent) ?? ""}
                 effort={effortText(parentInfo?.effort ?? "", t)}
-                liveActivity={null}
-                daemonNow={workspace.daemonNow}
-                gatewayChecks={workspace.gatewayChecks}
+                asThreads
+                onthread={(name) => onfil(parent, name)}
               />
-            </Column>
-          {/if}
-        </ScrollArea>
-        <ThreadAside
-          glyph={Hash}
-          color={paints.get(focus)?.color}
-          title={focus}
-          subtitle={focusLaunch === "" ? "" : t("subagents.banner", { launch: focusLaunch })}
-        >
-          {#snippet actions()}
-            <IconButton glyph={ListTree} label={t("subagents.openLineage")} onclick={() => onlignee(parent, focus)} />
+            {/if}
           {/snippet}
-          {@render threadFeed(focus)}
-        </ThreadAside>
+          {#snippet thread()}
+            <ThreadAside
+              glyph={Hash}
+              color={paints.get(focus)?.color}
+              title={focus}
+              subtitle={focusBanner}
+              openLabel={t("subagents.openLineage", { name: focus })}
+              onopen={() => onlignee(parent, focus)}
+            >
+              {#snippet actions()}
+                <ThreadStateChip state={focusState} />
+                <IconButton
+                  glyph={Bell}
+                  size="sm"
+                  glyphSize={14}
+                  label={focusFollowed ? t("thread.unfollow") : t("thread.follow")}
+                  active={focusFollowed}
+                  onclick={() => workspace.toggleFollowedThread(focus)}
+                />
+                {#if focusState === "working"}
+                  <IconButton glyph={Square} size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(focus)} />
+                {/if}
+                <IconButton glyph={X} size="sm" glyphSize={14} label={t("subagents.closeThread")} onclick={onconversation} />
+              {/snippet}
+              {#snippet facts()}
+                {@const face = faceOf(focus)}
+                <SpeakerAvatar letter={face.letter} fill={face.fill} size={16} />
+                {#each focusFacts as fact, index (index)}
+                  {#if index > 0}<Text size="caption" tone="di">·</Text>{/if}
+                  <Text size="caption" tone={index === 0 ? "mu" : "di"} numeric={fact.numeric}>{fact.text}</Text>
+                {/each}
+                <Spacer />
+                {#if focusTools !== ""}<Text size="caption" tone="di">{focusTools}</Text>{/if}
+              {/snippet}
+              {@render threadFeed(focus)}
+            </ThreadAside>
+          {/snippet}
+        </ThreadSplit>
       {:else}
         <SalonsColumn
           rows={threads}
@@ -377,12 +458,12 @@ onDestroy(() => salon.close());
             </Stack>
           </ScrollArea>
           {@render notices()}
-          <ChannelComposer
-            channel={t("salon.channel")}
-            {cast}
-            fallback={parent}
-            disabled={!workspace.online || parentSession?.status === "archived"}
-          />
+          {@render channelComposer(
+            t("salon.channel"),
+            parent,
+            workspace.channelDraft(parent),
+            !workspace.online || parentSession?.status === "archived",
+          )}
         </Stack>
         {#if panelOpen}
           <SalonMembers

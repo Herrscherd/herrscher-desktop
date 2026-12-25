@@ -1,5 +1,6 @@
 <script lang="ts" generics="Value extends string">
 import { tick } from "svelte";
+import { useLocale } from "../../i18n/context";
 import Button from "./Button.svelte";
 import type { Fidable } from "./fid";
 import { ChevronDown, type IconGlyph } from "./icons";
@@ -26,6 +27,7 @@ interface Props extends Fidable {
 
 let { label, prefix, options, value, align = "start", icon = undefined, resting = undefined, fid = undefined, onselect }: Props = $props();
 
+const { t } = useLocale();
 const uid = $props.id();
 const listbox = new ListboxState();
 let open = $state(false);
@@ -63,7 +65,7 @@ function choose(option: Option) {
       iconEnd={icon === undefined ? ChevronDown : undefined}
       iconEndSize={11}
       iconEndTone="di"
-      label={prefix === undefined ? `${label}: ${chosen}` : `${prefix} ${chosen}`}
+      label={prefix === undefined ? t("value.labelled", { label, value: chosen }) : `${prefix} ${chosen}`}
       popup="listbox"
       expanded={open}
       controls={`${uid}-list`}

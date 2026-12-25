@@ -13,7 +13,7 @@ it.each(["not_absolute", "unreadable", "empty", "too_many", "not_unicode"])(
   },
 );
 
-it("calls unreadable a reason it does not know", async () => {
+it("shows nothing raw for a reason it does not know", async () => {
   imageFilesCommand.mockRejectedValueOnce({ code: "melted", detail: "/lot" });
-  expect(await imageFiles("/lot")).toMatchObject({ ok: false, code: "unreadable" });
+  expect(await imageFiles("/lot")).toEqual({ ok: false, code: "unexpected", detail: "" });
 });

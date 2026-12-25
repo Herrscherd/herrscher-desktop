@@ -11,6 +11,7 @@ export interface Screen extends ScreenGate {
   route: string;
   ready: string;
   maquetteReady?: string;
+  readFromStart?: string;
   viewport?: Viewport;
   note?: string;
 }
@@ -206,6 +207,17 @@ function parseScreen(screen: Record<string, unknown>, index: number): Screen {
             screen,
             owner,
             "maquetteReady",
+            isNonEmptyText,
+            "doit être une chaîne non vide",
+          ),
+        }),
+    ...(screen.readFromStart === undefined
+      ? {}
+      : {
+          readFromStart: fieldOf(
+            screen,
+            owner,
+            "readFromStart",
             isNonEmptyText,
             "doit être une chaîne non vide",
           ),

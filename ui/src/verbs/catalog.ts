@@ -156,6 +156,7 @@ export const sessionInterrupt = session.act("interrupt");
 export const sessionSetAccount = session.act("set-account", {
   params: { profile: text() },
 });
+export const sessionSetMode = session.act("set-mode", { params: { mode: text(true) } });
 export const sessionSetBudget = session.act("set-budget", {
   params: { "cost-cap": number() },
 });
@@ -166,7 +167,9 @@ export const sessionPush = session.act("push");
 export const sessionRevert = session.act("revert", {
   params: { path: text(true), hash: text(true) },
 });
-export const sessionSend = session.act("send", { params: { text: text(true) } });
+export const sessionSend = session.act("send", {
+  params: { text: text(true), attachments: text() },
+});
 
 export const prReply = sessionPr.act("reply", {
   params: { thread: text(true), body: text(true) },

@@ -60,7 +60,7 @@ const examples: Record<EventType, Record<string, unknown>> = {
   project: { ...envelope, t: "project", project: "boutique" },
   backend_notice: { ...envelope, t: "backend_notice", value: "42" },
   input: { ...envelope, t: "input", value: "queued" },
-  human: { ...envelope, t: "human", who: "shan", text: "corrige", attachments: ["a.png"] },
+  human: { ...envelope, t: "human", who: "alice", text: "corrige", attachments: ["a.png"] },
   paused: { ...envelope, t: "paused" },
   interrupt: { ...envelope, t: "interrupt" },
   pick: { ...envelope, t: "pick", value: "1" },
@@ -247,7 +247,7 @@ describe("typed payloads", () => {
   });
 
   it("reads the attachments of a human frame", () => {
-    expect(decodedFrameOf(examples.human)).toMatchObject({ who: "shan", attachments: ["a.png"] });
+    expect(decodedFrameOf(examples.human)).toMatchObject({ who: "alice", attachments: ["a.png"] });
   });
 
   it("reads the menu options from its embedded JSON", () => {
@@ -297,7 +297,7 @@ describe("typed payloads", () => {
     const raw = {
       ...envelope,
       t: "human",
-      who: "shan",
+      who: "alice",
       text: "salut",
       attachments: [],
       origin: "discord",
@@ -367,6 +367,7 @@ describe("typed payloads", () => {
       session: "",
       seq: 0,
       text: "",
+      table: null,
     });
   });
 
@@ -569,5 +570,12 @@ describe("the lines a tool changed", () => {
   it("stay absent when the daemon does not count them", () => {
     expect(toolOf({})).not.toHaveProperty("added");
     expect(toolOf({ added: "96" })).not.toHaveProperty("added");
+  });
+
+  it("reads where a tool looked and how much it brought back", () => {
+    const measures = { paths: ["desktop/", "gateways/"], results: 38, files: 10, lines: 412 };
+    expect(toolOf(measures)).toMatchObject(measures);
+    expect(toolOf({ paths: [], results: null })).not.toHaveProperty("paths");
+    expect(toolOf({ paths: [], results: null })).not.toHaveProperty("results");
   });
 });

@@ -142,7 +142,6 @@ function detailText(option: BranchOption, local: LocalBranch | null): string {
 </script>
 
 <Picker
-  chevronSize={12}
   label={t("newSession.base")}
   triggerLabel={shownBase}
   fid="branch-popover"

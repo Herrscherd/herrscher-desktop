@@ -8,19 +8,37 @@ interface Props {
   color?: string | undefined;
   title: string;
   subtitle?: string;
+  openLabel?: string | undefined;
+  onopen?: (() => void) | undefined;
   actions?: Snippet | undefined;
   facts?: Snippet | undefined;
   children: Snippet;
 }
 
-let { glyph, color = undefined, title, subtitle = "", actions = undefined, facts = undefined, children }: Props = $props();
+let {
+  glyph,
+  color = undefined,
+  title,
+  subtitle = "",
+  openLabel = undefined,
+  onopen = undefined,
+  actions = undefined,
+  facts = undefined,
+  children,
+}: Props = $props();
 </script>
 
 <aside class="thread" aria-label={title}>
   <header class="head">
-    <span class="glyph" style:color><Icon {glyph} size={15} strokeWidth={2} /></span>
+    <span class="glyph" style:color><Icon {glyph} size={16} strokeWidth={2} /></span>
     <span class="names">
-      <h2 class="title">{title}</h2>
+      <h2 class="title">
+        {#if onopen === undefined}
+          {title}
+        {:else}
+          <button type="button" class="open" aria-label={openLabel} title={openLabel} onclick={onopen}>{title}</button>
+        {/if}
+      </h2>
       {#if subtitle !== ""}
         <span class="subtitle" title={subtitle}>{subtitle}</span>
       {/if}
@@ -36,7 +54,7 @@ let { glyph, color = undefined, title, subtitle = "", actions = undefined, facts
 <style>
   .thread {
     display: flex;
-    flex: 0 0 440px;
+    flex: 0 1 var(--size-440);
     flex-direction: column;
     min-width: 0;
     min-height: 0;
@@ -49,7 +67,7 @@ let { glyph, color = undefined, title, subtitle = "", actions = undefined, facts
     align-items: center;
     flex: none;
     gap: var(--space-8);
-    height: 48px;
+    height: var(--size-48);
     padding: 0 var(--space-10) 0 var(--space-14);
     border-bottom: 1px solid var(--line);
   }
@@ -81,6 +99,25 @@ let { glyph, color = undefined, title, subtitle = "", actions = undefined, facts
     font-weight: 600;
   }
 
+  .open {
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--r-xs);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .open:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   .subtitle {
     color: var(--di);
     font-size: var(--fs-11);
@@ -90,7 +127,7 @@ let { glyph, color = undefined, title, subtitle = "", actions = undefined, facts
     display: flex;
     align-items: center;
     flex: none;
-    gap: var(--space-6);
+    gap: var(--space-8);
     padding: var(--space-8) var(--space-14);
     border-bottom: 1px solid var(--line);
     color: var(--di);
