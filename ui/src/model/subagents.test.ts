@@ -8,6 +8,7 @@ import {
   parentChain,
   rootOf,
   runningCountOf,
+  subagentIn,
   subagentsOf,
   subagentThread,
   topLevel,
@@ -423,5 +424,23 @@ describe("lastFlags", () => {
 
   it("marks a lone row as last", () => {
     expect(lastFlags([{ depth: 1 }])).toEqual([true]);
+  });
+});
+
+describe("subagentIn", () => {
+  const sessions = [
+    session("lead", ""),
+    session("tui", "lead"),
+    session("relecture", "tui"),
+    session("voisine", ""),
+  ];
+
+  it("finds a sub-agent at any depth", () => {
+    expect(subagentIn(sessions, "lead", "tui")?.name).toBe("tui");
+    expect(subagentIn(sessions, "lead", "relecture")?.name).toBe("relecture");
+  });
+
+  it.each(["lead", "voisine", "inconnue", ""])("opens no thread for %j", (name) => {
+    expect(subagentIn(sessions, "lead", name)).toBeNull();
   });
 });

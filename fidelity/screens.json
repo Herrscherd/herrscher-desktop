@@ -30,7 +30,7 @@
       "maquette": "design/maquettes/SousAgentsSalon.dc.html",
       "route": "/?fixture=SubagentsSalon",
       "ready": "sous-agents-top",
-      "note": "En cours : la mise en page suit la maquette bloc par bloc, les écarts restants viennent tous de données que le démon ne fournit pas. Sans source : nom court « Claude » (le démon publie « Claude Code »), activité libre d'un agent (« lit web/ »), rôle « Relecture », présence d'une personne dans l'app et sa pastille verte, « un fil par sous-agent » sur Discord, lignes ajoutées par une écriture (« +96 »), nombre de PR d'une session (« +3 », « +2 »), état derrière l'horloge « 53 min », nom de qui doit donner l'accord. Sans action : bouton « Ouvrir dans l'éditeur », pièce jointe du compositeur. Assumés : dollars au format de la langue, version complète, revue-schema affiché « prêt » partout alors que la maquette dit « fini », « prêt » et « pas encore lancé ».",
+      "note": "En cours : textes, données, icônes et couleurs sont ceux de la maquette. Restent deux boutons absents de l'app, « Ouvrir dans l'éditeur » en haut et « Joindre » dans le compositeur : ils demandent chacun une commande de l'application. Comme dans la maquette, la liste des sessions ne déplie que les fils de la session ouverte ; la recherche fait exception et déplie la session dont un sous-agent porte le nom cherché.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
     },

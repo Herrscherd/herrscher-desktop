@@ -17,6 +17,8 @@ import {
   parseHealth,
   parseNotice,
   remedyCommand,
+  shortVendorNameOf,
+  shortVersion,
   snapshotVerdict,
   stateLook,
   verdictLook,
@@ -154,6 +156,31 @@ describe("defaultAccountOf", () => {
 
   it("gives no account without a health snapshot", () => {
     expect(defaultAccountOf(null, "claude")).toBe("");
+  });
+});
+
+describe("shortVersion", () => {
+  it.each([
+    ["0.23.0", "0.23"],
+    ["v1.4.12", "1.4"],
+    ["dev", "dev"],
+    ["0.23.0-rc.1", "0.23.0-rc.1"],
+  ])("shortens %s to %s", (version, expected) => {
+    expect(shortVersion(version)).toBe(expected);
+  });
+});
+
+describe("shortVendorNameOf", () => {
+  const snapshot = parseHealth(
+    snapshotJson(
+      '{"group":"backends","name":"claude","state":"ok","display_name":"Claude Code","short_name":"Claude"},{"group":"backends","name":"codex","state":"ok","display_name":"Codex CLI"}',
+    ),
+  );
+
+  it("prefers the short name the daemon gives, then the full one", () => {
+    expect(shortVendorNameOf(snapshot, "claude")).toBe("Claude");
+    expect(shortVendorNameOf(snapshot, "codex")).toBe("Codex CLI");
+    expect(shortVendorNameOf(null, "codex")).toBe("codex");
   });
 });
 

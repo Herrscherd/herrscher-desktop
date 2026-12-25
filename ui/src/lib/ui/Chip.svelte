@@ -13,6 +13,7 @@ interface Props extends Fidable {
   iconSize?: 10 | 11 | 12;
   spin?: boolean;
   title?: string | undefined;
+  spoken?: string | undefined;
   height?: string | undefined;
   padding?: string | undefined;
   hue?: Hue | undefined;
@@ -29,6 +30,7 @@ let {
   iconSize = 12,
   spin = false,
   title,
+  spoken = undefined,
   height = undefined,
   padding = undefined,
   hue = undefined,
@@ -54,10 +56,24 @@ let {
   {#if icon}
     <Icon glyph={icon} size={iconSize} {spin} />
   {/if}
-  {@render children()}
+  {#if spoken === undefined}
+    {@render children()}
+  {:else}
+    <span aria-hidden="true">{@render children()}</span>
+    <span class="spoken">{spoken}</span>
+  {/if}
 </span>
 
 <style>
+  .spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .chip {
     height: 19px;
     padding: 0 var(--space-6);

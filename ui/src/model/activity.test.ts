@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translator } from "../i18n";
-import { activityLabel, activityReading } from "./activity";
+import { activityLabel, activityReading, isWithinTheHour } from "./activity";
 import { DaemonClock } from "./clock.svelte";
 
 const minute = 60_000;
@@ -54,5 +54,22 @@ describe("activityReading", () => {
       kind: "elapsed",
       elapsed: { unit: "hours", count: 2 },
     });
+  });
+});
+
+describe("isWithinTheHour", () => {
+  it.each([
+    [0, true],
+    [59, true],
+    [60, false],
+    [2 * 24 * 60, false],
+  ])("reads an activity %i minutes old", (minutes, expected) => {
+    expect(isWithinTheHour(activityReading(daemonNow - minutes * minute, daemonNow))).toBe(
+      expected,
+    );
+  });
+
+  it("claims nothing while the daemon clock is unknown", () => {
+    expect(isWithinTheHour(activityReading(daemonNow, null))).toBe(false);
   });
 });

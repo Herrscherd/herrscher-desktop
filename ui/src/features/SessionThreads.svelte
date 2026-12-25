@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { ThreadGroup, ThreadLink } from "../lib/ui";
-import { isLive, threadRows } from "../model/threads";
+import { isLive, listedState, threadRows } from "../model/threads";
 import type { Workspace } from "../model/workspace.svelte";
 import ThreadMark from "./ThreadMark.svelte";
 
@@ -9,11 +9,13 @@ interface Props {
   workspace: Workspace;
   root: string;
   current: string | null;
+  unfolded: boolean;
+  found: ReadonlySet<string> | undefined;
   liveOnly: boolean;
   onthread: (root: string, name: string) => void;
 }
 
-let { workspace, root, current, liveOnly, onthread }: Props = $props();
+let { workspace, root, current, unfolded, found, liveOnly, onthread }: Props = $props();
 
 const { t } = useLocale();
 const rows = $derived(
@@ -21,7 +23,7 @@ const rows = $derived(
     workspace.sessions,
     root,
     (name) => workspace.signalsOf(name),
-    (state) => !liveOnly || isLive(state),
+    (state, name) => found?.has(name) === true || (unfolded && (!liveOnly || isLive(state))),
   ),
 );
 </script>
@@ -36,7 +38,7 @@ const rows = $derived(
         branch={{ depth: row.depth - 1, last: row.last }}
         onclick={() => onthread(root, row.session.name)}
       >
-        {#snippet trailing()}<ThreadMark state={row.state} />{/snippet}
+        {#snippet trailing()}<ThreadMark state={listedState(row)} />{/snippet}
       </ThreadLink>
     {/each}
   </ThreadGroup>

@@ -14,7 +14,7 @@ export type Entry =
       origin: string | null;
       delegated: boolean;
     }
-  | {
+  | ({
       kind: "tool";
       key: string;
       id: string;
@@ -25,7 +25,7 @@ export type Entry =
       error: string;
       since: number | null;
       endedAt: number | null;
-    }
+    } & LineCounts)
   | {
       kind: "assistant";
       key: string;
@@ -61,6 +61,13 @@ function keyOf(seq: number, transcript: Transcript): string {
   return `${seq}:${transcript.entries.length}`;
 }
 
+function countsOf({ added, removed }: ToolCall): LineCounts {
+  return {
+    ...(added === undefined ? {} : { added }),
+    ...(removed === undefined ? {} : { removed }),
+  };
+}
+
 function recordTool(
   transcript: Transcript,
   seq: number,
@@ -78,6 +85,7 @@ function recordTool(
   if (known) {
     known.state = call.state;
     known.error = call.error;
+    Object.assign(known, countsOf(call));
     if (call.label !== "") {
       known.tool = call.tool;
       known.detail = call.detail;
@@ -99,6 +107,7 @@ function recordTool(
     error: call.error,
     since: call.state === "started" ? instant : null,
     endedAt: call.state === "started" ? null : instant,
+    ...countsOf(call),
   });
 }
 

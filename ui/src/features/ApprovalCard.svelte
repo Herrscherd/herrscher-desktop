@@ -17,6 +17,7 @@ import { toolLook } from "./toolLook";
 interface Props {
   registry: Registry;
   approval: Approval;
+  session: string;
   inWorktree: boolean;
   gateways: string[];
   gatewayChecks: GatewayCheck[];
@@ -31,6 +32,7 @@ interface Props {
 let {
   registry,
   approval,
+  session,
   inWorktree,
   gateways,
   gatewayChecks,
@@ -107,6 +109,11 @@ function refuse() {
       {/each}
     {/if}
   {/snippet}
+  {#if approval.session !== session}
+    <Stack paddingCss="0 var(--space-14) var(--space-12)">
+      <Text size="sm" tone="mu">{t("approval.fromSubagent", { name: approval.session })}</Text>
+    </Stack>
+  {/if}
   <Stack paddingCss={noticeShown ? "0 var(--space-14) var(--space-12)" : undefined}>
     <LiveStatus message={noticeText ?? ""} glyph={CircleAlert} tone="err" />
   </Stack>

@@ -3,14 +3,11 @@ import type { Language } from "../i18n";
 const smallestShownDollars = 0.001;
 const numberFormats = new Map<string, Intl.NumberFormat>();
 
-function cachedNumberFormat(
-  language: Language,
-  options: Intl.NumberFormatOptions,
-): Intl.NumberFormat {
-  const key = `${language}:${JSON.stringify(options)}`;
+function cachedNumberFormat(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = `${locale}:${JSON.stringify(options)}`;
   let format = numberFormats.get(key);
   if (format === undefined) {
-    format = new Intl.NumberFormat(language, options);
+    format = new Intl.NumberFormat(locale, options);
     numberFormats.set(key, format);
   }
   return format;
@@ -27,12 +24,14 @@ export function formatDollars(language: Language, dollars: number): string {
   return dollarFormat(language, 2, Math.abs(dollars) < 1 ? 3 : 2).format(dollars);
 }
 
+const dollarLocales: Record<Language, string> = { fr: "en", en: "en" };
+
 function dollarFormat(
   language: Language,
   minimumFractionDigits: number,
   maximumFractionDigits: number,
 ) {
-  return cachedNumberFormat(language, {
+  return cachedNumberFormat(dollarLocales[language], {
     style: "currency",
     currency: "USD",
     currencyDisplay: "narrowSymbol",
@@ -50,7 +49,7 @@ export function dollarAffix(language: Language): DollarAffix {
 }
 
 export function formatAmountInput(language: Language, amount: number): string {
-  return cachedNumberFormat(language, {
+  return cachedNumberFormat(dollarLocales[language], {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
     useGrouping: false,

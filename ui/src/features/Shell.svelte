@@ -99,7 +99,7 @@ const listSelection = $derived.by(() => {
   const { parent, focus, mode } = subagentsScreen;
   return mode === "lignee" ? { session: focus, thread: focus } : { session: parent, thread: focus === "" ? null : focus };
 });
-const history = new NavigationHistory();
+const history = new NavigationHistory(fixtureOverlay()?.visited);
 let settingsNavOpen = $state(false);
 
 $effect(() => {
@@ -358,7 +358,7 @@ onMount(() => {
         }
       }}
       onthread={(root, name) => {
-        registry.open(subagentsRoute(root, name, subagentsScreen?.mode === "lignee" ? "lignee" : "fil"));
+        registry.open(subagentsRoute(root, name, "fil"));
         if (sidebarOverlay) {
           hideSidebar();
         }
@@ -461,6 +461,7 @@ onMount(() => {
         registry.open(sessionsRoute);
       }}
       onfil={(parent, focus) => registry.open(subagentsRoute(parent, focus, "fil"))}
+      onlignee={(parent, focus) => registry.open(subagentsRoute(parent, focus, "lignee"))}
     />
   {:else if settingsOpen}
     <SettingsView

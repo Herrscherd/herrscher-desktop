@@ -13,6 +13,7 @@ import {
   Hash,
   Icon,
   IconButton,
+  ListTree,
   MessageSquare,
   Pane,
   PanelLeft,
@@ -32,11 +33,11 @@ import {
   X,
 } from "../lib/ui";
 import { agentPaints, channelRows, paintFor } from "../model/channel";
-import { backstageItems, type Cast, channelItems, humansOf, voiceOf, writingNames } from "../model/channelFeed";
+import { backstageItems, type Cast, channelItems, humansOf, sessionVoice, writingNames } from "../model/channelFeed";
 import { loadModels } from "../model/creation";
 import { effortText } from "../model/efforts";
 import { formatDollars } from "../model/format";
-import { defaultAccountOf } from "../model/health";
+import { defaultAccountOf, shortVendorNameOf } from "../model/health";
 import { type ModelOption, modelLabelOf } from "../model/models";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
@@ -44,11 +45,10 @@ import type { SubagentsMode } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
 import { titleOf } from "../model/sessions";
-import { type SideTab, subagentTree } from "../model/subagents";
+import { type SideTab, subagentIn, subagentTree } from "../model/subagents";
 import type { SurfacePickerState } from "../model/surfacePicker.svelte";
 import { threadRows, threadState } from "../model/threads";
 import { clockOfDay } from "../model/time";
-import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import ChannelComposer from "./ChannelComposer.svelte";
 import ChannelFeed from "./ChannelFeed.svelte";
@@ -77,6 +77,7 @@ interface Props {
   onopenpalette: () => void;
   onconversation: () => void;
   onfil: (parent: string, focus: string) => void;
+  onlignee: (parent: string, focus: string) => void;
 }
 
 let {
@@ -94,10 +95,10 @@ let {
   onopenpalette,
   onconversation,
   onfil,
+  onlignee,
 }: Props = $props();
 
 const { language, t } = useLocale();
-const vendorName = vendorNames();
 const salon = untrack(() => new Salon());
 let sideTab = $state<SideTab>("agents");
 let models = $state<ModelOption[]>([]);
@@ -110,13 +111,14 @@ const agents = $derived(subagentTree(workspace.sessions, parent).map((row) => ro
 const members = $derived(parentSession === null ? agents : [parentSession, ...agents]);
 const paints = $derived(agentPaints(workspace.sessions, parent));
 const principalName = $derived(
-  parentSession === null || parentSession.agent === "" ? t("session.noAgent") : vendorName(parentSession.agent),
+  parentSession === null || parentSession.agent === "" ? t("session.noAgent") : shortVendorNameOf(workspace.health.snapshot, parentSession.agent),
 );
 const cast = $derived<Cast>({
   parent,
   principal: principalName,
   vendor: parentSession?.agent ?? "",
-  agents: new Set(agents.map((agent) => agent.name)),
+  operator: workspace.person?.name ?? "",
+  launchers: new Map(agents.map((agent) => [agent.name, agent.parent])),
 });
 const modelNames = $derived(
   new Map(
@@ -127,12 +129,12 @@ const modelNames = $derived(
   ),
 );
 const threads = $derived(threadRows(workspace.sessions, parent, (name) => workspace.signalsOf(name)));
-const focusSession = $derived(workspace.sessions.find((session) => session.name === focus) ?? null);
+const focusSession = $derived(subagentIn(workspace.sessions, parent, focus));
 const threadShown = $derived(mode !== "salon" && focusSession !== null);
 const followed = $derived(threadShown ? [focus] : members.map((member) => member.name));
 const rows = $derived(channelRows(followed, salon.transcripts, salon.arrivals));
 const threadItems = $derived(channelItems(rows.filter((row) => row.name === focus), cast));
-const typing = $derived(writingNames(threadShown ? [focus] : [...cast.agents], rows, (name) => salon.isWorking(name)));
+const typing = $derived(writingNames(threadShown ? [focus] : [...cast.launchers.keys()], rows, (name) => salon.isWorking(name)));
 const focusLauncher = $derived(focusSession?.parent === parent ? cast.principal : (focusSession?.parent ?? ""));
 const focusBanner = $derived.by(() => {
   const startedAt = focusSession?.usage?.startedAt ?? null;
@@ -203,7 +205,7 @@ function contextPercent(name: string): number | null {
 }
 
 function faceOf(name: string) {
-  const voice = voiceOf(name, cast);
+  const voice = sessionVoice(name, cast);
   return { letter: voiceLetter(voice, t), fill: paintFor(paints, voice).color, mark: null };
 }
 
@@ -223,7 +225,7 @@ onDestroy(() => salon.close());
       title={titleOf(parentSession)}
     />
     {#if !threadShown}
-      <Stack direction="row" marginCss="0 0 0 var(--space-8)"><Segmented
+      <Stack direction="row" marginCss="0 0 0 var(--space-8)" minWidthCss="max-content"><Segmented
         label={t("conversation.label")}
         options={[
           { value: "conversation", label: t("conversation.tab") },
@@ -238,7 +240,7 @@ onDestroy(() => salon.close());
       /></Stack>
     {/if}
     {#if workspace.awaitingApproval(parent)}
-      <Stack direction="row" marginCss="0 0 0 var(--space-4)"><Chip tone="warn" icon={Shield} iconSize={11}>{t("subagents.awaiting")}</Chip></Stack>
+      <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content"><Chip tone="warn" icon={Shield} iconSize={11}>{t("subagents.awaiting")}</Chip></Stack>
     {/if}
     <Spacer />
     <SessionActions
@@ -366,6 +368,7 @@ onDestroy(() => salon.close());
             {#if focusState === "working"}
               <IconButton glyph={Square} size="sm" label={t("lineage.stopLabel")} onclick={() => void workspace.interrupt(focus)} />
             {/if}
+            <IconButton glyph={ListTree} size="sm" label={t("subagents.openLineage")} onclick={() => onlignee(parent, focus)} />
             <IconButton glyph={X} size="sm" glyphSize={14} label={t("subagents.closeThread")} onclick={onconversation} />
           {/snippet}
           {#snippet facts()}

@@ -9,6 +9,7 @@ import {
   CircleDot,
   CirclePause,
   CircleQuestionMark,
+  Clock,
   GitPullRequest,
   Icon,
   IconButton,
@@ -26,7 +27,7 @@ import {
   SvgMark,
   Text,
 } from "../lib/ui";
-import { activityLabel, activityReading } from "../model/activity";
+import { activityLabel, activityReading, isWithinTheHour } from "../model/activity";
 import { isCapPause } from "../model/cap";
 import { activityInstant, sessionBadge } from "../model/groups";
 import { projectMarkOf, projectMonogram } from "../model/projects";
@@ -63,6 +64,7 @@ const badge = $derived(
 const activityAt = $derived(activityInstant(session, overview ?? null));
 const activity = $derived(activityReading(activityAt, workspace.daemonNow));
 const elapsedText = $derived(activityLabel(activity, language, t));
+const restedRecently = $derived(isWithinTheHour(activity));
 const elapsedTitle = $derived.by(() => {
   if (activity.kind !== "elapsed") {
     return undefined;
@@ -119,7 +121,10 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
               compact
             />
           {:else if elapsedText !== ""}
-            <Text size="caption" tone="di" truncate title={elapsedTitle}>{elapsedText}</Text>
+            {#if restedRecently}
+              <Icon glyph={Clock} size={12} strokeWidth={2} tone="mu" />
+            {/if}
+            <Text size="caption" tone={restedRecently ? "mu" : "di"} truncate title={elapsedTitle}>{elapsedText}</Text>
           {/if}
         </Stack>
       </Stack>
@@ -140,6 +145,12 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
         {#if pullRequest?.number}
           <Marker fid={fid("pr")} text={pullRequest.number}>
             {#snippet icon()}<Icon glyph={GitPullRequest} size={12} tone={pullRequest.tone} />{/snippet}
+          </Marker>
+        {/if}
+        {#if session.pullRequest === null && session.openPullRequests !== undefined}
+          {@const count = session.openPullRequests}
+          <Marker fid={fid("pr")} text={`+${count}`}>
+            {#snippet icon()}<Icon glyph={GitPullRequest} size={12} tone="sage" label={t(count === 1 ? "row.openPullRequests.one" : "row.openPullRequests.many", { count })} />{/snippet}
           </Marker>
         {/if}
         {#if session.issue !== null}
