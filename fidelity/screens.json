@@ -32,7 +32,7 @@
       "ready": "sous-agents-top",
       "note": "Restent quelques pixels de lissage. Comme dans la maquette, la liste des sessions ne déplie que les fils de la session ouverte ; la recherche fait exception et déplie la session dont un sous-agent porte le nom cherché.",
       "status": "conforme",
-      "maxPixelsDiffering": 17
+      "maxPixelsDiffering": 6
     },
     {
       "name": "SubagentsFil",
@@ -40,9 +40,9 @@
       "route": "/?fixture=SubagentsFil",
       "ready": "sous-agents-top",
       "readFromStart": "conversation",
-      "note": "La conversation est mesurée depuis son début, comme la maquette la dessine, alors que l'app l'ouvre à la fin. Restent la cloche de l'en-tête du fil, que cette maquette dessine avec un tracé plus ancien que sur ses autres écrans, et quelques pixels de lissage.",
+      "note": "La conversation est mesurée depuis son début, comme la maquette la dessine, alors que l'app l'ouvre à la fin. Restent la cloche de l'en-tête du fil, que cette maquette dessine avec un tracé plus ancien que sur ses autres écrans, le bord gauche des avatars du fil, que la couche de défilement lisse autrement quand le texte est rendu en niveaux de gris (60 pixels), et quelques pixels de lissage.",
       "status": "conforme",
-      "maxPixelsDiffering": 84
+      "maxPixelsDiffering": 144
     },
     {
       "name": "SubagentsLignee",
@@ -51,7 +51,7 @@
       "ready": "sous-agents-top",
       "note": "Fil, arbre, changements et détail viennent des sessions, de leur coût et de session changes. La citation, l'activité et le total des agents précédents se lisent dans des champs facultatifs ; absents, rien ne s'affiche. Les pixels restants sont des bords lissés.",
       "status": "conforme",
-      "maxPixelsDiffering": 29
+      "maxPixelsDiffering": 20
     },
     {
       "name": "ReviewFooter",
@@ -67,7 +67,7 @@
       "route": "/?fixture=Flotte",
       "ready": "fleet-new",
       "status": "conforme",
-      "maxPixelsDiffering": 32
+      "maxPixelsDiffering": 12
     },
     {
       "name": "ReviewOpen",
@@ -144,7 +144,7 @@
       "route": "/?fixture=ModeImages",
       "ready": "fiche-journal",
       "status": "conforme",
-      "maxPixelsDiffering": 5
+      "maxPixelsDiffering": 0
     },
     {
       "name": "ImagesTri",
@@ -152,7 +152,7 @@
       "route": "/?fixture=ImagesTri",
       "ready": "tri-composer",
       "status": "conforme",
-      "maxPixelsDiffering": 70
+      "maxPixelsDiffering": 2
     }
   ],
   "boxChecks": [
