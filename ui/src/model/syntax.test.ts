@@ -1,13 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { type CodeRun, codeRuns, grammarOf, highlighterOf } from "./syntax";
+import { type CodeRun, type CodeSpan, grammarOf, scanLine } from "./syntax";
 
-function coloured(source: string, path: string): Pick<CodeRun, "kind" | "text">[] {
-  return codeRuns(source, grammarOf(path)).filter((run) => run.kind !== "plain");
+function codeRuns(source: string, path: string): CodeRun[] {
+  return scanLine(source, grammarOf(path), null).runs;
 }
 
-describe("codeRuns", () => {
+function colouredBlock(source: string, path: string): Pick<CodeRun, "kind" | "text">[][] {
+  let open: CodeSpan | null = null;
+  return source.split("\n").map((line) => {
+    const scanned = scanLine(line, grammarOf(path), open);
+    open = scanned.open;
+    return scanned.runs.filter((run) => run.kind !== "plain");
+  });
+}
+
+function coloured(source: string, path: string): Pick<CodeRun, "kind" | "text">[] {
+  return codeRuns(source, path).filter((run) => run.kind !== "plain");
+}
+
+describe("scanLine", () => {
   it("colore les mots clés et les chaînes d'une ligne Go", () => {
-    expect(codeRuns('\tif msg.Kind == "" {', grammarOf("core/contracts/schema.go"))).toEqual([
+    expect(codeRuns('\tif msg.Kind == "" {', "core/contracts/schema.go")).toEqual([
       { kind: "plain", text: "\t" },
       { kind: "keyword", text: "if" },
       { kind: "plain", text: " msg.Kind == " },
@@ -41,7 +54,7 @@ describe("codeRuns", () => {
     for (const line of lines) {
       for (const path of ["a.go", "a.rs", "a.py", "a.ts", "a.md"]) {
         expect(
-          codeRuns(line, grammarOf(path))
+          codeRuns(line, path)
             .map((run) => run.text)
             .join(""),
         ).toBe(line);
@@ -52,15 +65,36 @@ describe("codeRuns", () => {
   it("laisse sans couleur un fichier dont le langage est inconnu", () => {
     expect(grammarOf("NOTES.md")).toBeNull();
     expect(grammarOf("constructor")).toBeNull();
-    expect(codeRuns("if nil", null)).toEqual([{ kind: "plain", text: "if nil" }]);
+    expect(codeRuns("if nil", "NOTES.md")).toEqual([{ kind: "plain", text: "if nil" }]);
   });
-});
 
-describe("highlighterOf", () => {
-  it("ne recolore pas une ligne déjà vue du même fichier", () => {
-    const highlight = highlighterOf("schema.go");
-    const first = highlight("return nil");
-    expect(first).toEqual(codeRuns("return nil", grammarOf("schema.go")));
-    expect(highlight("return nil")).toBe(first);
+  it.each([
+    ["un commentaire", "a.go", "/* if\nnil\nfin */ return", "comment", "return"],
+    ["une chaîne brute Go", "a.go", "`if \\\nnil\nfin` return", "string", "return"],
+    ["un gabarit JavaScript", "a.ts", "`if \\`\nnull\nfin` return", "string", "return"],
+    ["une chaîne Rust", "a.rs", '"if \\"\nfn\nfin" return', "string", "return"],
+    ["une chaîne brute Rust", "a.rs", 'r#"if "\nfn\nfin"# return', "string", "return"],
+    ["un docstring Python", "a.py", '"""if "\nNone\nfin""" return', "string", "return"],
+    ["une chaîne du shell", "a.sh", "'if \\\nfi\nfin' return", "string", "return"],
+  ])("garde %s ouvert d'une ligne à la suivante", (_name, path, source, kind, keyword) => {
+    const [first = "", second = "", last = ""] = source.split("\n");
+    expect(colouredBlock(source, path)).toEqual([
+      [{ kind, text: first }],
+      [{ kind, text: second }],
+      [
+        { kind, text: last.slice(0, last.indexOf(" return")) },
+        { kind: "keyword", text: keyword },
+      ],
+    ]);
+  });
+
+  it("n'emporte pas sur la ligne suivante un guillemet seul qui ne peut pas s'y fermer", () => {
+    expect(colouredBlock('l"avis\nreturn "ok"', "a.go")).toEqual([
+      [],
+      [
+        { kind: "keyword", text: "return" },
+        { kind: "string", text: '"ok"' },
+      ],
+    ]);
   });
 });

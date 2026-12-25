@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { foldUnchanged, type PatchLine, splitLines } from "../../model/review";
-import { highlighterOf } from "../../model/syntax";
+import { type DiffSide, lineColours } from "../../model/diffColours";
+import { type FoldItem, foldUnchanged, type PatchLine, type SplitItem, splitLines } from "../../model/review";
+import Sliced from "./Sliced.svelte";
 
 interface Props {
   lines: PatchLine[];
@@ -15,78 +16,75 @@ interface Props {
 let { lines, path = "", variant = "plain", folded = false, split = false, afterLine }: Props = $props();
 
 const signs: Partial<Record<PatchLine["kind"], string>> = { added: "+", removed: "−" };
-const bodyKinds: PatchLine["kind"][] = ["added", "removed", "context"];
 
 function signOf(line: PatchLine): string {
   return signs[line.kind] ?? "";
 }
 
-function codeOf(line: PatchLine): string {
-  return bodyKinds.includes(line.kind) ? line.text.slice(1) : line.text;
-}
-
-const highlight = $derived(highlighterOf(path));
-const unified = $derived(folded ? foldUnchanged(lines) : lines.map((line) => ({ kind: "line" as const, line })));
+const colours = $derived(lineColours(lines, path));
+const unified = $derived<FoldItem[]>(folded ? foldUnchanged(lines) : lines.map((line) => ({ kind: "line", line })));
 const pairs = $derived(splitLines(lines));
 </script>
 
-{#snippet code(line: PatchLine)}
-  {#if bodyKinds.includes(line.kind)}
-    {#each highlight(codeOf(line)) as run, index (index)}{#if run.kind === "plain"}{run.text}{:else}<span class={run.kind}>{run.text}</span>{/if}{/each}
-  {:else}
-    {line.text}
-  {/if}
+{#snippet code(line: PatchLine, side: DiffSide)}
+  {#each colours(line, side) as run, index (index)}{#if run.kind === "plain"}{run.text}{:else}<span class={run.kind}>{run.text}</span>{/if}{/each}
 {/snippet}
 
-{#snippet half(line: PatchLine | null, number: number | null)}
+{#snippet half(line: PatchLine | null, side: DiffSide, number: number | null)}
   <span class="cell {line?.kind ?? 'empty'}">
     <span class="gutter">{number ?? ""}</span>
     <span class="sign">{line === null ? "" : signOf(line)}</span>
-    <span class="text">{#if line !== null}{@render code(line)}{/if}</span>
+    <span class="text">{#if line !== null}{@render code(line, side)}{/if}</span>
   </span>
+{/snippet}
+
+{#snippet splitRow(item: SplitItem)}
+  {#if item.kind === "full"}
+    <div class="row full">
+      <span class="line {item.line.kind}"><span class="text">{item.line.text}</span></span>
+    </div>
+  {:else}
+    <div class="row pair">
+      {@render half(item.left, "old", item.left?.oldLine ?? null)}
+      {@render half(item.right, "new", item.right?.newLine ?? null)}
+    </div>
+    {#if afterLine !== undefined && item.right !== null}
+      <div class="after">
+        {@render afterLine(item.right)}
+      </div>
+    {/if}
+  {/if}
+{/snippet}
+
+{#snippet unifiedRow(item: FoldItem)}
+  {#if item.kind === "fold"}
+    <div class="row"><span class="line fold"><span class="text">{item.count}</span></span></div>
+  {:else}
+    <div class="row">
+      <span class="line {item.line.kind}">
+        <span class="gutter">{item.line.oldLine ?? ""}</span>
+        <span class="gutter">{item.line.newLine ?? ""}</span>
+        <span class="sign">{signOf(item.line)}</span>
+        <span class="text">{@render code(item.line, item.line.kind === "removed" ? "old" : "new")}</span>
+      </span>
+    </div>
+    {#if afterLine !== undefined}
+      <div class="after">
+        {@render afterLine(item.line)}
+      </div>
+    {/if}
+  {/if}
 {/snippet}
 
 {#if variant === "review"}
   <div class="diff review" class:split>
-    {#if split}
-      {#each pairs as item, index (index)}
-        {#if item.kind === "full"}
-          <div class="row full">
-            <span class="line {item.line.kind}"><span class="text">{item.line.text}</span></span>
-          </div>
-        {:else}
-          <div class="row pair">
-            {@render half(item.left, item.left?.oldLine ?? null)}
-            {@render half(item.right, item.right?.newLine ?? null)}
-          </div>
-          {#if afterLine !== undefined && item.right !== null}
-            <div class="after">
-              {@render afterLine(item.right)}
-            </div>
-          {/if}
-        {/if}
-      {/each}
-    {:else}
-      {#each unified as item, index (index)}
-        {#if item.kind === "fold"}
-          <div class="row"><span class="line fold"><span class="text">{item.count}</span></span></div>
-        {:else}
-          <div class="row">
-            <span class="line {item.line.kind}">
-              <span class="gutter">{item.line.oldLine ?? ""}</span>
-              <span class="gutter">{item.line.newLine ?? ""}</span>
-              <span class="sign">{signOf(item.line)}</span>
-              <span class="text">{@render code(item.line)}</span>
-            </span>
-          </div>
-          {#if afterLine !== undefined}
-            <div class="after">
-              {@render afterLine(item.line)}
-            </div>
-          {/if}
-        {/if}
-      {/each}
-    {/if}
+    {#key path}
+      {#if split}
+        <Sliced items={pairs} row={splitRow} />
+      {:else}
+        <Sliced items={unified} row={unifiedRow} />
+      {/if}
+    {/key}
   </div>
 {:else}
   <div class="diff">
