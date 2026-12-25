@@ -66,7 +66,7 @@ let {
     gap: var(--space-12);
     margin: var(--space-2) 0 0 calc(var(--space-28) + var(--thread-offset));
     padding: var(--space-9) var(--space-12);
-    border-radius: 10px;
+    border-radius: var(--r-md);
     background: var(--card);
     box-shadow: inset 0 0 0 1px var(--line2);
     transition: background var(--motion) ease-out;
@@ -81,8 +81,8 @@ let {
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 22px;
-    height: 22px;
+    width: var(--size-22);
+    height: var(--size-22);
     border-radius: var(--r-sm);
     background: var(--thread-tint);
     color: var(--thread-color);
@@ -152,7 +152,7 @@ let {
 
   .open::after {
     position: absolute;
-    border-radius: 10px;
+    border-radius: var(--r-md);
     content: "";
     inset: 0;
   }
