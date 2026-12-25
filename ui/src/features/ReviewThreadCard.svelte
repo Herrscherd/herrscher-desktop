@@ -36,7 +36,7 @@ function closeReply() {
   <Stack gap={2}>
     {#each thread.comments as comment, index (index)}
       <Stack gapCss="var(--space-4)">
-        <Stack direction="row" gap={2} align="center">
+        <Stack direction="row" gap={2} align="center" wrap>
           {#if comment.byReviewer}
             <AgentLogo agent={comment.author} {agents} size={13} />
           {/if}

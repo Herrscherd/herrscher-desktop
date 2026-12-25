@@ -4,6 +4,8 @@ import {
   checkStatuses,
   checksTone,
   knownValue,
+  mergeLockOf,
+  type PullRequest,
   parseApproval,
   parseChecks,
   parsePullRequestDetails,
@@ -55,6 +57,36 @@ describe("parseApproval", () => {
 
   it("keeps reviewers the forge could not list unknown and unapproved", () => {
     expect(parseApproval('{"known":false}')).toEqual({ known: false, approved: false });
+  });
+});
+
+describe("mergeLockOf", () => {
+  const ready: PullRequest = {
+    number: 286,
+    url: "",
+    state: "open",
+    draft: false,
+    merge: "clean",
+    checks: "passed",
+    headSha: "2476632",
+    approvalMerges: false,
+    review: null,
+  };
+  const approved = { known: true, approved: true };
+
+  it("garde la fusion fermée tant que l'accord connu manque, même si tout est vert", () => {
+    expect(mergeLockOf(ready, { known: true, approved: false })).toBe("approval");
+    expect(mergeLockOf(ready, approved)).toBeNull();
+  });
+
+  it("nomme ce qui retient encore la fusion une fois l'accord donné", () => {
+    expect(mergeLockOf({ ...ready, checks: "pending" }, approved)).toBe("checks");
+    expect(mergeLockOf({ ...ready, checks: "unknown" }, approved)).toBe("checks");
+    expect(mergeLockOf({ ...ready, merge: "blocked" }, approved)).toBe("branch");
+  });
+
+  it("n'attend pas de checks d'une demande qui n'en a aucun", () => {
+    expect(mergeLockOf({ ...ready, checks: "none" }, approved)).toBeNull();
   });
 });
 

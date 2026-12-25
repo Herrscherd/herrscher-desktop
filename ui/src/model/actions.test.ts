@@ -76,6 +76,16 @@ describe("palette actions by view and availability", () => {
     expect(paletteActionsIn("sessions", { hasSelection: false })).not.toContain("toggleFocus");
   });
 
+  it("n'offre une action de relecture que si l'écran la propose à cet instant", () => {
+    const offered = ["reviewExpand"];
+    const proposed = paletteActionsIn("review", { hasSelection: true, offered });
+    expect(proposed).toContain("reviewExpand");
+    expect(proposed).not.toContain("reviewDiscard");
+    expect(paletteActionsIn("sessions", { hasSelection: true, offered })).not.toContain(
+      "reviewExpand",
+    );
+  });
+
   it("never offers an action that is hidden from the palette", () => {
     const offered = paletteActionsIn("sessions", { hasSelection: true });
     for (const action of actionIds) {
