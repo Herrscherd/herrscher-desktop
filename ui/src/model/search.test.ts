@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterSessions } from "./search";
+import { filterSessions, searchSessions } from "./search";
 import type { Session } from "./sessions";
 
 function session(overrides: Partial<Session>): Session {
@@ -75,5 +75,42 @@ describe("filterSessions", () => {
 
   it("returns nothing when no field contains the query", () => {
     expect(filterSessions(sessions, "introuvable")).toEqual([]);
+  });
+});
+
+describe("searchSessions", () => {
+  const tree = [
+    session({ name: "lead", project: "herrscher", task: "", worktree: "" }),
+    session({ name: "inventaire-tui", parent: "lead", task: "lis le client", worktree: "" }),
+    session({ name: "revue-tui", parent: "inventaire-tui", task: "", worktree: "" }),
+    session({ name: "voisine", project: "vogt", task: "", worktree: "" }),
+  ];
+
+  function found(query: string) {
+    const { roots, threads } = searchSessions(tree, query);
+    return {
+      roots: roots.map((root) => root.name),
+      threads: Object.fromEntries([...threads].map(([root, names]) => [root, [...names]])),
+    };
+  }
+
+  it("lists the root sessions and unfolds nothing without a query", () => {
+    expect(found(" ")).toEqual({ roots: ["lead", "voisine"], threads: {} });
+  });
+
+  it("shows the root session of a sub-agent found by name, at any depth", () => {
+    expect(found("INVENTAIRE")).toEqual({
+      roots: ["lead"],
+      threads: { lead: ["inventaire-tui"] },
+    });
+    expect(found("tui revue")).toEqual({ roots: ["lead"], threads: { lead: ["revue-tui"] } });
+  });
+
+  it("unfolds nothing when the root session itself is the match", () => {
+    expect(found("herrscher")).toEqual({ roots: ["lead"], threads: {} });
+  });
+
+  it("does not search the tasks of the sub-agents", () => {
+    expect(found("client")).toEqual({ roots: [], threads: {} });
   });
 });

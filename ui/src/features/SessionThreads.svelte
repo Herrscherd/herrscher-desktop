@@ -9,11 +9,13 @@ interface Props {
   workspace: Workspace;
   root: string;
   current: string | null;
+  unfolded: boolean;
+  found: ReadonlySet<string> | undefined;
   liveOnly: boolean;
   onthread: (root: string, name: string) => void;
 }
 
-let { workspace, root, current, liveOnly, onthread }: Props = $props();
+let { workspace, root, current, unfolded, found, liveOnly, onthread }: Props = $props();
 
 const { t } = useLocale();
 const rows = $derived(
@@ -21,7 +23,7 @@ const rows = $derived(
     workspace.sessions,
     root,
     (name) => workspace.signalsOf(name),
-    (state) => !liveOnly || isLive(state),
+    (state, name) => found?.has(name) === true || (unfolded && (!liveOnly || isLive(state))),
   ),
 );
 </script>
