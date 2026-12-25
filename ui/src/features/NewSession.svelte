@@ -45,6 +45,7 @@ import {
   canLaunch,
   chosenAccountOf,
   isCostCap,
+  type NewBranch,
   projectsOf,
   type SessionDraft,
   withProject,
@@ -91,7 +92,7 @@ let prompt = $state(untrack(() => presetPrompt || (seed?.prompt ?? "")));
 let project = $state(overlay?.project ?? "");
 let placedStart = $state("");
 let base = $state("");
-let branch = $state("");
+let branch = $state<NewBranch | null>(null);
 let agent = $derived(presetAgent);
 let modelChoice = $state(seed?.model === undefined ? "" : modelKey(seed.model));
 let effort = $state(seed?.model?.effort ?? "");
@@ -242,15 +243,16 @@ async function launch() {
   launching = true;
   launchFailure = null;
   refusal = null;
-  const outcome = await workspace.createSession(draft, attachments.files);
+  const sent = attachments.files;
+  const outcome = await workspace.createSession(draft, sent);
   launching = false;
   if (outcome.kind === "created") {
-    attachments.take();
+    attachments.close(sent);
     onclose();
     return;
   }
   if (closed) {
-    attachments.discard();
+    attachments.close();
     return;
   }
   if (outcome.kind === "refused") {
@@ -263,7 +265,7 @@ async function launch() {
 onDestroy(() => {
   closed = true;
   if (!launching) {
-    attachments.discard();
+    attachments.close();
   }
 });
 

@@ -37,6 +37,7 @@ import {
 } from "../model/branchSuggestions";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { ForgeIssue } from "../model/forge";
+import type { NewBranch } from "../model/newSession";
 import { type LocalBranch, withoutRemote, worktreeDeleteBranchCall } from "../model/worktrees";
 import type { VerbCall } from "../verbs/call";
 import BranchRowBody from "./BranchRowBody.svelte";
@@ -44,7 +45,7 @@ import CodeRuns from "./CodeRuns.svelte";
 
 interface Props {
   value?: string;
-  branch?: string;
+  branch?: NewBranch | null;
   shared?: boolean;
   sources: BranchSources | null;
   status: BranchPickerStatus;
@@ -57,7 +58,7 @@ interface Props {
 
 let {
   value = $bindable(""),
-  branch = $bindable(""),
+  branch = $bindable(null),
   shared = $bindable(false),
   sources,
   status,
@@ -101,8 +102,9 @@ const baseWord = $derived(
   t(awaitingBase ? "newSession.baseLoading" : "newSession.basePlaceholder"),
 );
 const shownBase = $derived(knownBase === "" ? baseWord : knownBase);
-const restingOnBase = $derived((shared || branch === "") && value === "" && status !== "idle");
-const shownBranch = $derived(shared || branch === "" ? shownBase : branch);
+const named = $derived(shared || branch === null ? "" : branch.name);
+const restingOnBase = $derived(named === "" && value === "" && status !== "idle");
+const shownBranch = $derived(named === "" ? shownBase : named);
 const groups = $derived(offered === null ? [] : branchGroups(offered, query));
 const rows = $derived(groups.flatMap((group) => group.rows));
 const created = $derived(offered === null ? null : creatableBranch(offered.list, query));
@@ -131,12 +133,12 @@ function startingPoint(row: BranchRow): string {
 
 function startFrom(base: string, close: () => void) {
   value = base;
-  branch = "";
+  branch = null;
   close();
 }
 
 function create(name: string, close: () => void) {
-  branch = name;
+  branch = { name, origin: "typed" };
   close();
 }
 
@@ -187,7 +189,7 @@ function deletionOf(local: LocalBranch | null): VerbCall | null {
   {#snippet content()}
     <Icon glyph={GitBranch} size={13} />
     <Text
-      mono={shared || branch !== "" || knownBase !== "" || awaitingBase}
+      mono={named !== "" || knownBase !== "" || awaitingBase}
       size="sm"
       fontSize="var(--fs-11-5)"
       minWidth={restingOnBase ? baseFloor : undefined}
@@ -268,7 +270,7 @@ function deletionOf(local: LocalBranch | null): VerbCall | null {
               <ListboxOption
                 id={optionId(row.index)}
                 index={row.index}
-                selected={branch === "" && startingPoint(row) === value}
+                selected={branch === null && startingPoint(row) === value}
                 inset={5}
                 onchoose={() => startFrom(startingPoint(row), close)}
               >
@@ -310,7 +312,7 @@ function deletionOf(local: LocalBranch | null): VerbCall | null {
       <Button
         variant="plain"
         onclick={() => {
-          branch = proposed.branch;
+          branch = { name: proposed.branch, origin: "issue" };
           open = false;
         }}
       >

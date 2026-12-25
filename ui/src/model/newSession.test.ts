@@ -24,7 +24,7 @@ const draft: SessionDraft = {
   prompt: "Fix the login bug",
   project: "herrscher",
   base: "",
-  branch: "",
+  branch: null,
   acceptsBranchName: null,
   agent: "",
   model: null,
@@ -130,13 +130,20 @@ describe("isCostCap", () => {
 });
 
 describe("withProject", () => {
-  const withBase = { ...draft, base: "main", branch: "fix/st" };
+  const withBase: SessionDraft = {
+    ...draft,
+    base: "main",
+    branch: { name: "fix/st", origin: "typed" },
+  };
 
-  it("clears the base and the new branch when another project is chosen", () => {
-    const next = withProject(withBase, "other");
-    expect(next.project).toBe("other");
-    expect(next.base).toBe("");
-    expect(next.branch).toBe("");
+  it("clears the base and keeps the typed branch when another project is chosen", () => {
+    expect(withProject(withBase, "other")).toEqual({ ...withBase, project: "other", base: "" });
+  });
+
+  it("drops the branch an issue of the former project proposed", () => {
+    const proposed: SessionDraft = { ...withBase, branch: { name: "fix/st", origin: "issue" } };
+    expect(withProject(proposed, "other").branch).toBeNull();
+    expect(withProject(proposed, "herrscher").branch).toEqual(proposed.branch);
   });
 
   it("keeps the base when the same project is chosen again", () => {
@@ -164,7 +171,7 @@ describe("canLaunch", () => {
   });
 
   it("waits for the daemon's announcement before launching on a named branch", () => {
-    const named = { ...draft, branch: "fix/st" };
+    const named: SessionDraft = { ...draft, branch: { name: "fix/st", origin: "typed" } };
     expect(canLaunch(named)).toBe(false);
     expect(canLaunch({ ...named, shared: true })).toBe(true);
     expect(canLaunch({ ...named, acceptsBranchName: false })).toBe(true);
@@ -222,6 +229,21 @@ describe("withStart", () => {
       "/review vite\n\nÉtat, voir #277 ",
     );
   });
+
+  it("does not repeat a start the prompt already holds, even completed by hand", () => {
+    const start = "État, voir #277 ";
+    for (const prompt of [
+      `Corrige le test\n\n${start}`,
+      "État, voir #277\n\n/review ",
+      `Corrige le test\n\n${start}sans toucher au reste`,
+    ]) {
+      expect(withStart(prompt, start, start)).toBe(prompt);
+    }
+  });
+
+  it("adds a start whose text only begins like one already placed", () => {
+    expect(withStart("/reviewer vite", "", "/review ")).toBe("/reviewer vite\n\n/review ");
+  });
 });
 
 describe("sessionCreation", () => {
@@ -252,10 +274,10 @@ describe("sessionCreation", () => {
   });
 
   it("starts on the named branch when the daemon announces it, except in the main copy", () => {
-    const named = {
+    const named: SessionDraft = {
       ...draft,
       base: "origin/master",
-      branch: "fix/st",
+      branch: { name: "fix/st", origin: "typed" },
       acceptsBranchName: true,
     };
     expect(argvOfCall(readyCall("n", named))).toEqual(
@@ -267,8 +289,9 @@ describe("sessionCreation", () => {
   });
 
   it("refuses the named branch when the daemon does not announce it", () => {
+    const named: SessionDraft = { ...draft, branch: { name: "fix/st", origin: "typed" } };
     for (const acceptsBranchName of [false, null]) {
-      expect(sessionCreation("n", { ...draft, branch: "fix/st", acceptsBranchName })).toEqual({
+      expect(sessionCreation("n", { ...named, acceptsBranchName })).toEqual({
         kind: "refused",
         reason: "newSession.branchNotAnnounced",
       });

@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { type Browser, chromium, type Page } from "playwright";
+import { animationsEnded } from "./settle.ts";
 
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
@@ -36,9 +37,7 @@ type PartName = keyof typeof newSessionParts;
 type PartBoxes = Record<PartName, { x: number; y: number; width: number; height: number }>;
 
 async function partBoxes(page: Page): Promise<PartBoxes> {
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((animation) => animation.finished)),
-  );
+  await animationsEnded(page);
   const measured = await Promise.all(
     Object.entries(newSessionParts).map(async ([name, selector]) => {
       const box = await page.locator(selector).boundingBox();
@@ -179,6 +178,45 @@ const journeys: Journey[] = [
       if (first !== typed || starts.length !== 2) {
         throw new Error(`consigne après les deux choix : ${await message.inputValue()}`);
       }
+    },
+  ],
+  [
+    "choisir deux fois la même issue ne l'écrit qu'une fois dans la consigne",
+    async (page) => {
+      await open(page, "NouvelleSessionBranche");
+      const issue = page.locator('[data-fid="issue-277"]');
+      await issue.click();
+      const once = await page.locator("textarea").inputValue();
+      await issue.click();
+      const twice = await page.locator("textarea").inputValue();
+      if (once !== twice) {
+        throw new Error(`consigne après le second choix : ${twice}`);
+      }
+    },
+  ],
+  [
+    "changer de projet garde la branche tapée et retire celle que l'issue proposait",
+    async (page) => {
+      const change = async (from: string, to: string) => {
+        await button(page, `Projet : ${from}`).click();
+        await page.getByRole("option", { name: to }).click();
+      };
+      await open(page, "NouvelleSessionBranche");
+      await button(page, "#277 propose fix/277-etat-legacy").click();
+      const proposed = page.getByRole("button", { name: /fix\/277-etat-legacy/ });
+      await proposed.waitFor({ state: "visible" });
+      await change("herrscher", "neublox");
+      await proposed.waitFor({ state: "detached" });
+      await change("neublox", "herrscher");
+      const base = page.getByRole("button", { name: /^Base : / });
+      await base.click();
+      await page.getByRole("combobox").fill("fix/tapee");
+      await page.getByText("Créer fix/tapee").waitFor({ state: "visible" });
+      await page.keyboard.press("Enter");
+      const typed = page.getByRole("button", { name: /fix\/tapee/ });
+      await typed.waitFor({ state: "visible" });
+      await change("herrscher", "neublox");
+      await typed.waitFor({ state: "visible" });
     },
   ],
   [
