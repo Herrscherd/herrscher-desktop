@@ -1401,6 +1401,13 @@ const protocolProfile = {
 
 const protocolPins = ["protocole-client", "migration-etat-daemon"];
 
+const protocolSpendBuckets = [
+  { start: "2026-12-16T09:00:00Z", cost: 1.12 },
+  { start: "2026-12-16T10:00:00Z", cost: 0.94 },
+  { start: "2026-12-16T13:00:00Z", cost: 1.98 },
+  { start: "2026-12-16T14:00:00Z", cost: 2.38 },
+];
+
 const protocolReplies: Record<string, string> = {
   ...sessionReplies(
     galleryRailProfile,
@@ -1413,6 +1420,7 @@ const protocolReplies: Record<string, string> = {
   "usage --range=24h --json": JSON.stringify({
     ...fleetUsage,
     at: new Date(protocolNowMs).toISOString(),
+    spend: { ...fleetUsage.spend, buckets: protocolSpendBuckets },
   }),
   "project list --json": JSON.stringify(protocolProjects),
   "host list --json": JSON.stringify(fleetHosts),

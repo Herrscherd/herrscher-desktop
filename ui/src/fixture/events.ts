@@ -29,7 +29,7 @@ function toolStarted(id: string, tool: string, detail: string, sentAt: number): 
   return {
     t: "status",
     text: "",
-    tool_call: { id, tool, detail, state: "started" },
+    tool_call: { id, tool, detail, state: "started", at: new Date(sentAt).toISOString() },
     at_ms: sentAt,
   };
 }
@@ -37,7 +37,7 @@ function toolStarted(id: string, tool: string, detail: string, sentAt: number): 
 function toolDone(id: string, tool: string, detail: string, sentAt: number): FixtureFrame {
   return {
     t: "tool_done",
-    tool_call: { id, tool, detail, state: "done" },
+    tool_call: { id, tool, detail, state: "done", at: new Date(sentAt).toISOString() },
     at_ms: sentAt,
   };
 }
