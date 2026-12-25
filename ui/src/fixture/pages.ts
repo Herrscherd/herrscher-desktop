@@ -2,6 +2,7 @@ import type { AgentProfile } from "../model/agentProfile";
 import type { AgentTab } from "../model/agentTabs";
 import type { SessionRow } from "../protocol/types";
 import { daysAhead, hourMs, minutesAgo } from "./clock";
+import { verb, verbParam } from "./daemonVerbs";
 import type { FixtureScreen } from "./screens";
 
 type Replies = Record<string, string>;
@@ -454,14 +455,6 @@ export function pageReplies(basis: PageBasis): Replies {
     ]),
     "ui apps get --id=tableau-de-bord --json": JSON.stringify(dashboardApp),
   };
-}
-
-function verb(path: string[], help: string, params: object[] = []) {
-  return { path, help, params };
-}
-
-function verbParam(name: string, help: string, required: boolean, valueRequired = required) {
-  return { Name: name, Help: help, Required: required, ValueRequired: valueRequired };
 }
 
 const verbs = [
