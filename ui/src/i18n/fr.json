@@ -1472,6 +1472,7 @@
   "approvals.execution.subscriptions": "Les abonnements comptent",
   "approvals.execution.subscriptionsHint": "Les comptes Max et Plus n’ont pas de coût à l’usage : on les compte à leur tarif API en dollars dans les plafonds par session et par jour.",
   "approvals.execution.noCap": "Aucun plafond",
+  "approvals.execution.costInvalid": "Indique un montant en dollars entre 0 et {max}. Rien n’est enregistré.",
   "approvals.unreadable.chip": "Illisible",
   "approvals.rules.remove": "Retirer la règle",
   "memory.skills.title": "Skills apprises à valider",

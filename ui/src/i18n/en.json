@@ -1472,6 +1472,7 @@
   "approvals.execution.subscriptions": "Subscriptions count",
   "approvals.execution.subscriptionsHint": "Max and Plus accounts have no per-use cost: they count at their API price, in dollars, in the session and daily caps.",
   "approvals.execution.noCap": "No cap",
+  "approvals.execution.costInvalid": "Enter an amount in dollars from 0 to {max}. Nothing was saved.",
   "approvals.unreadable.chip": "Unreadable",
   "approvals.rules.remove": "Remove rule",
   "memory.skills.title": "Learned skills to review",

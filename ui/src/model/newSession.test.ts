@@ -114,6 +114,7 @@ describe("isCostCap", () => {
     expect(isCostCap("")).toBe(true);
     expect(isCostCap("5")).toBe(true);
     expect(isCostCap(" 2.50 ")).toBe(true);
+    expect(isCostCap("2,50")).toBe(true);
   });
 
   it("rejects zero, negatives, and non numeric values", () => {

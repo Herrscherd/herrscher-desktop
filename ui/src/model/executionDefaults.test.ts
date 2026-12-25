@@ -102,10 +102,10 @@ describe("costFromDraft", () => {
     expect(costFromDraft(" 12.5 ", 1000)).toBe(12.5);
     expect(costFromDraft("1000", 1000)).toBe(1000);
     expect(costFromDraft("12,50", 1000)).toBe(12.5);
+    expect(costFromDraft("", 1000)).toBe(0);
   });
 
-  it("refuses an empty, negative, non-numeric or over-bound draft", () => {
-    expect(costFromDraft("", 1000)).toBeNull();
+  it("refuses a negative, non-numeric or over-bound draft", () => {
     expect(costFromDraft("-1", 1000)).toBeNull();
     expect(costFromDraft("abc", 1000)).toBeNull();
     expect(costFromDraft("1001", 1000)).toBeNull();
