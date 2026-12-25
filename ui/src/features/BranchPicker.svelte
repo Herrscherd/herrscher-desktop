@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -17,13 +18,17 @@ import {
 } from "../lib/ui";
 import { GitBranch } from "../lib/ui/icons";
 import { type BranchPickerStatus, branchListMessage } from "../model/branchChoices";
-import { rankBranches, resolveTypedBranch } from "../model/branchSuggestions";
+import {
+  type BranchGroupKind,
+  branchGroups,
+  knownBranches,
+  resolveTypedBranch,
+} from "../model/branchSuggestions";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { elapsedSince, elapsedText } from "../model/time";
 import {
   type BranchList,
   type BranchOption,
-  branchOptions,
   type LocalBranch,
   worktreeDeleteBranchCall,
 } from "../model/worktrees";
@@ -45,6 +50,11 @@ const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
 const openedByFixture = fixtureOverlay()?.branch ?? false;
+const groupHeadings: Record<BranchGroupKind, MessageKey> = {
+  default: "newSession.basePlaceholder",
+  worktree: "worktrees.list",
+  local: "newSession.branchLocal",
+};
 const list = new ListboxState();
 let open = $state(false);
 let query = $state("");
@@ -53,16 +63,11 @@ onMount(() => {
   open = openedByFixture;
 });
 
-const options = $derived(branches === null ? [] : branchOptions(branches));
-const rows = $derived(
-  rankBranches(options, query).map((option) => ({
-    option,
-    local: branches?.local.find((branch) => branch.name === option.name) ?? null,
-  })),
-);
+const options = $derived(branches === null ? [] : knownBranches(branches));
+const groups = $derived(branches === null ? [] : branchGroups(branches, query));
 const knownBase = $derived(value !== "" ? value : (branches?.default ?? ""));
 const shownBase = $derived(knownBase === "" ? t("newSession.basePlaceholder") : knownBase);
-const message = $derived(branchListMessage(status, query, rows.length));
+const message = $derived(branchListMessage(status, query, groups.length));
 
 function optionId(index: number): string {
   return `${uid}-option-${index}`;
@@ -130,6 +135,10 @@ function ageText(local: LocalBranch | null): string {
     ? elapsedText(elapsed, t)
     : t("newSession.branchAge", { elapsed: elapsedText(elapsed, t) });
 }
+
+function detailText(option: BranchOption, local: LocalBranch | null): string {
+  return [stateNote(option, local), ageText(local)].filter((part) => part !== "").join(", ");
+}
 </script>
 
 <Picker
@@ -178,53 +187,46 @@ function ageText(local: LocalBranch | null): string {
       </Text>
     {/if}
     <Listbox id={listId} label={t("newSession.branchSuggestions")} {list}>
-      {#if rows.length > 0}
-        <ListboxHeading dense>{t("newSession.branchLocal")}</ListboxHeading>
-      {/if}
-      {#each rows as { option, local }, index (option.name)}
-        <RowWithAction flush revealed={deletable(local)}>
-          {#snippet main()}
-            <ListboxOption
-              id={optionId(index)}
-              {index}
-              selected={option.name === value}
-              onchoose={() => choose(option.name, close)}
-            >
-              <Icon glyph={GitBranch} size={14} tone={option.checkedOut ? "info" : "mu"} />
-              <Stack direction="column" grow fid={`branch-${option.name}`}>
-                <Text tone="fg" size="md" mono truncate dense>{option.name}</Text>
-                {#if stateNote(option, local) !== "" || ageText(local) !== ""}
-                  <Stack direction="row" align="center" gap={2}>
-                    {#if stateNote(option, local) !== ""}
-                      <Text size="caption" tone="di" truncate dense>{stateNote(option, local)}</Text>
-                    {/if}
-                    {#if ageText(local) !== ""}
-                      <Text size="caption" tone="di" truncate dense>{ageText(local)}</Text>
-                    {/if}
-                  </Stack>
-                {/if}
-              </Stack>
-              {#if local !== null && local.ahead !== null && local.ahead > 0}
-                <Text size="caption" tone="di" numeric>↑{local.ahead}</Text>
-              {/if}
-              {#if local !== null && local.behind !== null && local.behind > 0}
-                <Text size="caption" tone="warn" numeric>↓{local.behind}</Text>
-              {/if}
-            </ListboxOption>
-          {/snippet}
-          {#snippet action()}
-            {#if deletable(local)}
-              <Button
-                variant="ghost"
-                size="sm"
-                label={t("newSession.branchDeleteNamed", { name: local.name })}
-                onclick={() => remove(local)}
+      {#each groups as group (group.kind)}
+        <ListboxHeading dense>{t(groupHeadings[group.kind])}</ListboxHeading>
+        {#each group.rows as { index, option, local } (option.name)}
+          <RowWithAction flush revealed={deletable(local)}>
+            {#snippet main()}
+              <ListboxOption
+                id={optionId(index)}
+                {index}
+                selected={option.name === value}
+                onchoose={() => choose(option.name, close)}
               >
-                {t("newSession.branchDelete")}
-              </Button>
-            {/if}
-          {/snippet}
-        </RowWithAction>
+                <Icon glyph={GitBranch} size={14} tone={option.checkedOut ? "info" : "mu"} />
+                <Stack direction="column" grow fid={`branch-${option.name}`}>
+                  <Text tone="fg" size="md" mono truncate dense>{option.name}</Text>
+                  {#if detailText(option, local) !== ""}
+                    <Text size="caption" tone="di" truncate dense>{detailText(option, local)}</Text>
+                  {/if}
+                </Stack>
+                {#if local !== null && local.ahead !== null && local.ahead > 0}
+                  <Text size="caption" tone="di" numeric>↑{local.ahead}</Text>
+                {/if}
+                {#if local !== null && local.behind !== null && local.behind > 0}
+                  <Text size="caption" tone="warn" numeric>↓{local.behind}</Text>
+                {/if}
+              </ListboxOption>
+            {/snippet}
+            {#snippet action()}
+              {#if deletable(local)}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  label={t("newSession.branchDeleteNamed", { name: local.name })}
+                  onclick={() => remove(local)}
+                >
+                  {t("newSession.branchDelete")}
+                </Button>
+              {/if}
+            {/snippet}
+          </RowWithAction>
+        {/each}
       {/each}
     </Listbox>
   {/snippet}
