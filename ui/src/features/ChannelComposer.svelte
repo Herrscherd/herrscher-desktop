@@ -1,42 +1,32 @@
 <script lang="ts">
-import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import { Card, ChannelInput, Code, Stack, Text } from "../lib/ui";
-import { Attachments } from "../model/attachments.svelte";
 import { type Cast, recipientsOf } from "../model/channelFeed";
+import type { Draft } from "../model/draft.svelte";
 import { failureLead } from "../model/failure";
-import { sendToAgent } from "../model/reviewActions";
+import type { ChannelRefusal } from "../model/workspace.svelte";
 import AttachedFiles from "./AttachedFiles.svelte";
 
 interface Props {
+  draft: Draft;
   channel: string;
   cast: Cast;
   fallback: string;
   disabled: boolean;
+  ondeliver: (text: string, recipients: readonly string[]) => Promise<ChannelRefusal | null>;
 }
 
-let { channel, cast, fallback, disabled }: Props = $props();
+let { draft, channel, cast, fallback, disabled, ondeliver }: Props = $props();
 
-const { language, t } = useLocale();
-const attachments = new Attachments();
-let draft = $state("");
+const { t } = useLocale();
+const attachments = $derived(draft.attachments);
 let busy = $state(false);
-let refused = $state<{ name: string; failure: Failure } | null>(null);
+let refused = $state<ChannelRefusal | null>(null);
 
 async function send(text: string) {
   busy = true;
   refused = null;
-  for (const name of recipientsOf(text, cast, fallback)) {
-    const failure = await sendToAgent(name, text, language, attachments.files);
-    if (failure !== null) {
-      refused = { name, failure };
-      break;
-    }
-  }
-  if (refused === null) {
-    draft = "";
-    attachments.clear();
-  }
+  refused = await ondeliver(text, recipientsOf(text, cast, fallback));
   busy = false;
 }
 </script>
@@ -49,7 +39,7 @@ async function send(text: string) {
 {/if}
 <Stack paddingCss="0 var(--space-14)"><AttachedFiles {attachments} disabled={busy} /></Stack>
 <ChannelInput
-  bind:value={draft}
+  bind:value={draft.text}
   label={t("salon.composerLabel", { channel })}
   sendLabel={t("composer.send")}
   attachLabel={t("composer.attach")}
@@ -57,6 +47,7 @@ async function send(text: string) {
   {disabled}
   {busy}
   onsubmit={send}
+  onempty={() => attachments.needText()}
 >
   {#snippet hint()}{t("salon.composerBefore", { channel })} <Code>@</Code> {t("salon.composerAfter")}{/snippet}
 </ChannelInput>

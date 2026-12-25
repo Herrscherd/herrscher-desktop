@@ -54,7 +54,7 @@ let {
 <style>
   .thread {
     display: flex;
-    flex: 0 1 440px;
+    flex: 0 1 var(--size-440);
     flex-direction: column;
     min-width: 0;
     min-height: 0;
@@ -67,7 +67,7 @@ let {
     align-items: center;
     flex: none;
     gap: var(--space-8);
-    height: 48px;
+    height: var(--size-48);
     padding: 0 var(--space-10) 0 var(--space-14);
     border-bottom: 1px solid var(--line);
   }

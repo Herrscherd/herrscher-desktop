@@ -12,6 +12,7 @@ use std::process::ExitCode;
 
 pub use bindings::{BINDINGS_HEADER, bindings_file, builder};
 pub use tauri::Error as AppError;
+use tauri::{Manager, RunEvent};
 
 /// Opens the window and returns once it is closed.
 ///
@@ -25,7 +26,13 @@ pub fn run() -> Result<ExitCode, AppError> {
     let commands = builder();
     tauri::Builder::default()
         .manage(bridge::Link::default())
+        .manage(attachments::Staging::default())
         .invoke_handler(commands.invoke_handler())
-        .run(tauri::generate_context!())?;
+        .build(tauri::generate_context!())?
+        .run(|app, event| {
+            if matches!(event, RunEvent::Exit) {
+                app.state::<attachments::Staging>().close();
+            }
+        });
     Ok(ExitCode::SUCCESS)
 }

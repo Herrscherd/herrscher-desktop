@@ -22,7 +22,7 @@ let { glyph, label, removeLabel, disabled = false, onremove }: Props = $props();
 
 <style>
   .chip {
-    height: 28px;
+    height: var(--space-28);
     max-width: 100%;
     padding: 0 var(--space-2) 0 var(--space-8);
     border-radius: var(--r-sm);

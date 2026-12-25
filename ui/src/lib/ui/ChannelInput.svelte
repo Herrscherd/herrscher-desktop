@@ -14,9 +14,10 @@ interface Props {
   disabled?: boolean;
   busy?: boolean;
   onsubmit: (text: string) => void;
+  onempty: () => void;
 }
 
-let { value = $bindable(""), label, hint, sendLabel, attachLabel, onattach, disabled = false, busy = false, onsubmit }: Props = $props();
+let { value = $bindable(""), label, hint, sendLabel, attachLabel, onattach, disabled = false, busy = false, onsubmit, onempty }: Props = $props();
 
 let field = $state<HTMLInputElement | undefined>(undefined);
 const blocked = $derived(disabled || busy);
@@ -26,6 +27,7 @@ function submit(event: SubmitEvent) {
   const text = value.trim();
   if (text === "") {
     field?.focus();
+    onempty();
   } else if (!blocked) {
     onsubmit(text);
   }

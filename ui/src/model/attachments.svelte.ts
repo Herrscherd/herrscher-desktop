@@ -1,66 +1,80 @@
-import { type AttachmentCode, commands, type StagedFile } from "../bridge/commands";
-import { type Refusal, refusalOf } from "./refusal";
-
-export type { StagedFile } from "../bridge/commands";
+import { type AttachmentCode, commands } from "../bridge/commands";
+import { type Refusal, refusalOf, type unexpected } from "./refusal";
+import { discardCopies, type StagedFile } from "./stagedCopies";
 
 export const mostAttachments = 8;
 
-export type AttachmentRefusal = Refusal<AttachmentCode | "too_many">;
+export type AttachmentRefusal = Refusal<AttachmentCode | "needs_text" | typeof unexpected>;
 
 const refusalCodes: Record<AttachmentCode, true> = {
   unreadable: true,
   unsupported: true,
   too_large: true,
   not_unicode: true,
+  not_copied: true,
+  too_many: true,
+  no_private_folder: true,
   picker_gone: true,
 };
 
-export function attachmentsParam(files: readonly StagedFile[]): string | undefined {
-  return files.length === 0 ? undefined : JSON.stringify(files.map((file) => file.path));
-}
+const tooMany: AttachmentRefusal = { code: "too_many", detail: String(mostAttachments) };
 
 export class Attachments {
   files = $state.raw<readonly StagedFile[]>([]);
-  refusal = $state.raw<AttachmentRefusal | null>(null);
+  refusals = $state.raw<readonly AttachmentRefusal[]>([]);
   choosing = $state(false);
-  #message = 0;
 
   async choose() {
     if (this.choosing) {
       return;
     }
-    const message = this.#message;
     this.choosing = true;
-    this.refusal = null;
+    this.refusals = [];
     try {
-      const chosen = await commands.attachFiles();
-      if (message === this.#message) {
-        this.add(chosen);
-      }
+      const picked = await commands.attachFiles(this.files.length);
+      this.#hold([...this.files, ...picked.files], picked.refusals);
     } catch (error) {
-      if (message === this.#message) {
-        this.refusal = refusalOf(error, refusalCodes, "unreadable");
-      }
+      this.refusals = [refusalOf(error, refusalCodes)];
     } finally {
       this.choosing = false;
     }
   }
 
   add(files: readonly StagedFile[]) {
-    const all = [...this.files, ...files];
-    this.files = all.slice(0, mostAttachments);
-    this.refusal =
-      all.length > mostAttachments ? { code: "too_many", detail: String(mostAttachments) } : null;
+    this.#hold([...this.files, ...files], []);
   }
 
   remove(path: string) {
+    const removed = this.files.filter((file) => file.path === path);
     this.files = this.files.filter((file) => file.path !== path);
-    this.refusal = null;
+    this.refusals = [];
+    void discardCopies(removed);
   }
 
-  clear() {
-    this.#message += 1;
+  take(): readonly StagedFile[] {
+    const taken = this.files;
     this.files = [];
-    this.refusal = null;
+    this.refusals = [];
+    return taken;
+  }
+
+  giveBack(files: readonly StagedFile[]) {
+    this.#hold([...files, ...this.files], this.refusals);
+  }
+
+  needText() {
+    if (this.files.length > 0) {
+      this.refusals = [{ code: "needs_text", detail: "" }];
+    }
+  }
+
+  #hold(files: readonly StagedFile[], refusals: readonly AttachmentRefusal[]) {
+    const extra = files.slice(mostAttachments);
+    this.files = files.slice(0, mostAttachments);
+    this.refusals =
+      extra.length > 0 && refusals.every((refusal) => refusal.code !== "too_many")
+        ? [...refusals, tooMany]
+        : refusals;
+    void discardCopies(extra);
   }
 }

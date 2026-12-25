@@ -30,7 +30,7 @@ const threadOnly = $derived(width > 0 && width < narrowestPair);
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
-    min-width: 440px;
+    min-width: var(--size-440);
     min-height: 0;
   }
 

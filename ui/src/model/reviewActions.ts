@@ -3,9 +3,9 @@ import type { Language } from "../i18n";
 import { act, read } from "../verbs/call";
 import { prOpen, prReply, prResolve, sessionSend } from "../verbs/catalog";
 import { sessionPr } from "../verbs/families";
-import { attachmentsParam, type StagedFile } from "./attachments.svelte";
 import type { Reading } from "./listing";
 import { type PullRequestCheck, parseChecks } from "./pr";
+import { attachmentsParam, type StagedFile } from "./stagedCopies";
 
 export const checksVerb = sessionPr.read("checks", (json) => parseChecks(json) ?? null, {
   json: true,

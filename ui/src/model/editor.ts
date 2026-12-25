@@ -1,5 +1,5 @@
 import { commands, type EditorCode } from "../bridge/commands";
-import { type Refusal, refusalOf } from "./refusal";
+import { type Refusal, refusalOf, type unexpected } from "./refusal";
 import type { Session } from "./sessions";
 
 const refusalCodes: Record<EditorCode, true> = {
@@ -13,11 +13,13 @@ export function editableFolder(session: Pick<Session, "host" | "worktree">): str
   return session.host === "" && session.worktree !== "" ? session.worktree : null;
 }
 
-export async function openInEditor(folder: string): Promise<Refusal<EditorCode> | null> {
+export async function openInEditor(
+  folder: string,
+): Promise<Refusal<EditorCode | typeof unexpected> | null> {
   try {
     await commands.openInEditor(folder);
     return null;
   } catch (error) {
-    return refusalOf(error, refusalCodes, "launch");
+    return refusalOf(error, refusalCodes);
   }
 }
