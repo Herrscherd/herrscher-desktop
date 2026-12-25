@@ -9,7 +9,7 @@ const refusalCodes: Record<EditorCode, true> = {
   launch: true,
 };
 
-export function editableFolder(session: Session): string | null {
+export function editableFolder(session: Pick<Session, "host" | "worktree">): string | null {
   return session.host === "" && session.worktree !== "" ? session.worktree : null;
 }
 
