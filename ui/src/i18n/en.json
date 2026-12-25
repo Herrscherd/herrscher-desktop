@@ -1833,7 +1833,7 @@
   "salon.toolApprovalOf": "{name}’s approval",
   "salon.notStarted": "not started yet",
   "salon.review": "Review, {count}",
-  "salon.threadPerAgent": "one thread per subagent",
+  "salon.threadPerAgent": "one thread per sub-agent",
   "salon.toolApproval": "your approval",
   "salon.replyTo": "Reply to {name}",
   "salon.you": "You",
