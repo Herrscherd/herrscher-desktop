@@ -157,7 +157,7 @@ function rowElapsed(row: Session): string {
       {#if session.usage !== null}
         <Stack direction="row" align="center" height="var(--size-22)">
           <Text size="sm" tone="di" width="92px">{t("subagents.detail.cost")}</Text>
-          <Text size="sm" tone="tx" numeric truncate>{`${formatDollars(language, session.usage.cost)}, ${t("subagents.detail.costHint")}`}</Text>
+          <Text size="sm" tone="tx" numeric truncate>{`${formatDollars(session.usage.cost)}, ${t("subagents.detail.costHint")}`}</Text>
         </Stack>
       {/if}
     </Stack>

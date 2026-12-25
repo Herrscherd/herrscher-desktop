@@ -1,4 +1,3 @@
-import type { Language } from "../i18n";
 import { costFromDraft } from "./executionDefaults";
 import { formatAmountInput } from "./format";
 
@@ -9,16 +8,10 @@ export interface StoredCap {
 
 export class CapField {
   #draft = $state<string | null>(null);
-  readonly #language: Language;
   readonly #stored: () => StoredCap | null;
   readonly #save: (amount: number) => Promise<boolean>;
 
-  constructor(
-    language: Language,
-    stored: () => StoredCap | null,
-    save: (amount: number) => Promise<boolean>,
-  ) {
-    this.#language = language;
+  constructor(stored: () => StoredCap | null, save: (amount: number) => Promise<boolean>) {
     this.#stored = stored;
     this.#save = save;
   }
@@ -56,6 +49,6 @@ export class CapField {
 
   #shown(): string {
     const amount = this.#stored()?.amount ?? 0;
-    return amount === 0 ? "" : formatAmountInput(this.#language, amount);
+    return amount === 0 ? "" : formatAmountInput(amount);
   }
 }
