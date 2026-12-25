@@ -583,6 +583,29 @@ describe("the optional facts of a row", () => {
     expect(factsOf(facts)).toMatchObject(facts);
   });
 
+  it("disent où la session est suivie, sans les places illisibles", () => {
+    const follows = [
+      {
+        gateway: "discord",
+        place: "Studio",
+        threadCreatedAt: "2026-12-16T14:02:00Z",
+        level: "all",
+      },
+      { gateway: "telegram", level: "partout" },
+      { place: "sans passerelle" },
+      "discord",
+    ];
+    expect(factsOf({ follows })?.follows).toEqual([
+      {
+        gateway: "discord",
+        place: "Studio",
+        threadCreatedAt: Date.parse("2026-12-16T14:02:00Z"),
+        level: "all",
+      },
+      { gateway: "telegram", place: "", threadCreatedAt: null, level: null },
+    ]);
+  });
+
   it("stay absent when missing or unusable", () => {
     for (const fields of [
       {},
@@ -592,6 +615,7 @@ describe("the optional facts of a row", () => {
         activity: "",
         taskDone: false,
         previousAgentsTotal: 0,
+        follows: [{ place: "sans passerelle" }],
       },
     ]) {
       const session = factsOf(fields);
@@ -601,6 +625,7 @@ describe("the optional facts of a row", () => {
         "activity",
         "taskDone",
         "previousAgentsTotal",
+        "follows",
       ]) {
         expect(session).not.toHaveProperty(key);
       }

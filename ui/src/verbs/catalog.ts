@@ -75,6 +75,12 @@ export const connectionUnshare = connection.act("unshare", {
   operands: ["connection", "target"] as const,
 });
 
+const device = family("device");
+
+export const devicePair = device.act("pair", {
+  params: { name: text(), role: text(), platform: text() },
+});
+
 const env = family("env");
 
 export const envSet = env.act("set", { params: { key: text(true), value: text(true) } });

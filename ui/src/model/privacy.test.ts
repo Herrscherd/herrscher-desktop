@@ -134,6 +134,14 @@ describe("parseDeviceListing", () => {
     expect(parseDeviceListing(listingJson([]))).toEqual({ devices: [], pending: null });
   });
 
+  it("lit la durée du lien en heures quand le démon la donne", () => {
+    const listing = (linkSeconds: unknown) =>
+      parseDeviceListing(JSON.stringify({ devices: [], linkSeconds }));
+    expect(listing(86_400)?.linkHours).toBe(24);
+    expect(listing(0)).not.toHaveProperty("linkHours");
+    expect(listing("un jour")).not.toHaveProperty("linkHours");
+  });
+
   it("reads a zero instant as absent", () => {
     const device = { ...pairedDevice, lastSeen: "0001-01-01T00:00:00Z", certExpiresAt: "" };
     expect(parseDeviceListing(listingJson([device]))?.devices[0]).toMatchObject({

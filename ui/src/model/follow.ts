@@ -1,10 +1,12 @@
-import type { Translate } from "../i18n";
+import type { Language, Translate } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
-import { sessionFollow, sessionUnfollow } from "../verbs/catalog";
+import { devicePair, sessionFollow, sessionUnfollow } from "../verbs/catalog";
+import { type FollowLevel, type FollowPlace, followLevels } from "./followPlace";
 import type { GatewayCheck } from "./gateways";
 import { checkReady, oneOf } from "./health";
-import type { DeviceRow } from "./privacy";
+import type { DeviceListing } from "./privacy";
 import { shellQuote } from "./shellQuote";
+import { clockOfDay } from "./time";
 import { decodeJson, isRow, text } from "./wire";
 
 export const terminalCommand = "herrscher";
@@ -17,10 +19,20 @@ export interface GatewayRow {
   title: string;
   ready: boolean;
   bound: boolean;
+  follow: FollowPlace | null;
 }
 
-export function followCall(name: string, gateway: string, mode: FollowMode): VerbCall {
-  return callOf(sessionFollow, { name, gateway, mode, level: "all" });
+export function followCall(name: string, row: GatewayRow, mode: FollowMode): VerbCall {
+  return callOf(sessionFollow, {
+    name,
+    gateway: row.name,
+    mode,
+    level: row.follow?.level ?? "all",
+  });
+}
+
+export function phonePairCall(name: string): VerbCall {
+  return callOf(devicePair, { name, platform: "phone" });
 }
 
 export function unfollowCall(name: string, gateway: string): VerbCall {
@@ -30,9 +42,6 @@ export function unfollowCall(name: string, gateway: string): VerbCall {
 export function attachCommand(name: string): string {
   return `${terminalCommand} attach ${shellQuote(name)}`;
 }
-
-export const followLevels = ["all", "agreements"] as const;
-export type FollowLevel = (typeof followLevels)[number];
 
 export interface FollowReply {
   appliesAt: string;
@@ -54,11 +63,29 @@ export interface SubLineState {
   reply: FollowReply | null;
   bound: boolean;
   ready: boolean;
+  follow: FollowPlace | null;
 }
 
 const nextStart = "next-start";
 
-export function followSubLine(state: SubLineState, translate: Translate): string {
+function boundSubLine(follow: FollowPlace | null, language: Language, translate: Translate) {
+  if (follow === null || follow.place === "") {
+    return translate("follow.gatewayOn");
+  }
+  if (follow.threadCreatedAt === null) {
+    return follow.place;
+  }
+  return translate("follow.placeAndThread", {
+    place: follow.place,
+    time: clockOfDay(follow.threadCreatedAt, language),
+  });
+}
+
+export function followSubLine(
+  state: SubLineState,
+  language: Language,
+  translate: Translate,
+): string {
   const level = state.reply?.level ?? null;
   const startsNextTime = state.reply?.appliesAt === nextStart;
   if (level !== null && startsNextTime) {
@@ -74,14 +101,19 @@ export function followSubLine(state: SubLineState, translate: Translate): string
     return translate("follow.appliesNextStart");
   }
   if (state.bound) {
-    return translate("follow.gatewayOn");
+    return boundSubLine(state.follow, language, translate);
   }
-  return translate(state.ready ? "follow.gatewayOff" : "follow.gatewayNotReady");
+  if (!state.ready) {
+    return translate("follow.gatewayNotReady");
+  }
+  const saved = state.follow?.level ?? null;
+  return translate(saved === null ? "follow.gatewayOff" : `follow.level.${saved}`);
 }
 
 export function gatewayRows(
   installed: readonly GatewayCheck[],
   bound: readonly string[],
+  follows: readonly FollowPlace[] = [],
 ): GatewayRow[] {
   const names = [...new Set([...installed.map((check) => check.name), ...bound])].filter(
     (name) => name !== "",
@@ -93,6 +125,7 @@ export function gatewayRows(
       title: check?.displayName || name,
       ready: check !== undefined && checkReady(check.state),
       bound: bound.includes(name),
+      follow: follows.find(({ gateway }) => gateway === name) ?? null,
     };
   });
 }
@@ -105,6 +138,13 @@ export function titleParts(title: string): { surface: string; channel: string } 
   return { surface: title.slice(0, space), channel: title.slice(space + 1) };
 }
 
-export function phoneNames(devices: readonly DeviceRow[]): string[] {
-  return devices.filter((device) => device.platform === "phone").map((device) => device.name);
+export function phoneSubLine(listing: DeviceListing, translate: Translate): string {
+  const phones = listing.devices.filter((device) => device.platform === "phone");
+  if (phones.length === 0) {
+    return translate("follow.phoneNone");
+  }
+  const names = phones.map((device) => device.name).join(", ");
+  return listing.linkHours === undefined
+    ? translate("follow.phonePaired", { names })
+    : translate("follow.phonePairedLink", { names, hours: listing.linkHours });
 }

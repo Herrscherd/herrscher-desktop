@@ -24,6 +24,21 @@ async function seen(page: Page, text: string) {
   await page.getByText(text, { exact: true }).first().waitFor({ state: "visible" });
 }
 
+async function sends(page: Page, act: () => Promise<void>, ...parts: string[]) {
+  const sent = page.waitForEvent("console", {
+    predicate: (message) => parts.every((part) => message.text().includes(part)),
+  });
+  await Promise.all([sent, act()]);
+}
+
+function picker(page: Page) {
+  return page.locator('[data-fid="surface-popover"]');
+}
+
+function followMenu(page: Page) {
+  return page.locator('[data-fid="follow-menu"]');
+}
+
 const newSessionParts = {
   menu: '[data-fid="branch-popover"]',
   "pied du menu": '[data-fid="branch-foot"]',
@@ -345,6 +360,79 @@ const journeys: Journey[] = [
       await button(page, `Refuser Bash : ${command}`).and(page.locator(":focus")).waitFor();
       await page.keyboard.press("Escape");
       await tooltip.waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "le sélecteur d'apps cherche une app, l'ajoute au rail et ouvre la création d'une app",
+    async (page) => {
+      await open(page, "SurfacePicker");
+      const search = picker(page).getByRole("textbox", { name: "Chercher une app", exact: true });
+      await search.fill("lin");
+      await picker(page).getByText("Notion", { exact: true }).waitFor({ state: "detached" });
+      await sends(
+        page,
+        () => button(page, "Ajouter Linear au rail").click(),
+        "fixture: ui prefs set",
+        '"hidden":["notion","discord","browser"]',
+      );
+      await search.fill("introuvable");
+      await seen(page, "Aucune app ne correspond.");
+      await sends(
+        page,
+        () => picker(page).getByRole("button", { name: "Créer une app", exact: true }).click(),
+        "fixture: session create",
+      );
+      await picker(page).waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "le sélecteur d'apps se ferme avec Échap et se rouvre depuis le rail",
+    async (page) => {
+      await open(page, "SurfacePicker");
+      await picker(page).getByRole("textbox").focus();
+      await page.keyboard.press("Escape");
+      await picker(page).waitFor({ state: "detached" });
+      await page.locator("#rail-surfaces").click();
+      await picker(page).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "le menu « Suivre » coupe une passerelle et en branche une autre dans le mode choisi",
+    async (page) => {
+      await open(page, "SessionSuivre");
+      const gateway = (name: string) =>
+        page.locator(`[data-fid="follow-gateway-${name}"]`).getByRole("switch");
+      await sends(
+        page,
+        () => gateway("discord").click(),
+        "fixture: session unfollow --name=hr-286 --gateway=discord",
+      );
+      await followMenu(page).getByRole("radio", { name: "Transférer", exact: true }).click();
+      await sends(
+        page,
+        () => gateway("telegram").click(),
+        "fixture: session follow --name=hr-286 --gateway=telegram --mode=transfer --level=agreements",
+      );
+    },
+  ],
+  [
+    "le menu « Suivre » copie la commande, demande un lien de téléphone et mène aux passerelles",
+    async (page) => {
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await open(page, "SessionSuivre");
+      await button(page, "Copier la commande").click();
+      await seen(page, "Commande copiée");
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      if (copied !== "herrscher attach hr-286") {
+        throw new Error(`commande copiée : ${copied}`);
+      }
+      await followMenu(page).getByRole("button", { name: "Lien", exact: true }).click();
+      await seen(page, "fixture: device pair --name=Téléphone --platform=phone");
+      await followMenu(page).getByRole("button", { name: "Configurer", exact: true }).click();
+      await page
+        .getByRole("heading", { name: "Passerelles" })
+        .first()
+        .waitFor({ state: "visible" });
     },
   ],
 ];
