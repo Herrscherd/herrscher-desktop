@@ -1262,8 +1262,6 @@
   "review.reviewers.label": "Relecteurs",
   "review.files.show": "Afficher les fichiers",
   "review.files.hide": "Masquer les fichiers",
-  "review.reviewers.show": "Afficher les relecteurs",
-  "review.reviewers.hide": "Masquer les relecteurs",
   "review.reviewers.none": "Aucun relecteur pour l’instant.",
   "review.reviewer.one": "1 remarque",
   "review.reviewer.many": "{count} remarques",

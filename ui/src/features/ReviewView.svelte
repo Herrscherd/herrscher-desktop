@@ -22,6 +22,7 @@ import {
   GitBranch,
   GitPullRequest,
   Icon,
+  IconButton,
   type IconGlyph,
   Kbd,
   Listbox,
@@ -31,6 +32,7 @@ import {
   MessageSquare,
   Notice,
   Pane,
+  PanelRight,
   panelElementId,
   SearchField,
   Segmented,
@@ -638,6 +640,7 @@ function onkeydown(event: KeyboardEvent) {
     {/snippet}
     {@const review = load.review}
     {@const changes = review.changes}
+    {@const branch = readoutBranch(review.git, changes.head)}
     {@const visible = visibleFiles}
     {@const current = selectedFile(visible, picked)}
     {@const currentLines = current === null ? [] : patchLines(current.patch)}
@@ -651,7 +654,7 @@ function onkeydown(event: KeyboardEvent) {
     {/snippet}
     <Stack direction="column" grow relative>
       {#if reviewersPanel || changedFiles === 0 || filesOverlay}
-      <Stack direction="row" gap={2} align="center" paddingCss="0 var(--space-16)" height="var(--space-40)" scrollX underlined fid="review-tabs-bar">
+      <Stack direction="row" gap={2} align="center" paddingCss="0 var(--space-16)" height="var(--space-40)" underlined fid="review-tabs-bar">
         <Tabs
           variant="bar"
           id="review-tabs"
@@ -672,29 +675,27 @@ function onkeydown(event: KeyboardEvent) {
             {filesShown ? t("review.files.hide") : t("review.files.show")}
           </Button>
         {/if}
-        {#if reviewersPanel && tab === "files" && reviewersOverlay}
-          <Button variant="ghost" size="sm" onclick={() => { reviewersShown = !reviewersShown; }}>
-            {reviewersShown ? t("review.reviewers.hide") : t("review.reviewers.show")}
-          </Button>
-        {/if}
         <Spacer />
         {#if reviewersPanel}
-          <Stack direction="row" gap={2} align="center">
-            <Stack direction="row" gapCss="var(--space-4)" align="center">
+          <Stack direction="row" gap={2} align="center" minWidthCss="0">
+            <Stack direction="row" gapCss="var(--space-4)" align="center" minWidthCss="0">
               <Icon glyph={GitBranch} size={13} tone="mu" />
-              <Text size="caption" tone="mu" mono wrap="nowrap">{readoutBranch(review.git, changes.head)}</Text>
+              <Text size="caption" tone="mu" mono truncate title={branch}>{branch}</Text>
             </Stack>
-            <Text tone="di">→</Text>
-            <Text size="caption" tone="di" mono wrap="nowrap">{changes.base}</Text>
+            <Text tone="di" minWidth="max-content">→</Text>
+            <Text size="caption" tone="di" mono truncate minWidth="{Math.min(changes.base.length, 8)}ch" title={changes.base}>{changes.base}</Text>
           </Stack>
         {/if}
-        {#if tab === "files"}
+        {#if tab === "files" && !(reviewersPanel && reviewersOverlay)}
           <Stack direction="row" gap={1} align="center" marginCss={reviewersPanel ? "0 0 0 var(--space-10)" : undefined}>
             <Stack direction="row" gapCss="var(--space-6)" align="center">
               <Kbd>{viewKeys.reviewNext}</Kbd><Kbd>{viewKeys.reviewPrevious}</Kbd>
             </Stack>
             <Text size="xs" tone="di" wrap="nowrap">{t("review.nextFile")}</Text>
           </Stack>
+        {/if}
+        {#if reviewersPanel && tab === "files" && reviewersOverlay}
+          <IconButton glyph={PanelRight} size="sm" label={t("review.reviewers.label")} active={reviewersShown} expanded={reviewersShown} onclick={() => { reviewersShown = !reviewersShown; }} />
         {/if}
       </Stack>
       {/if}
@@ -968,11 +969,11 @@ function onkeydown(event: KeyboardEvent) {
                   <Text size="sm" tone="mu" wrap="nowrap">
                     <Stack direction="row" gap={1} align="center" height="var(--size-16-67)" minWidthCss="0" fid="review-branch">
                       <Icon glyph={GitBranch} size={13} tone="mu" />
-                      <Text size="caption" tone="mu" mono truncate minWidth="12ch" fid="review-branch-name">{readoutBranch(review.git, changes.head)}</Text>
+                      <Text size="caption" tone="mu" mono truncate minWidth="12ch" title={branch} fid="review-branch-name">{branch}</Text>
                     </Stack>
                   </Text>
                   <Text tone="di" fid="review-arrow">→</Text>
-                  <Text size="caption" tone="di" mono truncate fid="review-base">{changes.base}</Text>
+                  <Text size="caption" tone="di" mono truncate title={changes.base} fid="review-base">{changes.base}</Text>
                 </Stack>
                 <Stack direction="row" gap={2} align="center" scrollX>
                   {#if current !== null && discardable(current) && discarding !== current.path}

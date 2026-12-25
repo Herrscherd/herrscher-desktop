@@ -1262,8 +1262,6 @@
   "review.reviewers.label": "Reviewers",
   "review.files.show": "Show files",
   "review.files.hide": "Hide files",
-  "review.reviewers.show": "Show reviewers",
-  "review.reviewers.hide": "Hide reviewers",
   "review.reviewers.none": "No reviewer yet.",
   "review.reviewer.one": "1 comment",
   "review.reviewer.many": "{count} comments",
