@@ -10,10 +10,11 @@ interface Props {
   list?: ListboxState;
   tabbable?: boolean;
   unbounded?: boolean;
+  maxHeight?: number;
   children: Snippet;
 }
 
-let { id, label, list = new ListboxState(), tabbable = false, unbounded = false, children }: Props = $props();
+let { id, label, list = new ListboxState(), tabbable = false, unbounded = false, maxHeight = 300, children }: Props = $props();
 
 const context: ListboxContext = {
   get current() {
@@ -45,6 +46,7 @@ function onkeydown(event: KeyboardEvent) {
   {id}
   class="list"
   class:unbounded
+  style:--list-height="{maxHeight}px"
   role="listbox"
   aria-label={label}
   aria-activedescendant={tabbable ? list.activeId : undefined}
@@ -58,7 +60,7 @@ function onkeydown(event: KeyboardEvent) {
 
 <style>
   .list {
-    max-height: 300px;
+    max-height: var(--list-height);
     overflow-y: auto;
     outline: none;
   }

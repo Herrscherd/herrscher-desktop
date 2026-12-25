@@ -12,6 +12,7 @@ interface Props {
   roomy?: boolean;
   compact?: boolean;
   row?: boolean;
+  inset?: 5 | 7 | undefined;
   disabled?: boolean;
   onchoose: () => void;
   children: Snippet;
@@ -24,6 +25,7 @@ let {
   roomy = false,
   compact = false,
   row = false,
+  inset = undefined,
   disabled = false,
   onchoose,
   children,
@@ -74,6 +76,7 @@ $effect(() =>
   class:roomy
   class:compact
   class:row
+  data-inset={inset}
   role="option"
   tabindex="-1"
   {disabled}
@@ -114,6 +117,16 @@ $effect(() =>
     height: 34px;
     padding: 0 var(--space-8);
     gap: var(--space-8);
+  }
+
+  .option[data-inset="5"] {
+    min-height: 34px;
+    padding: var(--space-5) var(--space-8);
+    gap: var(--space-8);
+  }
+
+  .option[data-inset="7"] {
+    padding: var(--space-7) var(--space-8);
   }
 
   .option:disabled {

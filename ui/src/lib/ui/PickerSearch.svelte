@@ -65,7 +65,8 @@ let {
   }
 
   .search.heading {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: 0;
     height: 100%;
     padding: 0;
     border: 0;
@@ -88,9 +89,15 @@ let {
     background: none;
     color: var(--tx);
     font: inherit;
+    text-overflow: ellipsis;
+  }
+
+  .heading .field {
+    padding-bottom: var(--space-2);
   }
 
   .heading .field:not(:placeholder-shown) {
+    color: var(--fg);
     font-family: var(--mono);
   }
 

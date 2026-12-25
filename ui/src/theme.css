@@ -29,6 +29,7 @@
   --lbl: light-dark(#262626, #d4d4d4);
   --pri: light-dark(#3b52d9, #4d65f2);
   --pri-hover: light-dark(#2f45c4, #5b72ff);
+  --pri-soft: light-dark(#3b52d9, #93a5ff);
   --focus: light-dark(#3b52d9, #7b8fff);
   --density-scale: 1;
   --ok: light-dark(#116932, #3fb950);
@@ -243,6 +244,7 @@
   --size-50: 50px;
   --size-51-8: 51.8px;
   --size-52: 52px;
+  --size-58: 58px;
   --size-64: 64px;
   --size-72: 72px;
   --size-76: 76px;
@@ -353,6 +355,14 @@ body {
 
 [data-tone="pri"] {
   color: var(--pri);
+}
+
+[data-tone="pri-soft"] {
+  color: var(--pri-soft);
+}
+
+[data-tone="dim"] {
+  color: var(--rail-add);
 }
 
 [data-tone="warn-soft"] {

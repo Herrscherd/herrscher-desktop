@@ -15,6 +15,11 @@ describe("popoverTop", () => {
     expect(popoverTop({ top: 850, bottom: 876 }, height, windowHeight)).toBe(544);
   });
 
+  it("keeps the asked distance on both sides of its button", () => {
+    expect(popoverTop({ top: 100, bottom: 126 }, height, windowHeight, 16)).toBe(142);
+    expect(popoverTop({ top: 850, bottom: 876 }, height, windowHeight, 16)).toBe(534);
+  });
+
   it("stays inside a window too short for either side", () => {
     expect(popoverTop({ top: 200, bottom: 226 }, height, 420)).toBe(112);
     expect(popoverTop({ top: 200, bottom: 226 }, 500, 420)).toBe(8);
