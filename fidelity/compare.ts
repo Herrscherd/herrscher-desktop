@@ -16,7 +16,7 @@ import {
 } from "./diff.ts";
 import { fontFacesOf, maquetteFontCss } from "./fonts.ts";
 import { measureBoxElements } from "./measure.ts";
-import { settledAt } from "./settle.ts";
+import { animationsEnded, settledAt } from "./settle.ts";
 import {
   type BoxCheck,
   loadConfig,
@@ -212,9 +212,7 @@ async function waitForLayoutToSettle(page: Page): Promise<void> {
   await page.evaluate(() =>
     Promise.all([...document.images].map((image) => image.decode().catch(() => undefined))),
   );
-  await page.evaluate(() =>
-    Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
-  );
+  await animationsEnded(page);
   const samples: string[] = [];
   for (let frame = 0; frame < maxSettleFrames; frame += 1) {
     samples.push(await page.evaluate(layoutSnapshot));
