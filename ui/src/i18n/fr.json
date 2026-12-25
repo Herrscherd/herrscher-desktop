@@ -223,6 +223,7 @@
   "subagents.openNamed": "Voir le fil {name}",
   "subagents.openLineage": "{name}, voir la lignée",
   "subagents.previousTitle": "Agents précédents",
+  "subagents.previousOf": "Agents précédents de « {name} », {count}",
   "subagents.previousCapped": "{count}+",
   "subagents.previous.replied": "Répondu",
   "subagents.previous.interrupted": "Interrompu",

@@ -182,7 +182,7 @@ const cost = $derived(session.usage === null ? null : formatDollars(session.usag
           onclick={() => onthread(row.session.name)}
         />
       {/each}
-      <PreviousAgents fid="lignee-precedents" session={root} {now} />
+      <PreviousAgents fid="lignee-precedents" session={root} owner={titleOf(root)} {now} />
     </Stack>
     <Stack marginCss="var(--space-4) 0" gapCss="normal"><Separator fid="lignee-separateur" /></Stack>
     <Fields fid="lignee-detail" title={t("subagents.detail.title")}>

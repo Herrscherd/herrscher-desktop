@@ -5,6 +5,7 @@ import type { Fidable } from "./fid";
 
 interface Props extends Fidable {
   title: string;
+  label?: string | undefined;
   open?: boolean;
   variant?: "section" | "row";
   count?: string | undefined;
@@ -13,7 +14,7 @@ interface Props extends Fidable {
   children: Snippet;
 }
 
-let { fid = undefined, title, open = $bindable(true), variant = "section", count = undefined, spaced = false, icon = undefined, children }: Props = $props();
+let { fid = undefined, title, label = undefined, open = $bindable(true), variant = "section", count = undefined, spaced = false, icon = undefined, children }: Props = $props();
 const id = $props.id();
 </script>
 
@@ -24,6 +25,7 @@ const id = $props.id();
     class:row={variant === "row"}
     type="button"
     data-fid={fid}
+    aria-label={label}
     aria-expanded={open}
     aria-controls={id}
     onclick={() => {

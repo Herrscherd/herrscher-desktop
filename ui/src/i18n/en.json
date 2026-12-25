@@ -223,6 +223,7 @@
   "subagents.openNamed": "View thread {name}",
   "subagents.openLineage": "{name}, see the lineage",
   "subagents.previousTitle": "Previous agents",
+  "subagents.previousOf": "Previous agents of “{name}”, {count}",
   "subagents.previousCapped": "{count}+",
   "subagents.previous.replied": "Replied",
   "subagents.previous.interrupted": "Interrupted",

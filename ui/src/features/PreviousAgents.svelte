@@ -2,20 +2,24 @@
 import { useLocale } from "../i18n/context";
 import { SectionToggle, Spacer, Stack, Text, UsersGlyph } from "../lib/ui";
 import { formatDollars } from "../model/format";
-import { previousAgentsCount, type Session } from "../model/sessions";
+import { keyedPreviousAgents, previousAgentsCount, type Session } from "../model/sessions";
 import { durationText, elapsedSince, elapsedText } from "../model/time";
 import { previousStatusLabel } from "./status";
 
 interface Props {
   fid?: string | undefined;
   session: Session;
+  owner?: string | undefined;
   now: number;
 }
 
-let { fid = undefined, session, now }: Props = $props();
+let { fid = undefined, session, owner = undefined, now }: Props = $props();
 const { t } = useLocale();
 const count = $derived(previousAgentsCount(session));
-let open = $state(false);
+const countText = $derived(
+  count.capped ? t("subagents.previousCapped", { count: count.total }) : String(count.total),
+);
+let openedFor = $state<string | null>(null);
 </script>
 
 {#if session.previousAgents.length > 0}
@@ -23,13 +27,14 @@ let open = $state(false);
     {fid}
     variant="row"
     title={t("subagents.previousTitle")}
-    count={count.capped ? t("subagents.previousCapped", { count: count.total }) : String(count.total)}
-    bind:open
+    label={owner === undefined ? undefined : t("subagents.previousOf", { name: owner, count: countText })}
+    count={countText}
+    bind:open={() => openedFor === session.name, (open) => (openedFor = open ? session.name : null)}
   >
     {#snippet icon()}
       <UsersGlyph size={14} strokeWidth={1.75} aria-hidden="true" />
     {/snippet}
-    {#each session.previousAgents as previous, index (index)}
+    {#each keyedPreviousAgents(session.previousAgents) as { key, agent: previous } (key)}
       <Stack direction="column" gap={0} paddingX={2}>
         <Stack direction="row" align="center" gap={2}>
           <Text size="md" truncate title={previous.name} fid="previous-agent">{previous.name}</Text>

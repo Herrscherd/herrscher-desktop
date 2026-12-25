@@ -56,6 +56,10 @@ const journeys: Journey[] = [
         .click();
       await button(page, "Arrêter le sous-agent").waitFor({ state: "visible" });
       await button(page, "schema-draft, voir la lignée").click();
+      await page
+        .getByLabel(/^Agents précédents de « .+ », \d+/)
+        .first()
+        .waitFor({ state: "visible" });
       await button(page, "Arrêter le sous-agent").first().click();
       await seen(page, "Arrêt refusé");
       await seen(page, "fixture: session interrupt --name=schema-draft");

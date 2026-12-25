@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import golden from "../../../schema/session_list.golden.json";
 import {
   isOpen,
+  keyedPreviousAgents,
   listedChecksOf,
   type PreviousAgent,
   parseSessionListing,
@@ -543,6 +544,22 @@ describe("previousAgentsCount", () => {
       total: 20,
       capped: true,
     });
+  });
+});
+
+describe("keyedPreviousAgents", () => {
+  const ended = (name: string, endedAt: number) => ({ name, endedAt }) as PreviousAgent;
+  const keysOf = (agents: PreviousAgent[]) => keyedPreviousAgents(agents).map(({ key }) => key);
+
+  it("keeps the key of an agent when a newer one is listed before it", () => {
+    const older = ended("lecteur", 1000);
+    const newer = ended("lecteur", 2000);
+    expect(keysOf([newer, older])[1]).toBe(keysOf([older])[0]);
+  });
+
+  it("gives two agents of the same name and end two keys", () => {
+    const twin = ended("lecteur", 1000);
+    expect(new Set(keysOf([twin, twin])).size).toBe(2);
   });
 });
 

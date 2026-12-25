@@ -104,6 +104,18 @@ function instant(value: string | undefined): number | null {
   return Number.isNaN(milliseconds) ? null : milliseconds;
 }
 
+export function keyedPreviousAgents(
+  agents: readonly PreviousAgent[],
+): { key: string; agent: PreviousAgent }[] {
+  const seen = new Map<string, number>();
+  return agents.map((agent) => {
+    const identity = `${agent.name}\n${agent.endedAt ?? ""}`;
+    const rank = seen.get(identity) ?? 0;
+    seen.set(identity, rank + 1);
+    return { key: `${identity}\n${rank}`, agent };
+  });
+}
+
 function previousAgentOf(agent: WirePreviousAgent): PreviousAgent {
   return {
     name: agent.name,
