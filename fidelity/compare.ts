@@ -129,9 +129,13 @@ async function servePackagedFont(
   });
 }
 
+function fidSelector(fid: string): string {
+  return `[data-fid="${fid}"]`;
+}
+
 async function openPage(
   browser: Browser,
-  target: { url: string; readySelector: string; packagedFonts: boolean; viewport: Viewport },
+  target: { url: string; readySelectors: string[]; packagedFonts: boolean; viewport: Viewport },
 ): Promise<OpenedPage> {
   const page = await browser.newPage({
     viewport: target.viewport,
@@ -164,7 +168,11 @@ async function openPage(
       content: target.packagedFonts ? stillCss + packagedMaquetteFontCss : stillCss,
     });
     try {
-      await page.waitForSelector(target.readySelector, { timeout: 30_000 });
+      await Promise.all(
+        target.readySelectors.map((selector) =>
+          page.waitForSelector(selector, { timeout: 30_000 }),
+        ),
+      );
     } catch (error) {
       const fids = await page.evaluate(() =>
         [...document.querySelectorAll("[data-fid]")].map((node) => node.getAttribute("data-fid")),
@@ -176,7 +184,7 @@ async function openPage(
         ),
       );
       throw new Error(
-        `ready ${target.readySelector} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${JSON.stringify(dialogs)})\n${pageErrors.join("\n")}`,
+        `ready ${target.readySelectors.join(", ")} absent (data-fid présents : ${JSON.stringify(fids)}, dialogues : ${JSON.stringify(dialogs)})\n${pageErrors.join("\n")}`,
         { cause: error },
       );
     }
@@ -320,7 +328,7 @@ async function assertWindowSize(page: Page, screen: Screen): Promise<void> {
 }
 
 async function scrollToStart(page: Page, fid: string): Promise<void> {
-  await page.locator(`[data-fid="${fid}"]`).evaluate((element) => element.scrollTo({ top: 0 }));
+  await page.locator(fidSelector(fid)).evaluate((element) => element.scrollTo({ top: 0 }));
   await waitForLayoutToSettle(page);
 }
 
@@ -332,7 +340,8 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
   try {
     const maquette = await openPage(browser, {
       url: pathToFileURL(resolve(repoDir, screen.maquette)).href,
-      readySelector: screen.maquetteReady ?? `[data-fid="${screen.ready}"]`,
+      readySelectors:
+        screen.maquetteReady === undefined ? screen.ready.map(fidSelector) : [screen.maquetteReady],
       packagedFonts: true,
       viewport,
     });
@@ -340,7 +349,7 @@ async function runScreen(browser: Browser, screen: Screen): Promise<ScreenResult
     await assertWindowSize(maquette.page, screen);
     const app = await openPage(browser, {
       url: new URL(screen.route, appOrigin).toString(),
-      readySelector: `[data-fid="${screen.ready}"]`,
+      readySelectors: screen.ready.map(fidSelector),
       packagedFonts: false,
       viewport,
     });
@@ -374,7 +383,7 @@ async function runBoxCheck(browser: Browser, check: BoxCheck): Promise<BoxCheckR
   try {
     const opened = await openPage(browser, {
       url: new URL(check.route, appOrigin).toString(),
-      readySelector: `[data-fid="${check.ready}"]`,
+      readySelectors: [fidSelector(check.ready)],
       packagedFonts: false,
       viewport: config.viewport,
     });

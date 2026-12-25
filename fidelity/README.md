@@ -32,7 +32,9 @@ passe d'un écran à l'autre et échoue si un bouton manque ou ne mène pas où 
 
 ## Écrans
 
-`fidelity/screens.json` liste les écrans. Chaque écran porte un `status` :
+`fidelity/screens.json` liste les écrans. `ready` nomme le `data-fid` à attendre avant de mesurer, ou
+la liste de ceux qui prouvent ensemble que toutes les données de l'écran sont arrivées : un bloc
+présent dès le chargement ne suffit pas. Chaque écran porte un `status` :
 
 - `conforme` : aucun écart structurel et au plus `maxPixelsDiffering` pixels différents. Tout
   écart, et toute mesure de pixels impossible, fait échouer le job. Un pixel ne compte comme
