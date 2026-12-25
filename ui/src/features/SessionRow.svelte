@@ -73,6 +73,7 @@ const subagents = $derived(subagentsOf(sessions, session.name).length);
 const hostLabel = $derived(session.host === "" ? t("fleet.host.local") : session.host);
 const pullRequest = $derived(pullRequestMarkOf(session, badge.kind === "awaiting"));
 const agentMark = $derived(registry.brandMark(session.agent));
+const fid = (part: string) => `session-row-${session.name}-${part}`;
 </script>
 
 <RowWithAction revealed={pinned}>
@@ -119,24 +120,24 @@ const agentMark = $derived(registry.brandMark(session.agent));
       <Text tone={active ? "title-active" : "title"} weight={active ? 500 : 400} truncate>{title}</Text>
       <Stack direction="row" gapCss="var(--space-7)" align="center" height="var(--size-17)">
         {#if session.branch !== ""}
-          <Text tone="di" fontSize="var(--fs-10-5)" mono truncate width="100%" minWidth="0">{session.branch}</Text>
+          <Text fid={fid("branch")} tone="di" fontSize="var(--fs-10-5)" mono truncate width="100%" minWidth="0">{session.branch}</Text>
         {:else}
           <Spacer />
         {/if}
         {#if subagents > 0}
-          <Stack direction="row" gapCss="var(--space-3)" align="center">
+          <Stack fid={fid("agents")} direction="row" gapCss="var(--space-3)" align="center">
             <Icon glyph={Bot} size={12} tone="agent" />
             <Text size="xs" tone="agent" numeric>{subagents}</Text>
           </Stack>
         {/if}
         {#if pullRequest?.number}
-          <Stack direction="row" gapCss="var(--space-3)" align="center">
+          <Stack fid={fid("pr")} direction="row" gapCss="var(--space-3)" align="center">
             <Icon glyph={GitPullRequest} size={12} tone={pullRequest.tone} />
             <Text size="xs" tone="di" numeric>{pullRequest.number}</Text>
           </Stack>
         {/if}
         {#if session.issue !== null}
-          <Stack direction="row" gapCss="var(--space-3)" align="center">
+          <Stack fid={fid("issue")} direction="row" gapCss="var(--space-3)" align="center">
             <Icon glyph={CircleDot} size={12} tone="sage" />
             <Text size="xs" tone="di" numeric>#{session.issue.number}</Text>
           </Stack>
@@ -144,7 +145,9 @@ const agentMark = $derived(registry.brandMark(session.agent));
         {#each session.gateways as gateway (gateway)}
           <GatewayMark svg={registry.brandMark(gateway)} size={11} tone="di" label={t("gateway.named", { name: gateway })} />
         {/each}
-        <Icon glyph={session.host === "" ? Laptop : Server} size={12} tone="di" label={hostLabel} title={hostLabel} />
+        <Stack fid={fid("host")} direction="row" align="center">
+          <Icon glyph={session.host === "" ? Laptop : Server} size={12} tone="di" label={hostLabel} title={hostLabel} />
+        </Stack>
         {#if agentMark !== null}
           <SvgMark svg={agentMark} size={11} label={session.agent} />
         {/if}

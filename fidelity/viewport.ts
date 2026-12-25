@@ -26,6 +26,7 @@ export interface BoxCheck {
   ready: string;
   inside: BoxPair[];
   untruncated: string[];
+  apart: string[];
 }
 
 export interface Config {
@@ -57,6 +58,19 @@ export function parseViewport(value: unknown, owner: string): Viewport {
 
 export function viewportOf(screen: { viewport?: Viewport }, fallback: Viewport): Viewport {
   return screen.viewport ?? fallback;
+}
+
+export function screensNamed(screens: Screen[], filter: string): Screen[] {
+  const names = filter.split(",").map((name) => name.trim()).filter((name) => name !== "");
+  if (names.length === 0) {
+    return screens;
+  }
+  const selected = screens.filter((screen) => names.includes(screen.name));
+  const unknown = names.filter((name) => !screens.some((screen) => screen.name === name));
+  if (unknown.length > 0) {
+    throw new Error(`écran inconnu : ${unknown.join(", ")}`);
+  }
+  return selected;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -123,6 +137,7 @@ function parseBoxCheck(check: Record<string, unknown>, index: number): BoxCheck 
       isTextList,
       "doit être une liste de data-fid",
     ),
+    apart: fieldOf(check, owner, "apart", isTextList, "doit être une liste de data-fid"),
   };
 }
 

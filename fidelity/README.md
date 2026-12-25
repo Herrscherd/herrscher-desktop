@@ -12,6 +12,8 @@ pnpm vite preview --port 4173 --strictPort
 node fidelity/compare.ts
 ```
 
+Variable `FIDELITY_SCREENS` : noms d'écrans séparés par des virgules (ex. `FIDELITY_SCREENS=SubagentsSalon`). Le banc ne mesure que ceux-là et saute les contrôles de boîtes ; un nom inconnu échoue.
+
 Le rapport est écrit dans `fidelity/report/` (`summary.md`, captures, écarts par écran).
 
 ## Écrans

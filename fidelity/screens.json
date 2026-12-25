@@ -1,5 +1,8 @@
 {
-  "viewport": { "width": 1440, "height": 900 },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
   "screens": [
     {
       "name": "ReglagesProviders",
@@ -14,7 +17,10 @@
       "maquette": "design/maquettes/ReglagesProviders.dc.html",
       "route": "/?fixture=ReglagesProviders",
       "ready": "provider-claude",
-      "viewport": { "width": 360, "height": 900 },
+      "viewport": {
+        "width": 360,
+        "height": 900
+      },
       "note": "Écarts attendus : aucune maquette étroite n'existe encore, la référence est la maquette 1440 px.",
       "status": "en-cours",
       "maxPixelsDiffering": 0
@@ -154,8 +160,30 @@
       "name": "ModeRevueAgeLong",
       "route": "/?fixture=ModeRevueAgeLong",
       "ready": "review-footer",
-      "inside": [{ "inner": "review-thread-resolve", "outer": "review-thread-card" }],
-      "untruncated": ["review-thread-resolve"]
+      "inside": [
+        {
+          "inner": "review-thread-resolve",
+          "outer": "review-thread-card"
+        }
+      ],
+      "untruncated": [
+        "review-thread-resolve"
+      ],
+      "apart": []
+    },
+    {
+      "name": "ReviewOpenMarqueurs",
+      "route": "/?fixture=ReviewOpen",
+      "ready": "review-counters",
+      "inside": [],
+      "untruncated": [],
+      "apart": [
+        "session-row-inventaire-protocole-branch",
+        "session-row-inventaire-protocole-agents",
+        "session-row-inventaire-protocole-pr",
+        "session-row-inventaire-protocole-issue",
+        "session-row-inventaire-protocole-host"
+      ]
     }
   ]
 }
