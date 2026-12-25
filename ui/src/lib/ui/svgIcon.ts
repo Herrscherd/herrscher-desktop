@@ -17,8 +17,20 @@ function isGrey(hex: string): boolean {
   return Math.max(...channels) - Math.min(...channels) <= greySpread;
 }
 
+function coloursOf(svg: string): Set<string> {
+  return new Set([...svg.matchAll(paintColour)].map(([, hex = ""]) => hex.toLowerCase()));
+}
+
+export function markColour(svg: string): string | null {
+  if (isInkMark(svg)) {
+    return "var(--fg)";
+  }
+  const [first] = coloursOf(svg);
+  return first === undefined ? null : `#${first}`;
+}
+
 export function isInkMark(svg: string): boolean {
-  const colours = new Set([...svg.matchAll(paintColour)].map(([, hex = ""]) => hex.toLowerCase()));
+  const colours = coloursOf(svg);
   const [only] = colours;
   return colours.size === 1 && only !== undefined && isGrey(only);
 }

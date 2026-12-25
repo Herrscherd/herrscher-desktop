@@ -34,6 +34,15 @@ export interface HostRow {
   whenFull: FullPolicy;
   projects: string[];
   allProjects: boolean;
+  sessions: number | null;
+  ephemeral: boolean;
+  hourlyPrice: HostPrice | null;
+  startAt: number | null;
+}
+
+export interface HostPrice {
+  amount: number;
+  currency: string;
 }
 
 export type FullPolicy = "refuse" | "wait";
@@ -68,6 +77,24 @@ function fullPolicy(row: Row): FullPolicy {
   return text(row, "whenfull") === "wait" ? "wait" : "refuse";
 }
 
+function sessionCount(row: Row): number | null {
+  const value = finiteNumber(row, "sessions");
+  return value !== null && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+function hourlyPrice(row: Row): HostPrice | null {
+  const price = row.hourlyprice;
+  if (!isRow(price)) {
+    return null;
+  }
+  const amount = text(price, "amount");
+  const currency = text(price, "currency");
+  const parsed = Number(amount);
+  return amount === "" || currency === "" || !Number.isFinite(parsed)
+    ? null
+    : { amount: parsed, currency };
+}
+
 function parseHost(value: unknown): HostRow | null {
   if (!isRow(value)) {
     return null;
@@ -76,9 +103,10 @@ function parseHost(value: unknown): HostRow | null {
   if (name === "") {
     return null;
   }
+  const local = value.local === true;
   return {
-    name,
-    local: false,
+    name: local ? localHostName : name,
+    local,
     ssh: text(value, "ssh"),
     workspace: text(value, "workspace"),
     load: finiteNumber(value, "load"),
@@ -94,6 +122,10 @@ function parseHost(value: unknown): HostRow | null {
     whenFull: fullPolicy(value),
     projects: textList(value, "projects"),
     allProjects: value.allprojects === true,
+    sessions: sessionCount(value),
+    ephemeral: value.ephemeral === true,
+    hourlyPrice: hourlyPrice(value),
+    startAt: instant(value, "startat"),
   };
 }
 
@@ -135,6 +167,10 @@ export function localHost(): HostRow {
     whenFull: "refuse",
     projects: [],
     allProjects: false,
+    sessions: null,
+    ephemeral: false,
+    hourlyPrice: null,
+    startAt: null,
   };
 }
 
@@ -158,8 +194,17 @@ export function sessionsOnHost(
   ).length;
 }
 
-export function hostTable(remote: readonly HostRow[]): HostRow[] {
-  return [localHost(), ...[...remote].sort(byName)];
+export function hostTable(hosts: readonly HostRow[]): HostRow[] {
+  const local = hosts.find((host) => host.local) ?? localHost();
+  return [local, ...remoteHostsOf(hosts).sort(byName)];
+}
+
+export function isHostAsleep(host: HostRow): boolean {
+  return host.ephemeral && host.startAt === null;
+}
+
+export function awakeHosts(hosts: readonly HostRow[]): HostRow[] {
+  return hostTable(hosts).filter((host) => !isHostAsleep(host));
 }
 
 export function hostState(host: HostRow, daemonOnline: boolean): HostState {

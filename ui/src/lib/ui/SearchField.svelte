@@ -11,11 +11,12 @@ interface Props extends Fidable {
   width?: number;
   height?: string;
   raised?: boolean;
+  iconSize?: 13 | 14;
   hint?: Snippet;
   ref?: HTMLInputElement | null;
 }
 
-let { fid = undefined, value = $bindable(""), label, placeholder, width, height = undefined, raised = false, hint, ref = $bindable(null) }: Props = $props();
+let { fid = undefined, value = $bindable(""), label, placeholder, width, height = undefined, raised = false, iconSize = 14, hint, ref = $bindable(null) }: Props = $props();
 
 function clearOnEscape(event: KeyboardEvent) {
   if (event.key === "Escape" && value !== "") {
@@ -35,7 +36,7 @@ function clearOnEscape(event: KeyboardEvent) {
   style:height={height}
   style:max-height={height}
 >
-  <Icon glyph={Search} size={14} tone="di" />
+  <Icon glyph={Search} size={iconSize} tone="di" />
   <input
     class="field"
     type="search"

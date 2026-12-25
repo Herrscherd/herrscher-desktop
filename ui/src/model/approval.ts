@@ -3,7 +3,7 @@ import { callOf, type VerbCall } from "../verbs/call";
 import { approveAllow, approveDeny } from "../verbs/catalog";
 import { family, verbatim } from "../verbs/declare";
 import type { ApprovalRisk } from "./eventFrame";
-import type { Approval } from "./overview";
+import type { Approval, OverviewState } from "./overview";
 import type { Session } from "./sessions";
 import { subagentTree } from "./subagents";
 import { decodeJson, isRow } from "./wire";
@@ -31,6 +31,16 @@ export function approvalFrom(
   }
   const below = new Set(subagentTree(sessions, name).map((row) => row.session.name));
   return approvals.find((approval) => below.has(approval.session)) ?? null;
+}
+
+export function isWaitingForApproval(
+  approvals: readonly Approval[],
+  sessions: Session[],
+  name: string,
+  overview: OverviewState | null,
+): boolean {
+  const approval = approvalFrom(approvals, sessions, name);
+  return approval !== null && (approval.session === name || overview !== "working");
 }
 
 export function withApprovalDeadline(
@@ -117,16 +127,25 @@ export function grantedCall(): VerbCall {
   return callOf(approveGrantedVerb, {});
 }
 
-export function parseGrantedToday(json: string): number | null {
+export interface GrantedToday {
+  total: number;
+  remote: number | null;
+}
+
+function wholeCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+export function parseGrantedToday(json: string): GrantedToday | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded)) {
     return null;
   }
-  const granted = decoded.granted;
-  return typeof granted === "number" && Number.isInteger(granted) && granted >= 0 ? granted : null;
+  const total = wholeCount(decoded.granted);
+  return total === null ? null : { total, remote: wholeCount(decoded.remote) };
 }
 
-export function grantedTodayOf(outcome: CommandOutcome): number | null {
+export function grantedTodayOf(outcome: CommandOutcome): GrantedToday | null {
   return outcome.ok && outcome.reply.kind !== "refused"
     ? parseGrantedToday(outcome.reply.text)
     : null;

@@ -3,6 +3,7 @@ import type { Snippet } from "svelte";
 import Card from "./Card.svelte";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
+import Spacer from "./Spacer.svelte";
 import Stack from "./Stack.svelte";
 import Text from "./Text.svelte";
 
@@ -19,6 +20,7 @@ interface Props {
   glyphTone?: "ok" | "info" | "warn";
   valueSize?: "kpi" | "figure";
   lead?: Snippet;
+  trail?: Snippet;
 }
 
 let {
@@ -34,6 +36,7 @@ let {
   glyphTone = "ok",
   valueSize = "kpi",
   lead,
+  trail,
 }: Props = $props();
 </script>
 
@@ -46,6 +49,10 @@ let {
     <Text size={valueSize} weight={600} tone="fg" numeric>{value}</Text>
     {#if hint !== undefined}
       <Text size="sm" tone="di" numeric={hintNumeric} truncate={!wrapHint} title={wrapHint ? undefined : hint}>{hint}</Text>
+    {/if}
+    {#if trail}
+      <Spacer />
+      {@render trail()}
     {/if}
   </Stack>
 {/snippet}

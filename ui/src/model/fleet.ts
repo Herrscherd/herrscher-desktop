@@ -1,8 +1,8 @@
 import type { Language, Translate } from "../i18n";
-import { activityLabel, activityReading } from "./activity";
 import { oldestWaitStart } from "./approval";
 import { formatDollars } from "./format";
-import { activityInstant, type BadgeKind, sessionBadge } from "./groups";
+import { activityInstant, type BadgeKind, groupSessions, sessionBadge } from "./groups";
+import { type ModelOption, modelLabelOf } from "./models";
 import type { Approval, Overview, OverviewState, SessionInfo } from "./overview";
 import type { AccountLimits, LimitWindowName } from "./providers";
 import { filterSessions } from "./search";
@@ -111,6 +111,18 @@ function rowOf(session: Session, signals: FleetSignals): FleetRow {
 
 export function fleetRows(sessions: readonly Session[], signals: FleetSignals): FleetRow[] {
   return topLevel([...sessions]).map((session) => rowOf(session, signals));
+}
+
+export function inSidebarOrder(
+  sessions: readonly Session[],
+  pinned: ReadonlySet<string>,
+): Session[] {
+  const groups = groupSessions(sessions, pinned);
+  return [...groups.pinned, ...groups.recent, ...groups.archived];
+}
+
+export function activeRows(rows: readonly FleetRow[]): FleetRow[] {
+  return rows.filter((row) => row.kind === "working" || row.kind === "awaiting");
 }
 
 export type FleetSurface =
@@ -263,11 +275,11 @@ function compareByKey(left: FleetRow, right: FleetRow, key: FleetSortKey): numbe
   }
 }
 
-export function toggleSort(sort: FleetSort, key: FleetSortKey): FleetSort {
-  if (sort.key !== key) {
+export function toggleSort(sort: FleetSort | null, key: FleetSortKey): FleetSort | null {
+  if (sort?.key !== key) {
     return { key, direction: "ascending" };
   }
-  return { key, direction: sort.direction === "ascending" ? "descending" : "ascending" };
+  return sort.direction === "ascending" ? { key, direction: "descending" } : null;
 }
 
 export function costText(row: FleetRow, language: Language, t: Translate): string {
@@ -277,40 +289,34 @@ export function costText(row: FleetRow, language: Language, t: Translate): strin
   return row.kind === "unknown" ? t("fleet.cost.unknown") : "";
 }
 
-export function rowModelText(row: FleetRow, vendorName: VendorNames): string {
-  const vendor = row.vendor === null ? "" : vendorName(row.vendor);
-  return [vendor, row.model].filter((part) => part !== "").join(" · ");
-}
-
-export function quotaHintOf(quota: UsageQuota, vendorName: VendorNames, t: Translate): string {
-  return `${vendorName(quota.vendor)}, ${quota.account}, ${t(`fleet.window.${quota.window}`)}`;
-}
-
-export function activityText(
+export function rowModelText(
   row: FleetRow,
-  daemonNow: number | null,
-  language: Language,
-  t: Translate,
+  models: readonly ModelOption[],
+  vendorName: VendorNames,
 ): string {
-  return activityLabel(activityReading(row.activityAt, daemonNow), language, t);
+  if (row.model !== "") {
+    return modelLabelOf(models, row.vendor ?? "", row.model);
+  }
+  return row.vendor === null ? "" : vendorName(row.vendor);
 }
 
-export function spendText(spend24h: number | null, language: Language, t: Translate): string {
-  return spend24h === null ? t("fleet.kpi.spendUnknown") : formatDollars(language, spend24h);
+export function quotaHintOf(quota: UsageQuota, t: Translate): string {
+  return [quota.account, t(`fleet.window.${quota.window}`)]
+    .filter((part) => part !== "")
+    .join(", ");
+}
+
+export function spendText(spend: number | null, language: Language, t: Translate): string {
+  return spend === null ? t("fleet.kpi.spendUnknown") : formatDollars(language, spend);
 }
 
 export function oldestWaitText(
   approvals: readonly Approval[],
-  rows: readonly FleetRow[],
   readAt: number,
   now: number,
   t: Translate,
 ): string | null {
-  const awaitingNames = new Set(
-    rows.filter((row) => row.kind === "awaiting").map((row) => row.name),
-  );
-  const counted = approvals.filter((approval) => awaitingNames.has(approval.session));
-  const start = oldestWaitStart(counted, readAt);
+  const start = oldestWaitStart(approvals, readAt);
   return start === null
     ? null
     : t("fleet.kpi.oldestWait", { elapsed: elapsedText(elapsedSince(start, now), t) });
@@ -328,7 +334,10 @@ export function awaitingAgeText(
   return start === null ? "" : durationText(Math.max(0, now - start), t);
 }
 
-export function sortRows(rows: readonly FleetRow[], sort: FleetSort): FleetRow[] {
+export function sortRows(rows: readonly FleetRow[], sort: FleetSort | null): FleetRow[] {
+  if (sort === null) {
+    return [...rows];
+  }
   const sign = sort.direction === "ascending" ? 1 : -1;
   return rows
     .map((row, index) => ({ row, index }))

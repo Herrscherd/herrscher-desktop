@@ -14,8 +14,10 @@ import {
   approvalAnswerCall,
   approvalFrom,
   approvalRemainingMs,
+  type GrantedToday,
   grantedCall,
   grantedTodayOf,
+  isWaitingForApproval,
   withApprovalDeadline,
   withApprovalRisk,
   withoutApproval,
@@ -225,7 +227,7 @@ export class Workspace {
   usageLimits = $state<AccountLimits[]>([]);
   hostRows = $state.raw<HostRow[]>([]);
   person = $state.raw<Person | null>(null);
-  grantedToday = $state<number | null>(null);
+  grantedToday = $state<GrantedToday | null>(null);
   #settledFaults = $state<Partial<Record<SignalName, SignalFault>>>({});
   get signalFaults(): Partial<Record<SignalName, SignalFault>> {
     const healthFault = this.health.fault;
@@ -452,9 +454,10 @@ export class Workspace {
   }
 
   signalsOf(name: string): SessionSignals {
+    const overview = this.overviewOf(name)?.state ?? null;
     return {
-      overview: this.overviewOf(name)?.state ?? null,
-      awaiting: this.awaitingApproval(name),
+      overview,
+      awaiting: isWaitingForApproval(this.approvals, this.sessions, name, overview),
     };
   }
 
