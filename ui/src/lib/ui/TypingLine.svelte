@@ -27,7 +27,8 @@ const phrase = $derived(text.endsWith(trail) ? text.slice(0, -trail.length) : te
       {/each}
     </span>
   {/if}
-  <span class="text">{phrase}{#if phrase !== text}<span class="trail">{trail}</span>{/if}</span>
+  <span class="text">{phrase}</span>
+  {#if phrase !== text}<span class="trail">{trail}</span>{/if}
 </div>
 
 <style>

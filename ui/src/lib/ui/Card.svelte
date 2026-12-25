@@ -43,11 +43,11 @@ let {
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:padding={paddingCss} style:gap={gapCss} style:font-size={fontSize} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} {...group}>
   {#if header}
     <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
-  <div class="body">{@render children()}</div>
+  <div class="body" style:padding={paddingCss} style:gap={gapCss}>{@render children()}</div>
 </div>
 
 <style>

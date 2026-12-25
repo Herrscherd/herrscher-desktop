@@ -186,7 +186,7 @@ onDestroy(() => salon.close());
       quiet
     />
     {#if !threadShown}
-      <Segmented
+      <Stack direction="row" marginCss="0 0 0 var(--space-8)"><Segmented
         label={t("conversation.label")}
         options={[
           { value: "conversation", label: t("conversation.tab") },
@@ -198,10 +198,10 @@ onDestroy(() => salon.close());
             onconversation();
           }
         }}
-      />
+      /></Stack>
     {/if}
     {#if workspace.awaitingApproval(parent)}
-      <Chip tone="warn" icon={Shield}>{t("subagents.awaiting")}</Chip>
+      <Stack direction="row" marginCss="0 0 0 var(--space-4)"><Chip tone="warn" icon={Shield}>{t("subagents.awaiting")}</Chip></Stack>
     {/if}
     <Spacer />
     <SessionActions

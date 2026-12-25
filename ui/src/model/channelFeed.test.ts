@@ -106,7 +106,12 @@ describe("channelItems", () => {
   });
 
   it("keeps in a quote the mention of somebody else", () => {
-    const rows = [said("tui", "Shan", "@schema et @tui, stop"), answered("tui", "ok")];
+    const rows = [
+      said("tui", "Claude", "lis"),
+      answered("tui", "lu"),
+      said("tui", "Shan", "@schema et @tui, stop"),
+      answered("tui", "ok"),
+    ];
     expect(channelItems(rows, cast).at(-1)).toMatchObject({
       quote: { text: "@schema et @tui, stop" },
     });

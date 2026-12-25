@@ -14,8 +14,8 @@ import {
   settingsRoute,
   settingsScreenOf,
   shownRail,
-  subagentsRoute,
   subagentsModeOf,
+  subagentsRoute,
   viewScreenOf,
   viewTextOf,
 } from "./registry";

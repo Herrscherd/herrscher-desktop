@@ -32,7 +32,7 @@ import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { Registry } from "../model/registry.svelte";
 import { pullRequestMarkOf, type Session, titleOf } from "../model/sessions";
 import { isLive, threadRows } from "../model/threads";
-import { durationText, elapsedText as formatElapsed } from "../model/time";
+import { durationText } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import GatewayMark from "./GatewayMark.svelte";
 
@@ -59,13 +59,14 @@ const badge = $derived(
 );
 const activityAt = $derived(activityInstant(session, overview ?? null));
 const activity = $derived(activityReading(activityAt, workspace.daemonNow));
-const elapsedText = $derived.by(() => {
+const elapsedText = $derived(activityLabel(activity, language, t));
+const elapsedTitle = $derived.by(() => {
   if (activity.kind !== "elapsed") {
-    return activityLabel(activity, language, t);
+    return undefined;
   }
   return activity.elapsed.unit === "yesterday"
     ? t("row.lastActivityYesterday")
-    : t("row.lastActivity", { elapsed: formatElapsed(activity.elapsed, t) });
+    : t("row.lastActivity", { elapsed: elapsedText });
 });
 const approvalWait = $derived(badge.kind === "awaiting" ? workspace.approvalWaitMs(session.name) : null);
 const working = $derived(busy || badge.kind === "working");
@@ -98,14 +99,14 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
         {:else if working}
           <Icon glyph={CircleDashed} size={12} strokeWidth={2} tone="info" />
           {#if elapsedText !== ""}
-            <Text size="caption" tone="info" numeric truncate>{elapsedText}</Text>
+            <Text size="caption" tone="info" numeric truncate title={elapsedTitle}>{elapsedText}</Text>
           {/if}
         {:else if badge.kind === "paused"}
           <Icon glyph={CirclePause} size={12} tone="warn" />
           {#if isCapPause(session)}
             <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
           {:else if elapsedText !== ""}
-            <Text size="caption" tone="warn" numeric truncate>{elapsedText}</Text>
+            <Text size="caption" tone="warn" numeric truncate title={elapsedTitle}>{elapsedText}</Text>
           {/if}
         {:else if badge.kind === "unknown"}
           <StatusMark
@@ -116,32 +117,32 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
             compact
           />
         {:else if elapsedText !== ""}
-          <Text size="caption" tone="di" numeric truncate>{elapsedText}</Text>
+          <Text size="caption" tone="di" numeric truncate title={elapsedTitle}>{elapsedText}</Text>
         {/if}
       </Stack>
-      <Text tone={active ? "title-active" : "title"} weight={active ? 500 : 400} truncate>{title}</Text>
+      <Text tone={active ? "title-active" : "title"} weight={active ? 500 : 400} lineHeight="var(--lh-19)" truncate>{title}</Text>
       <Stack direction="row" gapCss="var(--space-7)" align="center" height="var(--size-17)">
         {#if session.branch !== ""}
-          <Stack fid={fid("branch")} grow basisCss="0" minWidthCss="0">
-            <Text tone="di" fontSize="var(--fs-10-5)" mono truncate width="100%" minWidth="0">{session.branch}</Text>
+          <Stack grow basisCss="0" minWidthCss="0">
+            <Text fid={fid("branch")} tone="di" fontSize="var(--fs-10-5)" mono truncate width="100%" minWidth="0">{session.branch}</Text>
           </Stack>
         {:else}
           <Spacer />
         {/if}
         {#if subagents > 0}
-          <Stack fid={fid("agents")} direction="row" gapCss="var(--space-3)" align="center">
+          <Stack fid={fid("agents")} direction="row" minWidthCss="max-content" gapCss="var(--space-3)" align="center">
             <Icon glyph={Bot} size={12} tone="agent" />
             <Text size="xs" tone="agent" numeric>{subagents}</Text>
           </Stack>
         {/if}
         {#if pullRequest?.number}
-          <Stack fid={fid("pr")} direction="row" gapCss="var(--space-3)" align="center">
+          <Stack fid={fid("pr")} direction="row" minWidthCss="max-content" gapCss="var(--space-3)" align="center">
             <Icon glyph={GitPullRequest} size={12} tone={pullRequest.tone} />
             <Text size="xs" tone="di" numeric>{pullRequest.number}</Text>
           </Stack>
         {/if}
         {#if session.issue !== null}
-          <Stack fid={fid("issue")} direction="row" gapCss="var(--space-3)" align="center">
+          <Stack fid={fid("issue")} direction="row" minWidthCss="max-content" gapCss="var(--space-3)" align="center">
             <Icon glyph={CircleDot} size={12} tone="sage" />
             <Text size="xs" tone="di" numeric>#{session.issue.number}</Text>
           </Stack>
@@ -149,7 +150,7 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
         {#each session.gateways as gateway (gateway)}
           <GatewayMark svg={registry.brandMark(gateway)} size={11} tone="di" label={t("gateway.named", { name: gateway })} />
         {/each}
-        <Stack fid={fid("host")} direction="row" align="center">
+        <Stack fid={fid("host")} direction="row" minWidthCss="max-content" align="center">
           <Icon glyph={session.host === "" ? Laptop : Server} size={12} tone="di" label={hostLabel} title={hostLabel} />
         </Stack>
         {#if agentMark !== null}

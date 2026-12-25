@@ -858,6 +858,7 @@ export class Workspace {
         daemonAt: usageInstant.value,
         probe: "shallow",
       });
+      this.now = Date.now();
     }
   }
 

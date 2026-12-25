@@ -70,6 +70,10 @@ const id = $props.id();
     color: var(--mu);
   }
 
+  .icon {
+    display: inline-flex;
+  }
+
   .title {
     flex: 1 1 auto;
   }
