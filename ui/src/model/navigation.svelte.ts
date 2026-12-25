@@ -23,6 +23,11 @@ export class NavigationHistory {
   #places = $state.raw<readonly Place[]>([]);
   #index = $state(-1);
 
+  constructor(visited: readonly Place[] = []) {
+    this.#places = visited;
+    this.#index = visited.length - 1;
+  }
+
   get hasPrevious(): boolean {
     return this.#index > 0;
   }

@@ -17,6 +17,7 @@ const cast: Cast = {
   parent: "racine",
   principal: "Claude Code",
   vendor: "claude",
+  operator: "Alex",
   launchers: new Map([
     ["tui", "racine"],
     ["schema", "racine"],
@@ -103,7 +104,7 @@ describe("the author of a message", () => {
   it.each(["Claude", "Claude Code", "claude"])("stays a person when called %s", (author) => {
     const rows = [said("tui", author, "bonjour")];
     expect(speakers(channelItems(rows, cast))).toEqual([`human ${author}: bonjour`]);
-    expect(humansOf(rows, cast)).toEqual([{ name: author, origins: [null] }]);
+    expect(humansOf(rows, cast)).toEqual([{ name: author, onApp: true, gateways: [] }]);
   });
 
   it("stays a person on a gateway, even under the name of a session", () => {
@@ -126,6 +127,12 @@ describe("the author of a message", () => {
       "principal Claude Code: lis",
       "agent schema: relis",
     ]);
+  });
+
+  it("is the operator for what is written from this computer", () => {
+    const rows = [said("tui", "you", "bonjour")];
+    expect(speakers(channelItems(rows, cast))).toEqual(["human Alex: bonjour"]);
+    expect(speakers(channelItems(rows, { ...cast, operator: "" }))).toEqual(["human you: bonjour"]);
   });
 
   it("is nobody for a report the daemon hands over without a sender", () => {
@@ -317,6 +324,17 @@ describe("humansOf", () => {
       said("tui", "Shan", "c"),
       assigned("tui", "d"),
     ];
-    expect(humansOf(rows, cast)).toEqual([{ name: "Shan", origins: ["discord", null] }]);
+    expect(humansOf(rows, cast)).toEqual([{ name: "Shan", onApp: true, gateways: ["discord"] }]);
+  });
+
+  it("places the operator on the app even when they only wrote from a gateway", () => {
+    const rows = [
+      said("racine", "Alex", "a", null, { origin: "discord" }),
+      said("racine", "Sam", "b", null, { origin: "discord" }),
+    ];
+    expect(humansOf(rows, cast)).toEqual([
+      { name: "Alex", onApp: true, gateways: ["discord"] },
+      { name: "Sam", onApp: false, gateways: ["discord"] },
+    ]);
   });
 });

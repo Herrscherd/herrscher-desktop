@@ -1,7 +1,5 @@
 import type { MessageKey, Translate } from "../i18n";
-import type { Voice } from "../model/channelFeed";
-
-const localAuthor = "you";
+import { localAuthor, type Voice } from "../model/channelFeed";
 
 export function voiceLabel(voice: Voice, t: Translate): string {
   return voice.speaker === "human" && voice.name === localAuthor ? t("salon.you") : voice.name;

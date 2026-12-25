@@ -9,7 +9,7 @@ import type {
 import { validateSessionRow } from "../protocol/validators";
 import { sessions } from "../verbs/families";
 import { type ChecksState, type ChecksTone, checksTone, type PullRequestState } from "./pr";
-import { decodeJson } from "./wire";
+import { decodeJson, positiveNumber, type Row, text } from "./wire";
 
 export type SessionStatus = SessionRow["status"];
 
@@ -53,6 +53,8 @@ export interface SessionIssue {
   total: number | null;
 }
 
+export type SessionRole = "review";
+
 export interface Session {
   name: string;
   agent: string;
@@ -72,7 +74,13 @@ export interface Session {
   toolAccess: ToolAccess | null;
   pullRequest: SessionPullRequest | null;
   issue: SessionIssue | null;
+  openPullRequests?: number;
+  role?: SessionRole;
+  activity?: string;
+  taskDone?: boolean;
 }
+
+type AnnouncedFields = Pick<Session, "openPullRequests" | "role" | "activity" | "taskDone">;
 
 function instant(value: string | undefined): number | null {
   if (value === undefined) {
@@ -126,7 +134,18 @@ function issueOf(issue: WireSessionIssue): SessionIssue {
   return { number, checked, total };
 }
 
-function sessionOf(row: SessionRow): Session {
+function announcedOf(row: Row): AnnouncedFields {
+  const openPullRequests = positiveNumber(row, "openPullRequests");
+  const activity = text(row, "activity");
+  return {
+    ...(openPullRequests === 0 ? {} : { openPullRequests }),
+    ...(row.role === "review" ? { role: "review" } : {}),
+    ...(activity === "" ? {} : { activity }),
+    ...(row.taskDone === true ? { taskDone: true } : {}),
+  };
+}
+
+function sessionOf(row: SessionRow & Row): Session {
   return {
     name: row.name,
     agent: row.agent,
@@ -146,6 +165,7 @@ function sessionOf(row: SessionRow): Session {
     toolAccess: row.toolAccess ?? null,
     pullRequest: row.pullRequest === undefined ? null : pullRequestOf(row.pullRequest),
     issue: row.issue === undefined ? null : issueOf(row.issue),
+    ...announcedOf(row),
   };
 }
 
@@ -159,7 +179,7 @@ export function parseSessionListing(json: string): SessionListing | null {
   if (!Array.isArray(decoded)) {
     return null;
   }
-  const rows = decoded.filter((row): row is SessionRow => validateSessionRow(row));
+  const rows = decoded.filter((row): row is SessionRow & Row => validateSessionRow(row));
   return { sessions: rows.map(sessionOf), skipped: decoded.length - rows.length };
 }
 
@@ -232,6 +252,10 @@ export interface PullRequestMark {
 
 export function isPullRequestOpen(pullRequest: SessionPullRequest): boolean {
   return pullRequest.state === "open" && pullRequest.draft !== true;
+}
+
+export function isPullRequestReviewable(pullRequest: SessionPullRequest): boolean {
+  return isPullRequestOpen(pullRequest) && pullRequest.checks !== "failed";
 }
 
 function markToneOf(pullRequest: SessionPullRequest): ChecksTone {

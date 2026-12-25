@@ -539,3 +539,21 @@ describe("app feed prefilter", () => {
     expect(isAppFeedLine(line)).toBe(keep);
   });
 });
+
+describe("the lines a tool changed", () => {
+  function toolOf(counts: object) {
+    const example = examples.tool_done as { tool_call: object };
+    const line = JSON.stringify({ ...example, tool_call: { ...example.tool_call, ...counts } });
+    const frame = decodeEventLine(line);
+    return frame?.type === "tool_done" ? frame.toolCall : null;
+  }
+
+  it("are read from the frame", () => {
+    expect(toolOf({ added: 96, removed: 4 })).toMatchObject({ added: 96, removed: 4 });
+  });
+
+  it("stay absent when the daemon does not count them", () => {
+    expect(toolOf({})).not.toHaveProperty("added");
+    expect(toolOf({ added: "96" })).not.toHaveProperty("added");
+  });
+});

@@ -46,6 +46,22 @@ describe("foldEvent", () => {
     expect(isTurnRunning(transcript)).toBe(true);
   });
 
+  it("keeps the lines a tool changed, whether or not its start was seen", () => {
+    const done = {
+      t: "tool_done",
+      tool_call: { id: "c1", tool: "Write", detail: "a.go", state: "succeeded", added: 96 },
+      seq: 3,
+    };
+    const started = {
+      t: "status",
+      text: "Write a.go",
+      tool_call: { id: "c1", tool: "Write", detail: "a.go", state: "started" },
+      seq: 2,
+    };
+    expect(fold([started, done]).entries).toMatchObject([{ kind: "tool", added: 96 }]);
+    expect(fold([done]).entries).toMatchObject([{ kind: "tool", added: 96 }]);
+  });
+
   it("replaces the streamed text with the final reply", () => {
     const transcript = fold([
       { t: "human", text: "hi", seq: 1 },

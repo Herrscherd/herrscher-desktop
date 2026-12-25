@@ -113,3 +113,19 @@ describe("gatewayTitle", () => {
     expect(gatewayTitle([check({ displayName: "Discord" })], "slack", "fallback")).toBe("fallback");
   });
 });
+
+describe("a gateway that opens one thread per sub-agent", () => {
+  it("says so only when the daemon does", () => {
+    const [discord, telegram] =
+      parseGatewayChecks(
+        JSON.stringify({
+          checks: [
+            { group: "gateways", name: "discord", state: "ok", thread_per_agent: true },
+            { group: "gateways", name: "telegram", state: "ok" },
+          ],
+        }),
+      ) ?? [];
+    expect(discord?.threadPerAgent).toBe(true);
+    expect(telegram).not.toHaveProperty("threadPerAgent");
+  });
+});

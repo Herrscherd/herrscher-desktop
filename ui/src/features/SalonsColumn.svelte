@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { ChannelNav, Chip, Hash, LabelGroup, MessageSquareText, ThreadLink } from "../lib/ui";
+import { ChannelNav, Chip, ConversationGlyph, Hash, LabelGroup, ThreadLink } from "../lib/ui";
 import type { PreviousAgent } from "../model/sessions";
 import { isLive, type ThreadRow } from "../model/threads";
 import { elapsedSince, elapsedText } from "../model/time";
@@ -28,7 +28,7 @@ function endedText(agent: PreviousAgent): string {
 
 <ChannelNav label={t("subagents.salons")}>
   <LabelGroup label={t("subagents.salons")} look="nav">
-    <ThreadLink label={t("salon.nav.conversation")} glyph={MessageSquareText} onclick={onconversation} />
+    <ThreadLink label={t("salon.nav.conversation")} glyph={ConversationGlyph} onclick={onconversation} />
     <ThreadLink label={t("salon.nav.backstage")} active color="var(--lbl)" glyph={Hash}>
       {#snippet trailing()}
         {#if live > 0}

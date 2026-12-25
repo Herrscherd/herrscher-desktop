@@ -24,6 +24,7 @@ import {
 } from "../lib/ui";
 import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { groupSessions } from "../model/groups";
+import { shortVersion } from "../model/health";
 import type { NavigationHistory } from "../model/navigation.svelte";
 import { pinStorage, readPinned, togglePinned, writePinned } from "../model/pins";
 import type { Registry } from "../model/registry.svelte";
@@ -137,7 +138,7 @@ let liveOnly = $state(false);
     <IconButton glyph={PanelLeft} glyphSize={16} label={t("sessions.hide")} onclick={onhide} />
     <Text weight={600} tone="fg" fontSize="var(--fs-13-5)" tracking="tight" paddingCss="0 0 0 var(--space-2)">{t("sidebar.brand")}</Text>
     {#if version !== ""}
-      <Chip size="xs">{version}</Chip>
+      <Chip size="xs">{shortVersion(version)}</Chip>
     {/if}
     <Spacer />
     <NotificationsDrawer {workspace} />

@@ -38,6 +38,10 @@ function timeOf({ key, at }: ChannelMessage): string {
   return datedKeys.has(key) ? datedClock(at, now, language, t) : clockOfDay(at, language);
 }
 
+function hasOutcome(tool: ToolEntry): boolean {
+  return tool.error !== "" || Boolean(tool.added) || Boolean(tool.removed);
+}
+
 function isWaiting(name: string, tool: ToolEntry): boolean {
   return (
     tool.state === "started" &&
@@ -50,21 +54,30 @@ function isWaiting(name: string, tool: ToolEntry): boolean {
   {#each messageParts(source) as part, index (index)}{#if part.kind === "mention"}{@const paint = paintFor(paints, mentionVoice(part.name, cast))}<Mention text={part.text} color={paint.ink} tint={paint.tint} />{:else if part.kind === "code"}<Code>{part.text}</Code>{:else if part.kind === "strong"}<Text as="strong" weight={600} tone="fg">{part.text}</Text>{:else}{part.text}{/if}{/each}
 {/snippet}
 
+{#snippet approval()}
+  {cast.operator === "" ? t("salon.toolApproval") : t("salon.toolApprovalOf", { name: cast.operator })}
+{/snippet}
+
 {#each items as item (item.key)}
   {#if item.kind === "tools"}
     <ChannelTools label={t("salon.toolsOf", { name: item.name })}>
       {#each item.tools as tool (tool.key)}
         {#if isWaiting(item.name, tool)}
-          <ChannelTool glyph={CirclePause} trailing={t("salon.toolApproval")}>
+          <ChannelTool glyph={CirclePause} trailing={approval}>
             {t("salon.toolWaiting")}
             <Code>{tool.detail}</Code>
           </ChannelTool>
         {:else}
-          <ChannelTool glyph={tool.state === "failed" ? CircleX : toolLook(tool.tool).glyph} trailing={tool.error}>
+          <ChannelTool glyph={tool.state === "failed" ? CircleX : toolLook(tool.tool).glyph} trailing={hasOutcome(tool) ? outcome : undefined}>
             {t(toolVerb(tool.tool, tool.state === "started"))}
             {#if tool.detail !== ""}
               <Code>{tool.detail}</Code>
             {/if}
+            {#snippet outcome()}
+              {#if tool.error !== ""}{tool.error}{/if}
+              {#if tool.added}<Text size="xs" tone="sage" numeric>+{tool.added}</Text>{/if}
+              {#if tool.removed}<Text size="xs" tone="ci-failed" numeric>−{tool.removed}</Text>{/if}
+            {/snippet}
           </ChannelTool>
         {/if}
       {/each}

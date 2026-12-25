@@ -99,7 +99,7 @@ const listSelection = $derived.by(() => {
   const { parent, focus, mode } = subagentsScreen;
   return mode === "lignee" ? { session: focus, thread: focus } : { session: parent, thread: focus === "" ? null : focus };
 });
-const history = new NavigationHistory();
+const history = new NavigationHistory(fixtureOverlay()?.visited);
 let settingsNavOpen = $state(false);
 
 $effect(() => {

@@ -23,6 +23,7 @@ export { default as CollapsibleLabel } from "./CollapsibleLabel.svelte";
 export { default as Column } from "./Column.svelte";
 export { default as ComboInput } from "./ComboInput.svelte";
 export { default as Composer } from "./Composer.svelte";
+export { default as ConversationGlyph } from "./ConversationGlyph.svelte";
 export { default as Crumb } from "./Crumb.svelte";
 export { default as DashedNote } from "./DashedNote.svelte";
 export type { DataColumn } from "./DataTable.svelte";

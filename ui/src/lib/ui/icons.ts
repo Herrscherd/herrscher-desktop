@@ -61,6 +61,7 @@ export {
   CirclePause,
   CircleQuestionMark,
   CircleX,
+  Clock,
   Coins,
   Compass,
   Copy,

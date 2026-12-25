@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { ThreadGroup, ThreadLink } from "../lib/ui";
-import { isLive, threadRows } from "../model/threads";
+import { isLive, listedState, threadRows } from "../model/threads";
 import type { Workspace } from "../model/workspace.svelte";
 import ThreadMark from "./ThreadMark.svelte";
 
@@ -38,7 +38,7 @@ const rows = $derived(
         branch={{ depth: row.depth - 1, last: row.last }}
         onclick={() => onthread(root, row.session.name)}
       >
-        {#snippet trailing()}<ThreadMark state={row.state} />{/snippet}
+        {#snippet trailing()}<ThreadMark state={listedState(row)} />{/snippet}
       </ThreadLink>
     {/each}
   </ThreadGroup>

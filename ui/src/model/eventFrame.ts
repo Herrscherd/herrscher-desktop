@@ -39,7 +39,11 @@ export interface ToolCall {
   state: ToolState;
   error: string;
   at: number | null;
+  added?: number;
+  removed?: number;
 }
+
+export type LineCounts = Pick<ToolCall, "added" | "removed">;
 
 export interface Subagent {
   id: string;
@@ -212,6 +216,15 @@ function instantOf(value: unknown): number | null {
   return Number.isNaN(milliseconds) ? null : milliseconds;
 }
 
+function lineCountsOf(fields: Fields): LineCounts {
+  const added = integerOf(fields.added);
+  const removed = integerOf(fields.removed);
+  return {
+    ...(added === null ? {} : { added }),
+    ...(removed === null ? {} : { removed }),
+  };
+}
+
 function toolCallOf(value: unknown): ToolCall | null {
   if (!isFields(value)) {
     return null;
@@ -231,6 +244,7 @@ function toolCallOf(value: unknown): ToolCall | null {
     state,
     error: textOf(value.error),
     at: instantOf(value.at),
+    ...lineCountsOf(value),
   };
 }
 

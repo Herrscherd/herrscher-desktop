@@ -48,3 +48,7 @@ export function threadRows(
   const lasts = lastFlags(rows);
   return rows.map((row, index) => ({ ...row, last: lasts[index] ?? true }));
 }
+
+export function listedState({ session, state }: Pick<ThreadRow, "session" | "state">): ThreadState {
+  return session.taskDone === true && !isLive(state) ? "done" : state;
+}

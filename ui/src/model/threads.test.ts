@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SessionSignals } from "./groups";
 import { parseSessionListing } from "./sessions";
-import { isLive, threadRows, threadState } from "./threads";
+import { isLive, listedState, threadRows, threadState } from "./threads";
 
 const silent: SessionSignals = { overview: "idle", awaiting: false };
 
@@ -39,6 +39,15 @@ function threadOf(status: string, usage: { messages?: number; turns?: number }) 
   }
   return session;
 }
+
+describe("listedState", () => {
+  it("shows a finished task as done unless its agent works again", () => {
+    const session = { ...threadOf("running", {}), taskDone: true };
+    expect(listedState({ session, state: "ready" })).toBe("done");
+    expect(listedState({ session, state: "working" })).toBe("working");
+    expect(listedState({ session: threadOf("running", {}), state: "ready" })).toBe("ready");
+  });
+});
 
 describe("threadState", () => {
   it("is ready until the agent has received or finished something", () => {

@@ -38,10 +38,23 @@ function toolStarted(id: string, tool: string, detail: string, sentAt: number): 
   };
 }
 
-function toolDone(id: string, tool: string, detail: string, sentAt: number): FixtureFrame {
+function toolDone(
+  id: string,
+  tool: string,
+  detail: string,
+  sentAt: number,
+  lines: { added?: number; removed?: number } = {},
+): FixtureFrame {
   return {
     t: "tool_done",
-    tool_call: { id, tool, detail, state: "succeeded", at: new Date(sentAt).toISOString() },
+    tool_call: {
+      id,
+      tool,
+      detail,
+      state: "succeeded",
+      at: new Date(sentAt).toISOString(),
+      ...lines,
+    },
     at_ms: sentAt,
   };
 }
@@ -100,7 +113,7 @@ export const salonTurns: Record<string, FixtureFrame[]> = {
       at(14, 6, 10),
     ),
     toolStarted("ecriture", "Write", "core/contracts/schema.go", at(14, 7, 30)),
-    toolDone("ecriture", "Write", "core/contracts/schema.go", at(14, 7, 40)),
+    toolDone("ecriture", "Write", "core/contracts/schema.go", at(14, 7, 40), { added: 96 }),
     toolStarted("essais", "Bash", "go test ./core/contracts/...", at(14, 8)),
   ],
   "revue-schema": [

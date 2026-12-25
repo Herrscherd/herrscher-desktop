@@ -15,6 +15,7 @@ export interface Cast {
   parent: string;
   principal: string;
   vendor: string;
+  operator: string;
   launchers: ReadonlyMap<string, string>;
 }
 
@@ -73,7 +74,13 @@ export function mentionVoice(name: string, cast: Cast): Voice {
   return { name, speaker: "human" };
 }
 
+export const localAuthor = "you";
+
 const orchestratedAuthors: ReadonlySet<string> = new Set(["handoff", "seed"]);
+
+function operatorName(cast: Cast): string {
+  return cast.operator === "" ? localAuthor : cast.operator;
+}
 
 function authorVoice(session: string, entry: UserEntry, cast: Cast): Voice | null {
   const { author, origin, delegated } = entry;
@@ -84,7 +91,7 @@ function authorVoice(session: string, entry: UserEntry, cast: Cast): Voice | nul
     return sessionVoice(author, cast);
   }
   if (!orchestratedAuthors.has(author)) {
-    return { name: author, speaker: "human" };
+    return { name: author === localAuthor ? operatorName(cast) : author, speaker: "human" };
   }
   const launcher = delegated ? cast.launchers.get(session) : undefined;
   return launcher === undefined ? null : sessionVoice(launcher, cast);
@@ -263,16 +270,28 @@ export function recipientsOf(text: string, cast: Cast, fallback: string): string
 
 export interface HumanPresence {
   name: string;
-  origins: (string | null)[];
+  onApp: boolean;
+  gateways: string[];
 }
 
 export function humansOf(rows: readonly ChannelRow[], cast: Cast): HumanPresence[] {
-  const origins = new Map<string, Set<string | null>>();
-  for (const row of rows) {
-    if (row.entry.kind === "user" && isHumanMessage(row, cast)) {
-      const known = origins.get(row.entry.author) ?? new Set();
-      origins.set(row.entry.author, known.add(row.entry.origin));
+  const humans = new Map<string, HumanPresence>();
+  for (const { name: session, entry } of rows) {
+    if (entry.kind !== "user") {
+      continue;
+    }
+    const voice = authorVoice(session, entry, cast);
+    if (voice?.speaker !== "human") {
+      continue;
+    }
+    const { name } = voice;
+    const human = humans.get(name) ?? { name, onApp: name === operatorName(cast), gateways: [] };
+    humans.set(name, human);
+    if (entry.origin === null) {
+      human.onApp = true;
+    } else if (!human.gateways.includes(entry.origin)) {
+      human.gateways.push(entry.origin);
     }
   }
-  return [...origins].map(([name, seen]) => ({ name, origins: [...seen] }));
+  return [...humans.values()];
 }
