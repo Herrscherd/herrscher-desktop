@@ -22,14 +22,16 @@ import {
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
+import { agentPaints } from "../model/channel";
 import { Dictation, speechRecognizerOf, withHeard } from "../model/dictation.svelte";
 import { isTurnRunning } from "../model/events";
-import { detailOrNoDetail, failureLead } from "../model/failure";
+import { failureLead } from "../model/failure";
+import { launcherNameOf } from "../model/launcher";
 import { inlineRuns } from "../model/markdown";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
 import type { Registry } from "../model/registry.svelte";
-import type { Session } from "../model/sessions";
+import { type Session, titleOf } from "../model/sessions";
 import { parentChain } from "../model/subagents";
 import { hasThread, launchPoints, threadRows } from "../model/threads";
 import { groupTranscript, withoutAwaitedTool } from "../model/transcript";
@@ -43,6 +45,7 @@ import GatewayMark from "./GatewayMark.svelte";
 import HostPicker from "./HostPicker.svelte";
 import LineageBanner from "./LineageBanner.svelte";
 import RichRuns from "./RichRuns.svelte";
+import SendNoticeCard from "./SendNoticeCard.svelte";
 import SessionApprovals from "./SessionApprovals.svelte";
 import SessionModel from "./SessionModel.svelte";
 import { capComposerLabel } from "./status";
@@ -81,6 +84,7 @@ const running = $derived(isTurnRunning(transcript));
 const offline = $derived(!workspace.online);
 const archived = $derived(session.status === "archived");
 const ancestors = $derived(parentChain(workspace.sessions, session.name));
+const rootAncestor = $derived(ancestors.at(0));
 const agentRows = $derived(threadRows(workspace.sessions, session.name, (name) => workspace.signalsOf(name)));
 const launches = $derived(launchPoints(blocks, agentRows.filter(hasThread)));
 const queued = $derived(workspace.queued?.session === session.name ? workspace.queued : null);
@@ -146,9 +150,16 @@ $effect(() => {
   </Column>
 {/snippet}
 
-{#if ancestors.length > 0}
+{#if rootAncestor !== undefined}
   <Column>
-    <LineageBanner {ancestors} onopen={(name) => workspace.select(name)} />
+    <LineageBanner
+      name={session.name}
+      launcher={launcherNameOf(ancestors, workspace.health.snapshot, t)}
+      title={titleOf(rootAncestor)}
+      access={session.toolAccess}
+      color={agentPaints(workspace.sessions, rootAncestor.name).get(session.name)?.color}
+      onopen={() => workspace.select(rootAncestor.name)}
+    />
   </Column>
 {/if}
 <ScrollArea label={t("conversation.label")} fid="conversation" stickToEnd topInset={transcript.entries.length > 0}>
@@ -235,16 +246,7 @@ $effect(() => {
 {/if}
 {@render notices?.()}
 {#if workspace.visibleSendNotice}
-  <Column>
-    <Card tone="err">
-      <Text size="md" weight={500} tone="fg">{t("composer.refused")}</Text>
-      <Text size="md" tone="mu">
-        {workspace.visibleSendNotice.kind === "refused"
-          ? detailOrNoDetail(workspace.visibleSendNotice.reason, t)
-          : failureLead(workspace.visibleSendNotice.failure, t)}
-      </Text>
-    </Card>
-  </Column>
+  <Column><SendNoticeCard notice={workspace.visibleSendNotice} /></Column>
 {/if}
 {#if dictation.failure !== null}
   <Column>

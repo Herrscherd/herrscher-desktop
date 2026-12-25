@@ -150,8 +150,8 @@ describe("replies of the bank connector", () => {
       JSON.stringify({
         entry: wireEntry(1),
         journal: [
-          { at: "a", actor: "shan", field: "status", before: "unreviewed", after: "keep" },
-          { at: "b", actor: "shan", field: "colour", before: "", after: "red" },
+          { at: "a", actor: "alice", field: "status", before: "unreviewed", after: "keep" },
+          { at: "b", actor: "alice", field: "colour", before: "", after: "red" },
         ],
         near: [wireEntry(2)],
       }),

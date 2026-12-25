@@ -152,7 +152,7 @@ const sendNoticeCategory: Record<SendNotice["kind"], BuiltinNotice> = {
   failed: "send.failed",
 };
 
-export type SendNotice = { session: string } & (
+export type SendNotice = { session: string; interrupt?: true } & (
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure }
 );
@@ -217,6 +217,7 @@ export class Workspace {
   queued = $state<HeldMessage | null>(null);
   pending = $state<QueuedMessage[]>([]);
   #delivering = $state.raw<readonly HeldMessage[]>([]);
+  #interrupting = $state.raw<ReadonlySet<string>>(new Set());
   raising = $state(false);
   stopping = $state(false);
   sendNotices = $state<Record<string, SendNotice>>({});
@@ -629,12 +630,23 @@ export class Workspace {
     await this.#submit({ session: name, text, attached });
   }
 
+  isInterrupting(name: string): boolean {
+    return this.#interrupting.has(name);
+  }
+
   async interrupt(target: string | null = this.selectedName) {
     const name = target;
-    if (name === null || !this.online) {
+    if (name === null || !this.online || this.isInterrupting(name)) {
       return;
     }
-    this.#applied(name, await reply(sessionInterrupt, { name }, this.#language));
+    this.#interrupting = toggleName(this.#interrupting, name);
+    this.#clearSendNotice(name);
+    try {
+      const outcome = await reply(sessionInterrupt, { name }, this.#language);
+      this.#applied(name, outcome, { interrupt: true });
+    } finally {
+      this.#interrupting = toggleName(this.#interrupting, name);
+    }
   }
 
   async setAccount(name: string, profile: string) {
@@ -655,13 +667,17 @@ export class Workspace {
     }
   }
 
-  #applied(name: string, outcome: CommandOutcome): boolean {
+  #applied(
+    name: string,
+    outcome: CommandOutcome,
+    about: Pick<SendNotice, "interrupt"> = {},
+  ): boolean {
     if (!outcome.ok) {
-      this.#notify({ session: name, kind: "failed", failure: outcome.failure });
+      this.#notify({ session: name, ...about, kind: "failed", failure: outcome.failure });
       return false;
     }
     if (outcome.reply.kind === "refused") {
-      this.#notify({ session: name, kind: "refused", reason: outcome.reply.reason });
+      this.#notify({ session: name, ...about, kind: "refused", reason: outcome.reply.reason });
       return false;
     }
     return true;
@@ -886,7 +902,10 @@ export class Workspace {
   }
 
   #notify(notice: SendNotice) {
-    if (isNoticeMuted(this.mutedNotices, sendNoticeCategory[notice.kind])) {
+    if (
+      notice.interrupt !== true &&
+      isNoticeMuted(this.mutedNotices, sendNoticeCategory[notice.kind])
+    ) {
       return;
     }
     this.sendNotices = { ...this.sendNotices, [notice.session]: notice };

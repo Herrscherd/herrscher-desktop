@@ -117,6 +117,16 @@ export const threadWords: Record<ThreadState, MessageKey> = {
   unknown: "thread.unknown",
 };
 
+export const threadDotTones: Record<ThreadState, "info" | "warn" | "idle"> = {
+  working: "info",
+  awaiting: "warn",
+  paused: "idle",
+  ready: "idle",
+  done: "idle",
+  archived: "idle",
+  unknown: "idle",
+};
+
 export const toolAccessWords: Record<ToolAccess, MessageKey> = {
   read_only: "toolAccess.readOnly",
   ask: "toolAccess.ask",

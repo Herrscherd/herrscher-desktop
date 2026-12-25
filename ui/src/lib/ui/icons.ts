@@ -67,6 +67,7 @@ export {
   Coins,
   Compass,
   Copy,
+  CornerUpLeft,
   Dot as ActiveDot,
   Download,
   Ellipsis,

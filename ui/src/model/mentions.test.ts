@@ -3,16 +3,16 @@ import { messageParts, plainText, textParts } from "./mentions";
 
 describe("textParts", () => {
   it("marks a mention at the start of the text", () => {
-    expect(textParts("@shan bonjour")).toEqual([
-      { text: "@shan", mention: true },
+    expect(textParts("@alice bonjour")).toEqual([
+      { text: "@alice", mention: true },
       { text: " bonjour", mention: false },
     ]);
   });
 
   it("leaves the final punctuation out of the mention", () => {
-    expect(textParts("regarde @shan.")).toEqual([
+    expect(textParts("regarde @alice.")).toEqual([
       { text: "regarde ", mention: false },
-      { text: "@shan", mention: true },
+      { text: "@alice", mention: true },
       { text: ".", mention: false },
     ]);
   });
@@ -24,8 +24,8 @@ describe("textParts", () => {
   });
 
   it("keeps the dots inside a mention", () => {
-    expect(textParts("@shan.dev, ok")).toEqual([
-      { text: "@shan.dev", mention: true },
+    expect(textParts("@alice.dev, ok")).toEqual([
+      { text: "@alice.dev", mention: true },
       { text: ", ok", mention: false },
     ]);
   });
