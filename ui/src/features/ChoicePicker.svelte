@@ -14,9 +14,10 @@ interface Props {
   options: Option[];
   icon: IconGlyph;
   showLabel?: boolean;
+  disabled?: boolean;
 }
 
-let { value = $bindable(""), label, options, icon, showLabel = false }: Props = $props();
+let { value = $bindable(""), label, options, icon, showLabel = false, disabled = false }: Props = $props();
 
 const uid = $props.id();
 const listId = `${uid}-list`;
@@ -41,6 +42,7 @@ function choose(option: Option, close: () => void) {
   triggerLabel={triggerLabel}
   bind:open
   chevron={false}
+  {disabled}
   triggerGap={showLabel ? 5 : undefined}
   align="start"
 >

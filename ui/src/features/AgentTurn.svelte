@@ -55,7 +55,7 @@ import {
   type ToolEntry,
   type TurnItem,
 } from "../model/transcript";
-import { vendorNames } from "../model/vendors";
+import { shortVendorNames } from "../model/vendors";
 import { foldedCount, foldedKey, stepGlyph, toolDoneTone, toolFolds, toolSubjectTone, toolVerb } from "./toolLook";
 
 interface Props {
@@ -109,7 +109,7 @@ interface TableRow {
 }
 
 const { language, t } = useLocale();
-const vendorName = vendorNames();
+const shortVendorName = shortVendorNames();
 const steps = $derived(stepCount(items));
 const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
 const brands = brandRegistry();
@@ -355,7 +355,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
       {:else}
         <SvgMark svg={brand} size={14} />
       {/if}
-      <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : vendorName(agent)}</Text>
+      <Text size="md" weight={500} tone="fg">{agent === "" ? t("session.noAgent") : shortVendorName(agent)}</Text>
       {#if meta !== ""}
         <Text size="xs" tone="di">{meta}</Text>
       {/if}

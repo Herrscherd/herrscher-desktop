@@ -4,33 +4,42 @@ import { useLocale } from "../i18n/context";
 import {
   Card,
   Chip,
+  CircleCheck,
   Column,
   Crumb,
   EmptyState,
+  Eye,
+  FileDiff,
   IconButton,
+  type MenuAction,
   MessageSquare,
   Pane,
   PanelLeft,
   Pill,
-  Segmented,
+  Shield,
   Spacer,
+  Square,
   Text,
   ToggleChip,
+  UsersGlyph,
 } from "../lib/ui";
 import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { effortText } from "../model/efforts";
 import { isTurnRunning } from "../model/events";
 import { focusSummary } from "../model/focus";
 import { formatDollars } from "../model/format";
+import { accountInUse } from "../model/health";
+import { modelOptions } from "../model/modelOptions.svelte";
+import { modelLabelOf } from "../model/models";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { reviewRoute, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
-import { loadChangesSummary } from "../model/review";
 import { titleOf } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
 import type { SurfacePickerState } from "../model/surfacePicker.svelte";
 import type { Workspace } from "../model/workspace.svelte";
+import AwaitingChip from "./AwaitingChip.svelte";
 import HomeWidgets from "./HomeWidgets.svelte";
 import LinkBanner from "./LinkBanner.svelte";
 import SessionActions from "./SessionActions.svelte";
@@ -70,6 +79,7 @@ let {
 let actionFailure = $state("");
 
 const { language, t } = useLocale();
+const models = modelOptions(language);
 
 const session = $derived(workspace.selected);
 const selectedInfo = $derived(session ? workspace.infoOf(session.name) : null);
@@ -91,48 +101,38 @@ const headerSignals = $derived({
   awaiting,
   overview: session === null ? null : (workspace.overviewOf(session.name)?.state ?? null),
 });
-const changesRefreshMilliseconds = 30_000;
-let changesFiles = $state<number | null>(null);
-$effect(() => {
-  const target = session?.name ?? null;
-  changesFiles = null;
-  if (target === null) {
-    return;
-  }
-  let stale = false;
-  const readChangesFiles = () => {
-    void loadChangesSummary(target, language).then((outcome) => {
-      if (!stale) {
-        changesFiles = outcome.ok ? outcome.value.totals.files : null;
-      }
-    });
-  };
-  const refreshWhenVisible = () => {
-    if (document.visibilityState === "visible") {
-      readChangesFiles();
-    }
-  };
-  readChangesFiles();
-  const timer = setInterval(() => {
-    if (document.visibilityState === "visible") {
-      readChangesFiles();
-    }
-  }, changesRefreshMilliseconds);
-  document.addEventListener("visibilitychange", refreshWhenVisible);
-  return () => {
-    stale = true;
-    clearInterval(timer);
-    document.removeEventListener("visibilitychange", refreshWhenVisible);
-  };
-});
-const changesLabel = $derived(
-  changesFiles === null ? t("conversation.view.changes") : t("conversation.view.changesCount", { count: changesFiles }),
+const account = $derived(
+  session === null ? "" : accountInUse(workspace.health.snapshot, session),
 );
-const sessionViews = $derived([
-  { value: "conversation", label: t("conversation.view.conversation") },
-  { value: "changes", label: changesLabel },
-  { value: "checks", label: t("git.checks") },
-] as const);
+const pendingApproval = $derived(session === null ? null : workspace.approvalFor(session.name));
+const menuEntries = $derived.by<MenuAction[]>(() => {
+  if (session === null) {
+    return [];
+  }
+  const { name } = session;
+  const entries: MenuAction[] = [
+    { label: t("conversation.view.changes"), glyph: FileDiff, onselect: () => registry.open(reviewRoute("changes")) },
+    { label: t("git.checks"), glyph: CircleCheck, onselect: () => registry.open(reviewRoute("changes", { tab: "checks" })) },
+  ];
+  if (hasAgents) {
+    entries.push({ label: t("salon.tab"), glyph: UsersGlyph, onselect: () => registry.open(subagentsRoute(name)) });
+  }
+  if (!focused) {
+    entries.push({ label: t("focus.label"), glyph: Eye, keys: shortcutKeysOf(focusShortcut, t), onselect: ontogglefocus });
+  }
+  if (pendingApproval !== null) {
+    entries.push({
+      label: t("approval.allowSession"),
+      glyph: Shield,
+      disabled: offline || workspace.answeringApproval !== null,
+      onselect: () => void workspace.answerApproval(pendingApproval, "session"),
+    });
+  }
+  if (running) {
+    entries.push({ label: t("composer.stop"), glyph: Square, disabled: offline, onselect: () => void workspace.interrupt() });
+  }
+  return entries;
+});
 </script>
 
 <Pane label={t("conversation.label")} {side}>
@@ -148,48 +148,19 @@ const sessionViews = $derived([
       />
       {#if offline}
         <Chip>{t("daemon.offlineChip")}</Chip>
+      {:else if awaiting}
+        <AwaitingChip />
       {:else}
         {@const look = sessionLook(session, headerSignals)}
         {@const chipText = t(look.short ?? look.label)}
         {@const chipTitle = look.short === undefined ? undefined : t(look.label)}
         {#if look.spin}
           <Chip tone={look.tone} icon={look.glyph} spin title={chipTitle}>{chipText}</Chip>
-        {:else if awaiting}
-          <Chip tone={look.tone} icon={look.glyph} title={chipTitle}>{chipText}</Chip>
         {:else}
           <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
         {/if}
       {/if}
-      {#if changesFiles !== null && changesFiles > 0}
-        <Segmented
-          label={t("conversation.views")}
-          options={sessionViews}
-          value="conversation"
-          onselect={(next) => {
-            if (next === "changes") {
-              registry.open(reviewRoute("changes"));
-            } else if (next === "checks") {
-              registry.open(reviewRoute("changes", { tab: "checks" }));
-            }
-          }}
-        />
-      {/if}
       <Spacer />
-      {#if hasAgents}
-        <Segmented
-          label={t("conversation.label")}
-          options={[
-            { value: "conversation", label: t("conversation.tab") },
-            { value: "coulisses", label: t("salon.tab") },
-          ]}
-          value="conversation"
-          onselect={(value) => {
-            if (value === "coulisses") {
-              registry.open(subagentsRoute(session.name));
-            }
-          }}
-        />
-      {/if}
       <SessionActions
         {session}
         {workspace}
@@ -198,17 +169,20 @@ const sessionViews = $derived([
         {panelOpen}
         {ontogglepanel}
         {onopenpalette}
+        entries={menuEntries}
         bind:failure={actionFailure}
       >
-        <ToggleChip
-          label={t("focus.label")}
-          pressed={focused}
-          keys={shortcutKeysOf(focusShortcut, t)}
-          keyshortcuts={focusShortcut ?? undefined}
-          onclick={ontogglefocus}
-        >
-          {t("focus.chip")}
-        </ToggleChip>
+        {#if focused}
+          <ToggleChip
+            label={t("focus.label")}
+            pressed
+            keys={shortcutKeysOf(focusShortcut, t)}
+            keyshortcuts={focusShortcut ?? undefined}
+            onclick={ontogglefocus}
+          >
+            {t("focus.chip")}
+          </ToggleChip>
+        {/if}
         {#if focused && summary !== null}
           <Pill label={t("focus.costLabel", { cost: costText })}>
             {#if contextPercent !== null}
@@ -236,10 +210,10 @@ const sessionViews = $derived([
       {workspace}
       {registry}
       {session}
-      account={session.account}
-      model={selectedInfo?.model ?? ""}
+      {account}
+      model={modelLabelOf(models.items, session.agent, selectedInfo?.model ?? "")}
       effort={effortText(selectedInfo?.effort ?? "", t)}
-      placeholder={t("composer.placeholder")}
+      placeholder={t("composer.guide")}
       onthread={(name) => registry.open(subagentsRoute(session.name, name, "fil"))}
       {notices}
     />

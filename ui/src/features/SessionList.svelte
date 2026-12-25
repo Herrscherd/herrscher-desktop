@@ -44,6 +44,7 @@ interface Props {
   version: string;
   selected: string | null;
   thread?: string | null;
+  threadsShown: boolean;
   search?: HTMLInputElement | null;
   history: NavigationHistory;
   turnRunning: boolean;
@@ -62,6 +63,7 @@ let {
   version,
   selected,
   thread = null,
+  threadsShown,
   search = $bindable(null),
   history,
   turnRunning,
@@ -76,7 +78,7 @@ let {
 
 const { language, t } = useLocale();
 let query = $state("");
-const root = $derived(selected === null ? null : rootOf(workspace.sessions, selected));
+const root = $derived(selected === null || !threadsShown ? null : rootOf(workspace.sessions, selected));
 const matches = $derived(searchSessions(workspace.sessions, query));
 let pinned = $state<ReadonlySet<string>>(readPinned(pinStorage()));
 const groups = $derived(groupSessions(matches.roots, pinned));

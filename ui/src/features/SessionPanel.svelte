@@ -1,6 +1,5 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -16,10 +15,10 @@ import {
   Icon,
   IconButton,
   Indent,
-  Link,
-  Notice,
+  Laptop,
   Progress,
   SectionToggle,
+  Segmented,
   Separator,
   SidePanel,
   Spacer,
@@ -30,23 +29,22 @@ import {
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
-import { type CheckMark, checkLabel, checkMarkOf, checkShownText } from "../model/checkLabel";
-import { failureDetail, failureLead } from "../model/failure";
+import { type CheckMark, checkMarkOf, checkShownText } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
-import { sessionMoveCall } from "../model/hosts";
+import { accountInUse } from "../model/health";
 import { injectedMemoryText } from "../model/memory";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
 import type { Registry } from "../model/registry.svelte";
-import { isSessionBusy, runSessionAction } from "../model/sessionAction";
 import { listedChecksOf, previousAgentsLimit, type Session } from "../model/sessions";
 import { lineageOf, runningCountOf, subagentThread } from "../model/subagents";
 import { clockOfDay, durationText, elapsedSince, elapsedText } from "../model/time";
 import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
-import { callFailure } from "../verbs/call";
-import HostPicker from "./HostPicker.svelte";
+import BrandMark from "./BrandMark.svelte";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
+import PullRequestFields from "./PullRequestFields.svelte";
 import SessionGitBlock from "./SessionGitBlock.svelte";
+import SessionHostMove from "./SessionHostMove.svelte";
 import SubagentLine from "./SubagentLine.svelte";
 import { previousStatusLabel } from "./status";
 
@@ -85,16 +83,18 @@ const clockNow = $derived(workspace.daemonNow ?? workspace.now);
 const runningCount = $derived(lineage ? runningCountOf(lineage) : 0);
 const pullRequest = $derived(workspace.pullRequests[session.name] ?? null);
 const pullRequestSummary = $derived(pullRequest?.kind === "loaded" ? { number: pullRequest.pr.number, draft: pullRequest.pr.draft } : null);
-const hostText = $derived(session.host === "" ? t("newSession.hostLocal") : session.host);
-let changingHost = $state(false);
-let hostDraft = $state("");
-const hostBusy = $derived(isSessionBusy(session.name));
-let hostFailure = $state<Failure | null>(null);
+const hostName = $derived(session.host === "" ? t("session.hostLocal") : session.host);
+const hostText = $derived(session.worktree === "" ? hostName : t("panel.hostWorktree", { host: hostName }));
 const listedChecks = $derived(listedChecksOf(session));
 const memoryText = $derived(injectedMemoryText(workspace.transcript.memoryItems, language, t));
-let requestedTab = $state<PanelTab>("session");
+let requestedTab = $state<PanelTab>("git");
 let showPrevious = $state(false);
-const tab = $derived(requestedTab === "agents" && !hasAgents ? "session" : requestedTab);
+const tab = $derived(requestedTab === "agents" && !hasAgents ? "git" : requestedTab);
+const tabs = $derived<{ value: PanelTab; label: string }[]>([
+  { value: "context", label: t("panel.tabSession") },
+  { value: "git", label: t("panel.tabGit") },
+  ...(hasAgents ? [{ value: "agents" as const, label: t("panel.tabAgents") }] : []),
+]);
 const launchedAt = $derived(usage?.startedAt ?? null);
 
 function launchedText(parent: Session, instant: number): string {
@@ -105,40 +105,11 @@ function launchedText(parent: Session, instant: number): string {
 }
 
 $effect(() => {
-  void session.name;
-  changingHost = false;
-  hostFailure = null;
-});
-
-$effect(() => {
   const hasPullRequest = session.pullRequest !== null;
   const target = pullRequestWatchTarget(tab, session.name, hasPullRequest);
   untrack(() => workspace.watchPullRequests(target, hasPullRequest));
   return () => untrack(() => workspace.watchPullRequests(null, false));
 });
-
-function startHostChange(): void {
-  hostDraft = session.host;
-  changingHost = true;
-  hostFailure = null;
-}
-
-function cancelHostChange(): void {
-  changingHost = false;
-  hostFailure = null;
-}
-
-async function confirmHostChange(): Promise<void> {
-  const target = session.name;
-  const outcome = await runSessionAction(target, () => callFailure(sessionMoveCall(target, hostDraft), language));
-  if (outcome.status === "busy" || target !== session.name) {
-    return;
-  }
-  hostFailure = outcome.failure;
-  if (outcome.failure === null) {
-    changingHost = false;
-  }
-}
 
 function dateTimeText(instant: number): string {
   return new Date(instant).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
@@ -148,21 +119,11 @@ function dateTimeText(instant: number): string {
 
 <SidePanel label={t("panel.label")} {overlay}>
   {#snippet header()}
-    <Button variant={tab === "session" ? "secondary" : "ghost"} size="sm" onclick={() => (requestedTab = "session")}>
-      {t("panel.tabSession")}
-    </Button>
-    <Button variant={tab === "git" ? "secondary" : "ghost"} size="sm" onclick={() => (requestedTab = "git")}>
-      {t("panel.tabGit")}
-    </Button>
-    {#if hasAgents}
-      <Button variant={tab === "agents" ? "secondary" : "ghost"} size="sm" onclick={() => (requestedTab = "agents")}>
-        {t("panel.tabAgents")}
-      </Button>
-    {/if}
+    <Segmented label={t("panel.label")} options={tabs} value={tab} onselect={(next) => (requestedTab = next)} />
     <Spacer />
-    <IconButton glyph={X} label={t("panel.hide")} size="sm" onclick={onclose} />
+    <IconButton glyph={X} label={t("panel.hide")} size="sm" glyphSize={14} onclick={onclose} />
   {/snippet}
-  {#if tab === "session"}
+  {#if tab === "git"}
     <Stack direction="column" gapCss="var(--space-14)">
       <SessionGitBlock name={session.name} pr={pullRequestSummary} daemonOnline={workspace.online} />
       <Stack direction="column" paddingCss="var(--space-4) 0">
@@ -177,7 +138,7 @@ function dateTimeText(instant: number): string {
               <Icon glyph={checkGlyphs[mark]} size={13} tone={checkTones[mark]} />
               <Text size="sm" tone={mark === "queued" || mark === "neutral" ? "mu" : "tx"} truncate>{check.name}</Text>
               <Spacer />
-              <Text size="sm" tone="di" numeric>{checkShownText(check, t)}</Text>
+              <Text size="sm" tone="di" numeric>{checkShownText(check, t, language)}</Text>
             </Stack>
           {/each}
           </Stack>
@@ -195,25 +156,24 @@ function dateTimeText(instant: number): string {
       {/if}
       <Fields title={t("panel.session")} titleFid="session-title" variant="flow">
         <Field variant="flow" term={t("panel.provider")}>
-          <Text size="sm" tone={session.agent === "" ? "di" : "tx"}>{session.agent === "" ? t("session.noAgent") : vendorName(session.agent)}{session.account === "" ? "" : `, ${session.account}`}</Text>
-        </Field>
-        <Field variant="flow" term={t("panel.host")}>
-          <Stack direction="row" gap={2} align="center">
-            <Text size="sm" tone="tx">{hostText}</Text>
-            <Spacer />
-            <Button variant="ghost" size="sm" disabled={hostBusy} onclick={startHostChange}>{t("panel.changeHost")}</Button>
-          </Stack>
-          {#if changingHost}
-            <HostPicker bind:value={hostDraft} hosts={workspace.hostRows} />
-            <Stack direction="row" gap={2} align="center">
-              <Spacer />
-              <Button variant="ghost" size="sm" disabled={hostBusy} onclick={cancelHostChange}>{t("panel.cancelAction")}</Button>
-              <Button variant="accent" size="sm" disabled={hostBusy || hostDraft === session.host} onclick={() => void confirmHostChange()}>{t("panel.hostConfirm")}</Button>
+          {#if session.agent === ""}
+            <Text size="sm" tone="di">{t("session.noAgent")}</Text>
+          {:else}
+            <Stack direction="row" gap={1} align="center">
+              <BrandMark name={session.agent} size="logo" />
+              <Text size="sm" tone="tx" truncate>{[vendorName(session.agent), accountInUse(workspace.health.snapshot, session)].filter((part) => part !== "").join(", ")}</Text>
             </Stack>
           {/if}
-          {#if hostFailure !== null}
-            <Notice lead={failureLead(hostFailure, t)} detail={failureDetail(hostFailure, t)} />
-          {/if}
+        </Field>
+        <Field variant="flow" term={t("panel.host")}>
+          <Stack direction="row" gap={1} align="center">
+            <Icon glyph={Laptop} size={12} />
+            <Text size="sm" tone="tx" truncate>{hostText}</Text>
+            <Spacer />
+            <SessionHostMove {session} hosts={workspace.hostRows} disabled={!workspace.online} align="end">
+              {t("panel.changeHost")}
+            </SessionHostMove>
+          </Stack>
         </Field>
         {#if usage}
           <Field variant="flow" fid="session-cost" term={t("panel.cost")}>
@@ -246,6 +206,11 @@ function dateTimeText(instant: number): string {
             </Stack>
           </Field>
         {/if}
+      </Fields>
+    </Stack>
+  {:else if tab === "context"}
+    <Stack direction="column" gapCss="var(--space-14)">
+      <Fields title={t("panel.session")} variant="flow">
         {#if info === null}
           <Text size="sm" tone="di">{t("panel.infoMissing")}</Text>
         {/if}
@@ -283,73 +248,11 @@ function dateTimeText(instant: number): string {
           <Field variant="flow" term={t("panel.gateways")}><Text size="sm" tone="tx">{session.gateways.join(", ")}</Text></Field>
         {/if}
       </Fields>
+      {#if session.pullRequest !== null}
+        <PullRequestFields {pullRequest} />
+      {/if}
     </Stack>
     <ObjectSurfaces {registry} object="session" row={session} />
-  {:else if tab === "git"}
-    <Fields title={t("panel.tabGit")}>
-      {#if pullRequest === null || pullRequest.kind === "loading"}
-        <Text size="md" tone="di">{t("git.loading")}</Text>
-      {:else if pullRequest.kind === "unavailable"}
-        <Text size="md" tone="warn">{t("git.unavailable")}</Text>
-        {#if pullRequest.reason !== null}
-          <Text size="xs" tone="di">{pullRequest.reason}</Text>
-        {/if}
-      {:else if pullRequest.kind === "unrecorded"}
-        <Text size="md" tone="di">{t("git.unrecorded")}</Text>
-      {:else}
-        <Field term={t("git.pullRequest")}>
-          {#if pullRequest.details.kind === "loaded"}
-            <Text size="md" tone="tx">#{pullRequest.pr.number} {pullRequest.details.details.title}</Text>
-          {:else}
-            <Text size="md" tone="tx">#{pullRequest.pr.number}</Text>
-            <Text size="md" tone="warn">{t("git.detailsUnavailable")}</Text>
-            {#if pullRequest.details.reason !== null}
-              <Text size="xs" tone="di">{pullRequest.details.reason}</Text>
-            {/if}
-          {/if}
-          {#if pullRequest.pr.url !== null}
-            <Link href={pullRequest.pr.url} label={t("git.openPullRequestLink", { number: pullRequest.pr.number })}>{t("git.openLink")}</Link>
-          {/if}
-        </Field>
-        <Field term={t("git.branch")}>
-          {#if pullRequest.details.kind === "loaded"}
-            <Code>{pullRequest.details.details.head} → {pullRequest.details.details.base}</Code>
-          {:else}
-            <Text size="md" tone="warn">{t("git.detailsUnavailable")}</Text>
-          {/if}
-        </Field>
-        <Field term={t("git.status")}>
-          <Text size="md" tone="tx">{t(`git.state.${pullRequest.pr.state}`)}{pullRequest.pr.draft ? ` · ${t("git.draft")}` : ""}</Text>
-        </Field>
-        <Field term={t("git.mergeState")}>
-          <Text size="md" tone="tx">{t(`git.merge.${pullRequest.pr.merge}`)}</Text>
-        </Field>
-        {#if pullRequest.pr.headSha !== ""}
-          <Field term={t("git.commit")}><Code>{pullRequest.pr.headSha.slice(0, 7)}</Code></Field>
-        {/if}
-        <Field term={t("git.checks")}>
-          <Text size="md" tone="tx">{t(`git.checksState.${pullRequest.pr.checks}`)}</Text>
-          {#if pullRequest.checks.kind === "unavailable"}
-            <Text size="md" tone="warn">{t("git.checksUnavailable")}</Text>
-            {#if pullRequest.checks.reason !== null}
-              <Text size="xs" tone="di">{pullRequest.checks.reason}</Text>
-            {/if}
-          {:else if pullRequest.checks.checks.length === 0}
-            <Text size="md" tone="di">{t("git.noChecks")}</Text>
-          {:else}
-            {#each pullRequest.checks.checks as check, index (index)}
-              <Stack direction="row" gap={2} align="center">
-                <Text size="md" tone="tx" truncate>{check.name}</Text>
-                <Text size="xs" tone="di">{checkLabel(check, t)}</Text>
-                {#if check.url !== null}
-                  <Link href={check.url} label={t("git.openCheckLink", { name: check.name })}>{t("git.openLink")}</Link>
-                {/if}
-              </Stack>
-            {/each}
-          {/if}
-        </Field>
-      {/if}
-    </Fields>
   {:else}
     {#if lineage !== null}
       <Fields title={t("lineage.label")}>

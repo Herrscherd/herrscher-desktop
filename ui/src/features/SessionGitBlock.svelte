@@ -1,13 +1,15 @@
 <script lang="ts">
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, GitBranch, Icon, Notice, Spacer, Stack, Text, TextField } from "../lib/ui";
+import { ArrowUp, Button, Card, Chip, GitCommit, GitPullRequest, Notice, Spacer, Stack, SvgMark, Text, TextField } from "../lib/ui";
 import { loadCommits } from "../model/commits";
 import { daemonResource, readAbandonMilliseconds } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
-import { fileCountKey, fileStatusLetter, loadChangesSummary } from "../model/review";
+import { fileCountKey, fileStatusLetter, fileStatusTone, loadChangesSummary } from "../model/review";
 import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, loadSessionGit, markPullRequestReady, pushBranch } from "../model/sessionGit";
+import ChangeCounts from "./ChangeCounts.svelte";
+import { gitMark } from "./gitMark";
 
 interface PullRequestSummary {
   number: number;
@@ -103,8 +105,8 @@ async function confirmReady(): Promise<void> {
 <Stack direction="column" gapCss="var(--space-14)">
   <Stack direction="column" gap={2} fid="session-git">
     <Stack direction="row" gap={2} align="center">
-      <Icon glyph={GitBranch} size={12} tone="mu" />
-      <Text size="sm" mono truncate>{git?.branch ?? ""}</Text>
+      <SvgMark svg={gitMark} size={13} label="Git" />
+      <Text size="sm" tone="fg" mono truncate>{git?.branch ?? ""}</Text>
       <Spacer />
       {#if git !== null}
         <Text size="xs" tone="di">{t("review.git.base", { base: git.base })}</Text>
@@ -112,51 +114,43 @@ async function confirmReady(): Promise<void> {
     </Stack>
     <Stack direction="row" gap={2} align="center">
       {#if git !== null && git.ahead > 0}
-        <Chip tone="warn">{t("panel.ahead", { count: git.ahead })}</Chip>
+        <Chip icon={ArrowUp} iconSize={11}>{t("panel.ahead", { count: git.ahead })}</Chip>
       {/if}
       {#if commits !== null}
-        <Chip>{commits.total === 1 ? t("panel.commitOne") : t("panel.commitCount", { count: commits.total })}</Chip>
+        <Chip icon={GitCommit} iconSize={11}>{commits.total === 1 ? t("panel.commitOne") : t("panel.commitCount", { count: commits.total })}</Chip>
       {/if}
       {#if pr !== null}
-        <Chip tone="ok">#{pr.number}{pr.draft ? ` ${t("panel.draftWord")}` : ""}</Chip>
+        <Chip tone="ok" icon={GitPullRequest} iconSize={11}>#{pr.number}{pr.draft ? ` ${t("panel.draftWord")}` : ""}</Chip>
       {/if}
     </Stack>
   </Stack>
   {#if changes !== null}
-    <Card flush>
-      <Stack direction="row" gap={2} align="center" paddingCss="var(--space-4) 0">
-        <Text size="xs" weight={500}>{t("panel.changed")}, {t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
+    <Card bare paddingCss="var(--space-4) 0">
+      <Stack direction="row" align="center" paddingCss="var(--space-4) var(--space-10)">
+        <Text size="xs" tone="di" weight={500}>{t("panel.changed")}, {t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
         <Spacer />
-        <Text size="xs" tone="sage" numeric>+{changes.totals.added}</Text>
-        <Text size="xs" tone="err" numeric>−{changes.totals.removed}</Text>
+        <ChangeCounts added={changes.totals.added} removed={changes.totals.removed} />
       </Stack>
       {#each changes.files as file (file.path)}
-        <Stack direction="row" gap={2} align="center" paddingCss="var(--space-5) 0">
-          <Text size="xs" mono tone="di">{fileStatusLetter(file.status)}</Text>
-          <Text size="xs" mono truncate>{file.path}</Text>
+        <Stack direction="row" gap={2} align="center" height="26px" paddingCss="0 var(--space-10)">
+          <Text size="xs" mono width="10px" tone={fileStatusTone(file.status)}>{fileStatusLetter(file.status)}</Text>
+          <Text fontSize="var(--fs-11-5)" tone="title" mono truncate title={file.path}>{file.path}</Text>
           <Spacer />
-          <Text size="xs" tone="sage" numeric>+{file.added}</Text>
-          <Text size="xs" tone="err" numeric>−{file.removed}</Text>
+          <ChangeCounts added={file.added} removed={file.removed} />
         </Stack>
       {/each}
     </Card>
   {/if}
   <Stack direction="row" gap={2}>
-    <Stack direction="row" grow justify="center">
-      <Button variant="outline" size="sm" disabled={busy || nothingToCommit} onclick={() => (composing = !composing)}>
-        {t("panel.commitAction")}
-      </Button>
-    </Stack>
-    <Stack direction="row" grow justify="center">
-      <Button variant="outline" size="sm" disabled={busy || git === null || pushed} onclick={() => void act(() => pushBranch(name, language))}>
-        {t("review.git.push")}
-      </Button>
-    </Stack>
-    <Stack direction="row" grow justify="center">
-      <Button variant="accent" size="sm" disabled={busy || pr === null || !pr.draft} onclick={() => (confirmingReady = true)}>
-        {t("panel.readyAction")}
-      </Button>
-    </Stack>
+    <Button variant="outline" size="sm" grow icon={GitCommit} iconSize={13} disabled={busy || nothingToCommit} onclick={() => (composing = !composing)}>
+      {t("panel.commitAction")}
+    </Button>
+    <Button variant="outline" size="sm" grow icon={ArrowUp} iconSize={13} disabled={busy || git === null || pushed} onclick={() => void act(() => pushBranch(name, language))}>
+      {t("review.git.push")}
+    </Button>
+    <Button variant="accent" size="sm" grow icon={GitPullRequest} iconSize={13} disabled={busy || pr === null || !pr.draft} onclick={() => (confirmingReady = true)}>
+      {t("panel.readyAction")}
+    </Button>
   </Stack>
   {#if confirmingReady}
     <Stack direction="row" gap={2} justify="center">

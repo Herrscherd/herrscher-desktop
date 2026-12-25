@@ -401,8 +401,15 @@ const quietDaemon = {
   "ui apps list --json": "[]",
 };
 
+function sessionModeReplies(sessions: readonly { name: string }[]): Record<string, string> {
+  return Object.fromEntries(
+    sessions.map(({ name }) => [`session get-mode --name=${name}`, "accept-edits\n"]),
+  );
+}
+
 function sessionListReplies(rows: readonly SessionRow[]): Record<string, string> {
   return {
+    ...sessionModeReplies(rows),
     "session list --json": JSON.stringify(rows),
     "session overview": JSON.stringify(rows.map(overviewOf)),
     "session info": JSON.stringify(rows.map(infoOf)),
@@ -973,6 +980,7 @@ const fleetApprovals = [
     session: mainSession,
     tool: "Bash",
     subject: "go test ./core/contracts/... -run Schema",
+    rule: "go test",
     age: 40_000_000_000,
   },
   {
@@ -1213,6 +1221,7 @@ const conversationPlace: Place = { route: sessionsRoute, session: mainSession };
 
 function fleetReplies(sessions: readonly FleetSession[]): Record<string, string> {
   return {
+    ...sessionModeReplies(sessions),
     "session list --json": JSON.stringify(sessions.map(fleetRow)),
     "session overview": JSON.stringify(sessions.map(fleetReading)),
     "session info": JSON.stringify(sessions.map(fleetInfo)),
@@ -1240,6 +1249,7 @@ const protocolReplies: Record<string, string> = {
       session: "schema-draft",
       tool: "Bash",
       subject: "go test ./core/contracts/...",
+      rule: "go test",
       age: 40_000_000_000,
     },
   ]),
@@ -1283,6 +1293,7 @@ const threadReplies: Record<string, string> = {
       session: mainSession,
       tool: "Bash",
       subject: "go test ./core/contracts/... -run Schema",
+      rule: "go test",
       age: 40_000_000_000,
     },
     {
@@ -1290,6 +1301,7 @@ const threadReplies: Record<string, string> = {
       session: "schema-draft",
       tool: "Bash",
       subject: "go test ./core/contracts/...",
+      rule: "go test",
       age: 40_000_000_000,
     },
   ]),

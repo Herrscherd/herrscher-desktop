@@ -1,11 +1,12 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
-  Bot,
   Button,
   Card,
   CircleAlert,
+  Code,
   Column,
   Composer,
   DashedNote,
@@ -16,20 +17,26 @@ import {
   Laptop,
   LoaderCircle,
   MessageSquare,
+  Notice,
+  Pencil,
   QueuedLine,
   ScrollArea,
   Stack,
   Step,
-  SvgMark,
   Text,
   Unplug,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
+import { daemonResource } from "../model/daemonResource.svelte";
+import { appendDictated } from "../model/dictation";
 import { isTurnRunning } from "../model/events";
-import { detailOrNoDetail, failureLead } from "../model/failure";
+import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
+import { inlineRuns } from "../model/markdown";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
 import type { Registry } from "../model/registry.svelte";
+import { isSessionBusy, runSessionAction } from "../model/sessionAction";
+import { approvalOptions, loadSessionMode, setSessionMode } from "../model/sessionMode";
 import type { Session } from "../model/sessions";
 import { parentChain } from "../model/subagents";
 import { hasThread, launchPoints, threadRows } from "../model/threads";
@@ -38,9 +45,13 @@ import type { Workspace } from "../model/workspace.svelte";
 import ApprovalCard from "./ApprovalCard.svelte";
 import AttachedFiles from "./AttachedFiles.svelte";
 import CapCard from "./CapCard.svelte";
+import ChoicePicker from "./ChoicePicker.svelte";
 import ComposerContext from "./ComposerContext.svelte";
+import DictateButton from "./DictateButton.svelte";
 import GatewayMark from "./GatewayMark.svelte";
 import LineageBanner from "./LineageBanner.svelte";
+import SessionHostMove from "./SessionHostMove.svelte";
+import SessionModelMenu from "./SessionModelMenu.svelte";
 import { capComposerLabel } from "./status";
 import ThreadCards from "./ThreadCards.svelte";
 import TranscriptBlocks from "./TranscriptBlocks.svelte";
@@ -71,7 +82,7 @@ let {
   notices = undefined,
 }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
 const transcript = $derived(workspace.transcript);
 const pendingApproval = $derived(workspace.approvalFor(session.name));
 const blocks = $derived(groupTranscript(withoutAwaitedTool(transcript.entries, pendingApproval)));
@@ -80,7 +91,7 @@ const offline = $derived(!workspace.online);
 const archived = $derived(session.status === "archived");
 const ancestors = $derived(parentChain(workspace.sessions, session.name));
 const agentRows = $derived(threadRows(workspace.sessions, session.name, (name) => workspace.signalsOf(name)));
-const launches = $derived(launchPoints(blocks, agentRows.filter(hasThread)));
+const launches = $derived(launchPoints(blocks, asThreads ? agentRows.filter(hasThread) : []));
 const queued = $derived(workspace.queued?.session === session.name ? workspace.queued : null);
 const pendingTexts = $derived(queuedTexts(workspace.pending, session.name));
 const working = $derived(running && !offline && pendingApproval === null);
@@ -90,7 +101,11 @@ const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "u
 const capKind = $derived(capKindOf(session));
 const capSpend = $derived(capKind === "cost" ? spendOf(session) : null);
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
-const brand = $derived(registry.brandMark(session.agent));
+const modeRead = daemonResource(() => loadSessionMode(session.name, language), {
+  online: () => workspace.online,
+  key: () => session.name,
+});
+let modeFailure = $state<Failure | null>(null);
 const composerPlaceholder = $derived.by(() => {
   if (archived) {
     return t("composer.archived");
@@ -101,8 +116,27 @@ const composerPlaceholder = $derived.by(() => {
   if (capKind !== null && !running) {
     return t(capComposerLabel[capKind]);
   }
-  return running ? t("composer.queueing") : placeholder;
+  return running && pendingApproval === null ? t("composer.queueing") : placeholder;
 });
+
+$effect(() => {
+  void session.name;
+  modeFailure = null;
+});
+
+function plainText(source: string): string {
+  return inlineRuns(source).map((run) => run.text).join("");
+}
+
+async function changeMode(mode: string) {
+  const target = session.name;
+  const outcome = await runSessionAction(target, () => setSessionMode(target, mode, language));
+  if (outcome.status === "busy" || target !== session.name) {
+    return;
+  }
+  modeFailure = outcome.failure;
+  await modeRead.reload();
+}
 </script>
 
 {#snippet threadsAfter(stepsKey: string)}
@@ -202,6 +236,11 @@ const composerPlaceholder = $derived.by(() => {
   </Column>
 {/if}
 {@render notices?.()}
+{#if modeFailure !== null}
+  <Column>
+    <Notice lead={failureLead(modeFailure, t)} detail={failureDetail(modeFailure, t)} />
+  </Column>
+{/if}
 {#if workspace.visibleSendNotice}
   <Column>
     <Card tone="err">
@@ -214,6 +253,11 @@ const composerPlaceholder = $derived.by(() => {
     </Card>
   </Column>
 {/if}
+{#snippet guide()}
+  {#each inlineRuns(composerPlaceholder) as run, index (index)}
+    {#if run.kind === "code"}<Code>{run.text}</Code>{:else}{run.text}{/if}
+  {/each}
+{/snippet}
 <Dock>
   <ComposerContext rows={agentRows} {asThreads} contextRatio={contextRatio(workspace.infoOf(session.name))} />
   {#if queued !== null || pendingTexts.length > 0}
@@ -234,35 +278,41 @@ const composerPlaceholder = $derived.by(() => {
   <Composer
     bind:value={workspace.draft}
     label={t("composer.label")}
-    placeholder={composerPlaceholder}
+    placeholder={plainText(composerPlaceholder)}
+    {guide}
     sendLabel={t("composer.send")}
     attachLabel={t("composer.attach")}
     onattach={() => workspace.attachments.choose()}
     disabled={archived || queued !== null}
     busy={composerBusy}
-    {running}
+    running={running && pendingApproval === null}
     stopLabel={t("composer.stop")}
     onstop={() => workspace.interrupt()}
     onsubmit={(text) => workspace.send(text)}
   >
     {#snippet toolbar()}
-      <Stack direction="row" align="center" gapCss="var(--space-6)" paddingCss="0 var(--space-8)">
-        {#if brand === null}
-          <Icon glyph={Bot} size={13} tone="agent" />
-        {:else}
-          <SvgMark svg={brand} size={13} />
-        {/if}
-        {#if model !== ""}
-          <Text size="sm">{model}</Text>
-        {/if}
-        {#if effort !== ""}
-          <Text size="sm" tone="di">{effort}</Text>
-        {/if}
-      </Stack>
-      <Stack direction="row" align="center" gapCss="var(--space-6)" paddingCss="0 var(--space-8)">
-        <Icon glyph={Laptop} size={13} tone="mu" />
-        <Text size="sm" tone="mu">{session.host === "" ? t("newSession.hostLocal") : session.host}</Text>
-      </Stack>
+      <SessionModelMenu
+        vendor={session.agent}
+        {model}
+        {effort}
+        {account}
+        accounts={workspace.usageLimits}
+        disabled={offline || archived}
+        onaccount={(name) => void workspace.setAccount(session.name, name)}
+      />
+      {#if modeRead.value !== null}
+        <ChoicePicker
+          bind:value={() => modeRead.value ?? "", (mode) => void changeMode(mode)}
+          label={t("newSession.approvals")}
+          options={approvalOptions(t)}
+          icon={Pencil}
+          disabled={offline || archived || isSessionBusy(session.name)}
+        />
+      {/if}
+      <SessionHostMove {session} hosts={workspace.hostRows} disabled={offline || archived}>
+        <Icon glyph={Laptop} size={13} />
+        <Text size="sm" tone="mu">{session.host === "" ? t("session.hostLocal") : session.host}</Text>
+      </SessionHostMove>
     {/snippet}
     {#snippet status()}
       {#if session.gateways.length > 0}
@@ -273,6 +323,14 @@ const composerPlaceholder = $derived.by(() => {
           <Text size="xs" tone="di">{t("composer.mirrored")}</Text>
         </Stack>
       {/if}
+    {/snippet}
+    {#snippet dictation()}
+      <DictateButton
+        disabled={archived || composerBusy}
+        ontext={(spoken) => {
+          workspace.draft = appendDictated(workspace.draft, spoken);
+        }}
+      />
     {/snippet}
     {#snippet hint()}
       <Kbd>{t("composer.escape")}</Kbd>

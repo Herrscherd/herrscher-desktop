@@ -2,6 +2,7 @@
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
+  ActionMenu,
   Break,
   Button,
   Card,
@@ -52,7 +53,6 @@ import { failureDetail, failureLead } from "../model/failure";
 import { dollarAffix, formatAmountInput, formatDollars } from "../model/format";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
-import RuleRemoveMenu from "./RuleRemoveMenu.svelte";
 import SettingsPage from "./SettingsPage.svelte";
 import SettingsSection from "./SettingsSection.svelte";
 import type { SettingsPageProps } from "./settingsPageProps";
@@ -316,7 +316,11 @@ const projectsDescription = $derived(
       <Text size="md" tone="di">{originLabel(row.scoped)}</Text>
     {/if}
   {:else if row.kind === "rule"}
-    <RuleRemoveMenu label={t("approvals.rules.remove")} onremove={() => removeRule(row.scoped)} />
+    <ActionMenu
+      label={t("approvals.rules.actions")}
+      size="sm"
+      actions={[{ label: t("approvals.rules.remove"), onselect: () => removeRule(row.scoped) }]}
+    />
   {/if}
 {/snippet}
 

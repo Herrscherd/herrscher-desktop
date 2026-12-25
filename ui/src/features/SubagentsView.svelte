@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   ChannelHead,
-  Chip,
   Column,
   Crumb,
   EmptyState,
@@ -19,7 +18,6 @@ import {
   PanelLeft,
   ScrollArea,
   Segmented,
-  Shield,
   SidePanel,
   Spacer,
   SpeakerAvatar,
@@ -34,11 +32,11 @@ import {
 } from "../lib/ui";
 import { agentPaints, channelRows, paintFor } from "../model/channel";
 import { backstageItems, type Cast, channelItems, humansOf, sessionVoice, writingNames } from "../model/channelFeed";
-import { loadModels } from "../model/creation";
 import { effortText } from "../model/efforts";
 import { formatDollars } from "../model/format";
 import { defaultAccountOf, shortVendorNameOf } from "../model/health";
-import { type ModelOption, modelLabelOf } from "../model/models";
+import { modelOptions } from "../model/modelOptions.svelte";
+import { modelLabelOf } from "../model/models";
 import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
@@ -50,6 +48,7 @@ import type { SurfacePickerState } from "../model/surfacePicker.svelte";
 import { threadRows, threadState } from "../model/threads";
 import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
+import AwaitingChip from "./AwaitingChip.svelte";
 import ChannelComposer from "./ChannelComposer.svelte";
 import ChannelFeed from "./ChannelFeed.svelte";
 import { typingText, voiceLetter } from "./channelVoice";
@@ -99,9 +98,9 @@ let {
 }: Props = $props();
 
 const { language, t } = useLocale();
+const models = modelOptions(language);
 const salon = untrack(() => new Salon());
 let sideTab = $state<SideTab>("agents");
-let models = $state<ModelOption[]>([]);
 let actionFailure = $state("");
 
 const parentSession = $derived(workspace.sessions.find((session) => session.name === parent) ?? null);
@@ -124,7 +123,7 @@ const modelNames = $derived(
   new Map(
     members.map((member) => [
       member.name,
-      modelLabelOf(models, member.agent, workspace.infoOf(member.name)?.model ?? ""),
+      modelLabelOf(models.items, member.agent, workspace.infoOf(member.name)?.model ?? ""),
     ]),
   ),
 );
@@ -187,18 +186,6 @@ $effect(() => {
   }
 });
 
-$effect(() => {
-  let stale = false;
-  void loadModels(language).then((listing) => {
-    if (!stale && listing.ok) {
-      models = listing.items;
-    }
-  });
-  return () => {
-    stale = true;
-  };
-});
-
 function contextPercent(name: string): number | null {
   const ratio = contextRatio(workspace.infoOf(name));
   return ratio === null ? null : Math.round(ratio * 100);
@@ -240,7 +227,7 @@ onDestroy(() => salon.close());
       /></Stack>
     {/if}
     {#if workspace.awaitingApproval(parent)}
-      <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content"><Chip tone="warn" icon={Shield} iconSize={11}>{t("subagents.awaiting")}</Chip></Stack>
+      <AwaitingChip />
     {/if}
     <Spacer />
     <SessionActions
@@ -327,7 +314,7 @@ onDestroy(() => salon.close());
             sessions={workspace.sessions}
             session={focusSession}
             info={workspace.infoOf(focus)}
-            {models}
+            models={models.items}
             daemonNow={workspace.daemonNow}
             {brand}
             {paints}
