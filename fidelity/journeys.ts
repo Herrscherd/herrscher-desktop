@@ -25,7 +25,10 @@ async function seen(page: Page, text: string) {
 async function openSessionAgents(page: Page, session: string) {
   await page.keyboard.press("Control+k");
   await page.getByRole("dialog").getByRole("combobox").fill(session);
-  await page.getByRole("option", { name: new RegExp(session) }).first().click();
+  await page
+    .getByRole("option", { name: new RegExp(session) })
+    .first()
+    .click();
   const panel = page.getByRole("complementary", { name: "Détails de la session" });
   await panel.getByRole("button", { name: "Agents", exact: true }).click();
   await panel.getByText("Ramener dans la session").waitFor({ state: "visible" });
