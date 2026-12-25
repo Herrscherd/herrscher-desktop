@@ -18,7 +18,7 @@ interface Props {
   chevronSize?: 12 | 14;
   variant?: "secondary" | "ghost" | "ghostText";
   disabled?: boolean;
-  triggerGap?: 5 | 6 | undefined;
+  triggerGap?: 4 | 5 | 6 | undefined;
   align?: "start" | "end";
   centerOffset?: number | undefined;
   onopen?: () => void;
@@ -114,7 +114,7 @@ function onwindowkeydown(event: KeyboardEvent) {
         expanded={open}
         popup="dialog"
         iconEnd={chevron ? ChevronDown : undefined}
-        iconSize={chevronSize}
+        iconEndSize={chevronSize}
         gap={triggerGap}
         onclick={toggle}
       >

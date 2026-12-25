@@ -2,7 +2,7 @@ import { colorPresets } from "../model/agentFields";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
-import { reviewRoute, sessionsRoute } from "../model/registry";
+import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
 import type { NoticeArg, SessionPreviousAgent, SessionRow, ToolAccess } from "../protocol/types";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
@@ -1218,6 +1218,7 @@ const protocolSessions: FleetSession[] = [
 const protocolPins = [mainSession, "migration-etat-daemon"];
 
 const conversationPlace: Place = { route: sessionsRoute, session: mainSession };
+const fleetPlace: Place = { route: nativeRoute("fleet"), session: null };
 
 function fleetReplies(sessions: readonly FleetSession[]): Record<string, string> {
   return {
@@ -1439,7 +1440,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    overlay: { newSession: true, branch: true },
+    overlay: { newSession: true, branch: true, visited: [fleetPlace] },
     events: mainTurns,
     replies: {
       ...mainReplies,
@@ -1583,6 +1584,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   SessionMemoire: {
     kind: "session",
     session: mainSession,
+    overlay: { visited: [fleetPlace] },
     pinned: protocolPins,
     events: mainTurns,
     replies: mainReplies,

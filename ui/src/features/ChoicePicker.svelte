@@ -43,7 +43,7 @@ function choose(option: Option, close: () => void) {
   bind:open
   chevron={false}
   {disabled}
-  triggerGap={showLabel ? 5 : undefined}
+  triggerGap={showLabel ? 5 : 4}
   align="start"
 >
   {#snippet content()}

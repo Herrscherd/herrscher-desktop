@@ -316,7 +316,7 @@ async function changeMode(mode: string) {
     {/snippet}
     {#snippet status()}
       {#if session.gateways.length > 0}
-        <Stack direction="row" align="center" gapCss="var(--space-4)" paddingCss="0 var(--space-8)">
+        <Stack direction="row" align="center" gapCss="var(--space-4)" paddingCss="0 var(--space-6) 0 0">
           {#each session.gateways as gateway (gateway)}
             <GatewayMark svg={registry.brandMark(gateway)} size={12} />
           {/each}

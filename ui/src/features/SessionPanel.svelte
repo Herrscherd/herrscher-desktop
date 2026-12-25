@@ -135,10 +135,10 @@ function dateTimeText(instant: number): string {
           {#each pullRequest.checks.checks as check, index (index)}
             {@const mark = checkMarkOf(check)}
             <Stack direction="row" gap={2} align="center">
-              <Icon glyph={checkGlyphs[mark]} size={13} tone={checkTones[mark]} />
+              <Text size="sm"><Icon glyph={checkGlyphs[mark]} size={13} tone={checkTones[mark]} /></Text>
               <Text size="sm" tone={mark === "queued" || mark === "neutral" ? "mu" : "tx"} truncate>{check.name}</Text>
               <Spacer />
-              <Text size="sm" tone="di" numeric>{checkShownText(check, t, language)}</Text>
+              <Text size="sm" tone="di" numeric={mark !== "queued"}>{checkShownText(check, t, language)}</Text>
             </Stack>
           {/each}
           </Stack>
@@ -197,9 +197,9 @@ function dateTimeText(instant: number): string {
             <Stack direction="row" gapCss="var(--space-4)" align="center">
               <Icon glyph={CircleDot} size={12} tone="sage" />
               {#if session.issue.checked === null || session.issue.total === null}
-                <Text size="sm" tone="tx" numeric>{t("panel.issueNumber", { number: session.issue.number })}</Text>
+                <Text size="sm" tone="tx">{t("panel.issueNumber", { number: session.issue.number })}</Text>
               {:else}
-                <Text size="sm" tone="tx" numeric>
+                <Text size="sm" tone="tx">
                   {t("panel.issueValue", { number: session.issue.number, checked: session.issue.checked, total: session.issue.total })}
                 </Text>
               {/if}

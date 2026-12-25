@@ -56,6 +56,7 @@ async function confirm(close: () => void) {
   bind:open
   width={300}
   chevron={false}
+  triggerGap={4}
   {align}
   {disabled}
   onopen={start}

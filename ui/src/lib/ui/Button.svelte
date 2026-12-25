@@ -11,7 +11,7 @@ interface Props extends Fidable {
   icon?: IconGlyph | undefined;
   iconSize?: 12 | 13 | 14 | 16;
   iconStrokeWidth?: 1.75 | 2;
-  iconEndSize?: 11 | 12 | undefined;
+  iconEndSize?: 11 | 12 | 14 | undefined;
   loose?: boolean;
   iconBleed?: boolean;
   insetStart?: boolean;

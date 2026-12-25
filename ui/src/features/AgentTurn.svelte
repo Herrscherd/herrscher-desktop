@@ -236,11 +236,11 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
       {@const parts = inlineRuns(source)}
       {@const verdict = verdictOf(source)}
       {#if isCheck(source)}
-        <Icon glyph={Check} size={13} tone="ok" label={t("turn.tableCheck")} />
+        <Icon glyph={Check} size={13} tone="sage" label={t("turn.tableCheck")} />
       {:else if verdict !== null}
         <Chip tone={verdict.tone}>{verdict.text}</Chip>
       {:else if parts.length === 1 && parts[0]?.kind === "code"}
-        <Text size="caption" mono tone="tx">{parts[0].text}</Text>
+        <Text as="div" size="caption" mono tone="tx" truncate={even}>{parts[0].text}</Text>
       {:else}
         <Text size="md" tone={answersYesOrNo(block, column) ? "di" : "tx"}>{@render runs(parts)}</Text>
       {/if}
@@ -253,7 +253,7 @@ function isLastText(blocks: MarkdownBlock[], index: number): boolean {
     <Hx>{tableComponent}</Hx>
     <Text size="md" weight={500} tone="fg" truncate>{block.title === "" ? t("turn.tableLabel") : block.title}</Text>
     <Spacer />
-    <Text size="xs" weight={500} tone="di" numeric>
+    <Text size="xs" weight={500} tone="di">
       {block.rows.length === 1 ? t("turn.tableRow", { count: 1 }) : t("turn.tableRows", { count: block.rows.length })}
     </Text>
     <IconButton glyph={ExternalLink} size="sm" label={t("turn.tableOpen")} onclick={() => (openedTable = block)} />

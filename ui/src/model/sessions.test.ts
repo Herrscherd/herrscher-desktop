@@ -321,10 +321,14 @@ describe("pullRequestMarkOf", () => {
     });
   });
 
-  it("dims an open draft, a closed or a merged pull request", () => {
-    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: true }), false)?.tone).toBe(
-      "di",
-    );
+  it("shows an open draft in the sage tone while its checks still run", () => {
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "pending" }), false)
+        ?.tone,
+    ).toBe("sage");
+  });
+
+  it("dims a closed or a merged pull request", () => {
     expect(pullRequestMarkOf(withPullRequest({ state: "closed", draft: false }), false)?.tone).toBe(
       "di",
     );

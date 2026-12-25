@@ -254,15 +254,15 @@ export function isPullRequestOpen(pullRequest: SessionPullRequest): boolean {
   return pullRequest.state === "open" && pullRequest.draft !== true;
 }
 
-export function isPullRequestReviewable(pullRequest: SessionPullRequest): boolean {
-  return isPullRequestOpen(pullRequest) && pullRequest.checks !== "failed";
+export function isPullRequestInProgress(pullRequest: SessionPullRequest): boolean {
+  return pullRequest.state === "open" && pullRequest.checks !== "failed";
 }
 
 function markToneOf(pullRequest: SessionPullRequest): ChecksTone {
-  if (!isPullRequestOpen(pullRequest)) {
+  if (pullRequest.state !== "open") {
     return "di";
   }
-  if (pullRequest.checks === "none") {
+  if (pullRequest.draft === true || pullRequest.checks === "none") {
     return "sage";
   }
   return checksTone(pullRequest.checks);

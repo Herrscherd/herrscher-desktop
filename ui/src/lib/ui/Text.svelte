@@ -5,7 +5,7 @@ import type { Tone } from "./tone";
 
 interface Props extends Fidable {
   id?: string | undefined;
-  as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
+  as?: "span" | "div" | "p" | "h1" | "h2" | "h3" | "strong";
   size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "figure" | "subhead" | "display" | "reply" | "heading" | "title" | "dialog";
   tone?: Tone;
   weight?: 400 | 500 | 600 | undefined;

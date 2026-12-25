@@ -36,7 +36,7 @@ const sentFrom = $derived(
 
 {#snippet source()}
   <GatewayMark svg={brands?.brandMark(origin ?? "") ?? null} size={11} />
-  <Text size="xs" tone="di" numeric>{sentFrom}</Text>
+  <Text size="xs" tone="di">{sentFrom}</Text>
 {/snippet}
 
 <Bubble footer={sentFrom === "" ? undefined : source}>

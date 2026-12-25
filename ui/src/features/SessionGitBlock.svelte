@@ -126,16 +126,18 @@ async function confirmReady(): Promise<void> {
   </Stack>
   {#if changes !== null}
     <Card bare paddingCss="var(--space-4) 0">
-      <Stack direction="row" align="center" paddingCss="var(--space-4) var(--space-10)">
-        <Text size="xs" tone="di" weight={500}>{t("panel.changed")}, {t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
-        <Spacer />
+      <Stack direction="row" gap={2} align="center" paddingCss="var(--space-4) var(--space-10)">
+        <Stack grow>
+          <Text size="xs" tone="di" weight={500} truncate>{t("panel.changed")}, {t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
+        </Stack>
         <ChangeCounts added={changes.totals.added} removed={changes.totals.removed} />
       </Stack>
       {#each changes.files as file (file.path)}
         <Stack direction="row" gap={2} align="center" height="26px" paddingCss="0 var(--space-10)">
           <Text size="xs" mono width="10px" tone={fileStatusTone(file.status)}>{fileStatusLetter(file.status)}</Text>
-          <Text fontSize="var(--fs-11-5)" tone="title" mono truncate title={file.path}>{file.path}</Text>
-          <Spacer />
+          <Stack grow>
+            <Text fontSize="var(--fs-11-5)" tone="title" mono truncate title={file.path}>{file.path}</Text>
+          </Stack>
           <ChangeCounts added={file.added} removed={file.removed} />
         </Stack>
       {/each}

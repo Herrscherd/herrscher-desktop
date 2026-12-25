@@ -46,7 +46,6 @@ export {
   ArrowUp,
   ArrowUpRight,
   Bell,
-  BookOpen,
   Bot,
   BotMessageSquare,
   Check,
@@ -56,7 +55,6 @@ export {
   ChevronsUpDown,
   Circle,
   CircleAlert,
-  CircleCheck,
   CircleDashed,
   CircleDot,
   CirclePause,
@@ -144,6 +142,8 @@ export {
   Wrench,
   X,
 } from "@lucide/svelte";
+export { default as BookOpen } from "./BookOpenGlyph.svelte";
+export { default as CircleCheck } from "./CircleCheckGlyph.svelte";
 
 export const nativeIcons: Record<NativeIconName, IconGlyph> = {
   "message-square": MessageSquareGlyph,
