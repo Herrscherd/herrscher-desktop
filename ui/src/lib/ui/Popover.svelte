@@ -379,7 +379,7 @@ $effect(() => {
     max-height: calc(var(--popover-beside-max-height) - 2px);
   }
 
-  .pop.scrolling > .column {
+  .pop.scrolling {
     display: flex;
     flex-direction: column;
     max-height: calc(100vh - var(--pop-top) - var(--space-12));

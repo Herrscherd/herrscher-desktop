@@ -1615,6 +1615,7 @@ const threadApprovals = [
     always_rule: "go test",
     age: 40_000_000_000,
   },
+  ...protocolApprovals.filter(({ id }) => id === "approbation-roblox"),
 ];
 
 const threadReplies: Record<string, string> = {
