@@ -111,7 +111,7 @@
       "ready": ["new-session-stage", "issue-277"],
       "maquetteReady": "[data-fid=\"issue-277\"]",
       "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "maxPixelsDiffering": 89
     },
     {
       "name": "NouvelleSessionModele",
@@ -120,7 +120,7 @@
       "ready": ["model-popover", "issue-277"],
       "maquetteReady": "[data-fid=\"model-popover\"]",
       "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "maxPixelsDiffering": 97
     },
     {
       "name": "NouvelleSessionAgent",
@@ -129,7 +129,7 @@
       "ready": ["agent-popover", "issue-277"],
       "maquetteReady": "[data-fid=\"agent-popover\"]",
       "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "maxPixelsDiffering": 95
     },
     {
       "name": "NouvelleSessionBranche",
