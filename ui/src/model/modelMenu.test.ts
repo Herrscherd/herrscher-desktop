@@ -49,7 +49,7 @@ describe("providerEntries", () => {
   });
 
   it.each(["degraded", "down"] as const)("puts the trouble of a %s provider first", (state) => {
-    const detail = { code: "backend.missing", args: [] };
+    const detail = { code: 62, args: [] };
     const snapshot = snapshotOf(check({ state, detail, maker: "Anthropic" }));
     const accounts = [claudeAccount("a"), claudeAccount("b")];
     expect(providerEntries(snapshot, [], accounts)).toEqual([

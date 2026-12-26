@@ -131,7 +131,7 @@ $effect(() =>
   .check {
     width: 14px;
     flex: none;
-    padding-top: 1px;
+    padding-top: var(--space-1);
   }
 
   .option.compact {

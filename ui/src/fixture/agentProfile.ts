@@ -31,7 +31,7 @@ export interface AgentProfileBasis {
   replies: Replies;
 }
 
-const storedColors = {
+export const storedColors = {
   companion: "#e5e5e5",
   rin: "#fca5a5",
   neublox: "#86efac",

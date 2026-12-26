@@ -28,7 +28,7 @@ let { body, foot, end }: Props = $props();
       var(--shadow);
   }
 
-  .frame:has(:popover-open) {
+  .frame:has(:global([role="dialog"])) {
     --resting-caret: inline-block;
   }
 

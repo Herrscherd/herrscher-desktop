@@ -4,7 +4,7 @@ import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
 import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
 import type { NoticeArg, SessionPreviousAgent, SessionRow, ToolAccess } from "../protocol/types";
-import { agentProfileScreen } from "./agentProfile";
+import { agentProfileScreen, storedColors } from "./agentProfile";
 import { hiddenAppIds, pickerBundles } from "./apps";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
@@ -735,16 +735,20 @@ const newSessionForm: SessionFormSeed = {
 
 const withoutAgents: Record<string, string> = { "agent list --json": "[]" };
 
-function namedAgent(name: string, color: string, description: string) {
+function namedAgent(name: string, color: string | undefined, description: string) {
   return { name, tags: [], backend: "claude", color, description };
 }
 
 const sessionAgents: Record<string, string> = {
   "agent list --json": JSON.stringify([
-    namedAgent("Companion", "#e5e5e5", "l’âme par défaut de herrscher, agenda et mails"),
-    namedAgent("Rin", "#f0abfc", "relectrice, Grok 4 et repli Sonnet"),
-    namedAgent("Neublox", "#86efac", "studio Roblox, MCP neublox"),
-    namedAgent("Pixel", "#fcd34d", "art génératif, banque d’images"),
+    namedAgent(
+      "Companion",
+      storedColors.companion,
+      "l’âme par défaut de herrscher, agenda et mails",
+    ),
+    namedAgent("Rin", fuchsia, "relectrice, Grok 4 et repli Sonnet"),
+    namedAgent("Neublox", storedColors.neublox, "studio Roblox, MCP neublox"),
+    namedAgent("Pixel", storedColors.pixel, "art génératif, banque d’images"),
   ]),
 };
 

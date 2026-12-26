@@ -166,7 +166,7 @@ onMount(() => {
     display: var(--resting-caret, none);
     width: 1px;
     height: var(--size-16);
-    margin-left: 1px;
+    margin-left: var(--space-1);
     background: var(--fg);
     vertical-align: -3px;
   }
