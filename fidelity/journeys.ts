@@ -136,6 +136,17 @@ async function sessionBarFits(page: Page, fixture: string) {
   }
 }
 
+async function launchesWith(page: Page, ...flags: string[]) {
+  await button(page, "Lancer la session").click();
+  const refused = page.getByText(/fixture: session create/).first();
+  await refused.waitFor({ state: "visible" });
+  const command = (await refused.textContent()) ?? "";
+  const missing = flags.filter((flag) => !command.includes(flag));
+  if (missing.length > 0) {
+    throw new Error(`${missing.join(", ")} absent de ${command}`);
+  }
+}
+
 const journeys: Journey[] = [
   [
     "le fil d'un sous-agent mène à sa lignée, qui ramène dans la session",
@@ -257,6 +268,76 @@ const journeys: Journey[] = [
       const twice = await page.locator("textarea").inputValue();
       if (once !== twice) {
         throw new Error(`consigne après le second choix : ${twice}`);
+      }
+    },
+  ],
+  [
+    "l'agent choisi dans son menu est celui de la session lancée",
+    async (page) => {
+      await open(page, "NouvelleSessionAgent");
+      await page.getByRole("option", { name: /^Rin/ }).click();
+      await page.locator('[data-fid="agent-popover"]').waitFor({ state: "hidden" });
+      await button(page, "Agent : Rin").waitFor({ state: "visible" });
+      await launchesWith(page, "--agent=Rin");
+    },
+  ],
+  [
+    "le menu des modèles se parcourt par provider et se cherche dans tous",
+    async (page) => {
+      await open(page, "NouvelleSessionModele");
+      const menu = page.locator('[data-fid="model-popover"]');
+      await menu.getByRole("button", { name: /^Codex/ }).click();
+      await menu.getByText("Aucun modèle annoncé par Codex.").waitFor({ state: "visible" });
+      await menu.getByRole("option").first().waitFor({ state: "detached" });
+      await menu.getByRole("combobox").fill("haiku");
+      await menu.getByRole("option", { name: /^Haiku 5\.5/ }).waitFor({ state: "visible" });
+      await page.keyboard.press("Enter");
+      await menu.waitFor({ state: "hidden" });
+      await launchesWith(page, "--model=claude-haiku-5-5");
+    },
+  ],
+  [
+    "l'effort et le compte choisis dans le menu des modèles partent avec la session",
+    async (page) => {
+      await open(page, "NouvelleSessionModele");
+      const menu = page.locator('[data-fid="model-popover"]');
+      await menu.getByRole("radio", { name: "max", exact: true }).click();
+      await menu.getByRole("button", { name: /VSK Studio/ }).click();
+      await page.keyboard.press("Escape");
+      await launchesWith(page, "--effort=max", "VSK Studio");
+    },
+  ],
+  [
+    "ajouter un provider ouvre ses réglages et garde la consigne déjà écrite",
+    async (page) => {
+      await open(page, "NouvelleSessionModele");
+      const typed = "Garde cette consigne pendant l'ajout";
+      await page.locator("textarea").fill(typed);
+      await page.locator('[data-fid="model-popover"]').waitFor({ state: "hidden" });
+      await button(page, "Modèle : Opus 5.5").click();
+      await button(page, "Ajouter un provider").click();
+      await page.getByRole("heading", { name: "Providers" }).first().waitFor({ state: "visible" });
+      await button(page, "Retour aux sessions").click();
+      const kept = await page.locator("textarea").inputValue();
+      if (kept !== typed) {
+        throw new Error(`consigne au retour : ${kept}`);
+      }
+    },
+  ],
+  [
+    "la consigne montre ses références jusqu'à la première frappe, qui s'écrit à la fin",
+    async (page) => {
+      await open(page, "NouvelleSession");
+      const message = page.locator("textarea");
+      const typed = await message.inputValue();
+      const preview = page.locator("textarea + [aria-hidden]");
+      await preview.waitFor({ state: "visible" });
+      await page.keyboard.press("Shift");
+      await preview.waitFor({ state: "visible" });
+      await page.keyboard.press("x");
+      await preview.waitFor({ state: "hidden" });
+      if ((await message.inputValue()) !== `${typed}x`) {
+        throw new Error(`consigne après la frappe : ${await message.inputValue()}`);
       }
     },
   ],

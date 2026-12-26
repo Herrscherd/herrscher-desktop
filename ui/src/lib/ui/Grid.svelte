@@ -41,7 +41,7 @@ let { gap = 4, wide = false, pair = false, minColumn = undefined, children }: Pr
   }
 
   .grid.pair {
-    grid-template-columns: minmax(0, 20fr) minmax(0, 21fr);
+    grid-template-columns: minmax(0, 103fr) minmax(0, 108fr);
   }
 
   @container (min-width: 880px) {

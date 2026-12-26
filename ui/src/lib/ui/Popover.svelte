@@ -13,14 +13,16 @@ interface Props {
   fid?: string | undefined;
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
-  align?: "start" | "end" | undefined;
+  align?: "start" | "center" | "end" | undefined;
   gap?: number | undefined;
   shift?: number | undefined;
   fixed?: boolean | undefined;
   beside?: boolean | undefined;
   flush?: boolean | undefined;
-  padded?: boolean | undefined;
+  padded?: boolean | "roomy" | undefined;
+  snapped?: boolean | undefined;
   compactHead?: boolean | undefined;
+  headless?: boolean | undefined;
   hugging?: boolean | undefined;
   above?: boolean | undefined;
   filling?: boolean | undefined;
@@ -48,7 +50,9 @@ let {
   beside = false,
   flush = false,
   padded = false,
+  snapped = true,
   compactHead = false,
+  headless = false,
   hugging = false,
   above = false,
   filling = false,
@@ -77,8 +81,15 @@ function columnOf(host: HTMLDivElement): HTMLElement {
   return host.closest<HTMLElement>("[data-popover-column]") ?? document.documentElement;
 }
 
+function alignedLeft(column: DOMRect, anchor: DOMRect): number {
+  if (align === "center") {
+    return column.left + (column.width - width) / 2;
+  }
+  return align === "start" ? anchor.left : anchor.right - width;
+}
+
 function leftWithin(column: DOMRect, anchor: DOMRect): number {
-  const aligned = (align === "start" ? anchor.left : anchor.right - width) + shift;
+  const aligned = alignedLeft(column, anchor) + shift;
   const maxLeft = column.right - width - edgeGap;
   return Math.max(column.left + edgeGap, Math.min(aligned, maxLeft));
 }
@@ -116,7 +127,8 @@ function place() {
     }
     return;
   }
-  const top = Math.round(popoverTop(anchor, pop?.offsetHeight ?? 0, window.innerHeight, gap));
+  const anchored = popoverTop(anchor, pop?.offsetHeight ?? 0, window.innerHeight, gap);
+  const top = snapped ? Math.round(anchored) : anchored;
   const left = Math.round(leftWithin(columnOf(wrapper).getBoundingClientRect(), anchor));
   if (top !== current.top || left !== current.left) {
     placement = { top, left };
@@ -195,7 +207,9 @@ $effect(() => {
       class:fixed
       class:above
       class:beside
-      class:padded
+      class:padded={padded !== false}
+      class:roomy={padded === "roomy"}
+      class:whole={headless && flush}
       class:placed={inset !== undefined}
       class:compact={compactHead}
       style:top={pinned ? `${placement.top}px` : undefined}
@@ -206,14 +220,16 @@ $effect(() => {
       tabindex="-1"
     >
       <div class="column">
-        <div class="head" class:compact={compactHead} data-fid={headFid}>
-          {#if header}
-            {@render header()}
-          {:else}
-            <Text weight={500} tone="fg">{label}</Text>
-          {/if}
-        </div>
-        <div class="content" class:flush={flush || padded}>
+        {#if !headless}
+          <div class="head" class:compact={compactHead} data-fid={headFid}>
+            {#if header}
+              {@render header()}
+            {:else}
+              <Text weight={500} tone="fg">{label}</Text>
+            {/if}
+          </div>
+        {/if}
+        <div class="content" class:flush={flush || padded !== false}>
           {@render children()}
         </div>
         {#if footer}
@@ -272,6 +288,15 @@ $effect(() => {
 
   .pop.padded {
     padding: var(--space-4);
+  }
+
+  .pop.roomy {
+    padding: var(--space-6);
+  }
+
+  .pop.whole {
+    display: flex;
+    flex-direction: column;
   }
 
   .pop.placed {

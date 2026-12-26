@@ -4,6 +4,7 @@ import { tick } from "svelte";
 import Button from "./Button.svelte";
 import { ChevronDown, ChevronUp } from "./icons";
 import Popover from "./Popover.svelte";
+import type { Tone } from "./tone";
 
 type Close = () => void;
 
@@ -14,13 +15,17 @@ interface Props {
   open?: boolean;
   width?: number;
   flush?: boolean;
+  padded?: boolean | "roomy";
+  snapped?: boolean;
   chevron?: boolean | "up";
+  chevronTone?: Tone;
   variant?: "secondary" | "ghost" | "outline";
   disabled?: boolean;
   triggerGap?: 4 | 5 | 6 | undefined;
   popoverGap?: number | undefined;
   popoverShift?: number | undefined;
-  align?: "start" | "end";
+  align?: "start" | "center" | "end";
+  headless?: boolean;
   footFid?: string | undefined;
   onopen?: () => void;
   content: Snippet;
@@ -36,13 +41,17 @@ let {
   open = $bindable(false),
   width,
   flush = false,
+  padded = false,
+  snapped = true,
   chevron = true,
+  chevronTone = "di",
   variant = "secondary",
   disabled = false,
   triggerGap = undefined,
   popoverGap = undefined,
   popoverShift = undefined,
   align,
+  headless = false,
   footFid = undefined,
   onopen,
   content,
@@ -123,6 +132,9 @@ function onwindowkeydown(event: KeyboardEvent) {
     {width}
     {align}
     {flush}
+    {padded}
+    {snapped}
+    {headless}
     gap={popoverGap}
     shift={popoverShift}
     fixed
@@ -140,7 +152,7 @@ function onwindowkeydown(event: KeyboardEvent) {
         popup="dialog"
         iconEnd={chevronGlyph}
         iconEndSize={12}
-        iconEndTone="di"
+        iconEndTone={chevronTone}
         gap={triggerGap}
         onclick={toggle}
       >

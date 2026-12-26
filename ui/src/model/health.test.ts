@@ -179,6 +179,21 @@ describe("shortVersion", () => {
   });
 });
 
+describe("what a provider announces", () => {
+  it("reads its maker and a known access, and drops an unknown access", () => {
+    const snapshot = parseHealth(
+      snapshotJson(
+        '{"group":"backends","name":"antigravity","state":"ok","maker":"Google"},{"group":"backends","name":"ollama","state":"ok","access":"local"},{"group":"backends","name":"odd","state":"ok","access":"fax"}',
+      ),
+    );
+    expect(snapshot?.checks.map(({ maker, access }) => ({ maker, access }))).toEqual([
+      { maker: "Google", access: undefined },
+      { maker: undefined, access: "local" },
+      { maker: undefined, access: undefined },
+    ]);
+  });
+});
+
 describe("shortVendorNameOf", () => {
   const snapshot = parseHealth(
     snapshotJson(

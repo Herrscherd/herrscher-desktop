@@ -9,22 +9,24 @@ interface Props {
 
 let { value = $bindable(""), label, shortLabel, prefix, placeholder }: Props = $props();
 
-const width = $derived(Math.max((value === "" ? placeholder : value).length, 1));
+const shown = $derived(value === "" ? placeholder : value);
 </script>
 
 <label class="field">
   <span aria-hidden="true">{shortLabel}</span>
   <span class="amount">
-    {#if value !== ""}<span aria-hidden="true">{prefix}</span>{/if}<input
-      class="input"
-      style:width="{width}ch"
-      type="text"
-      inputmode="decimal"
-      autocomplete="off"
-      aria-label={label}
-      {placeholder}
-      bind:value
-    />
+    {#if value !== ""}<span aria-hidden="true">{prefix}</span>{/if}<span class="fitted">
+      <span class="measure" aria-hidden="true">{shown}</span>
+      <input
+        class="input"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        aria-label={label}
+        {placeholder}
+        bind:value
+      />
+    </span>
   </span>
 </label>
 
@@ -33,7 +35,7 @@ const width = $derived(Math.max((value === "" ? placeholder : value).length, 1))
     padding-right: var(--space-8);
     display: inline-flex;
     align-items: center;
-    gap: 0.28em;
+    gap: var(--space-3);
     flex: none;
     font-size: var(--fs-11);
     line-height: 1.45;
@@ -52,7 +54,19 @@ const width = $derived(Math.max((value === "" ? placeholder : value).length, 1))
     box-shadow: 0 0 0 2px var(--focus);
   }
 
+  .fitted {
+    position: relative;
+  }
+
+  .measure {
+    visibility: hidden;
+    white-space: pre;
+  }
+
   .input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
     padding: 0;
     border: 0;
     outline: none;

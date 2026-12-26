@@ -58,6 +58,7 @@
   --rail: light-dark(#ebebe8, #050505);
   --rail-width: 52px;
   --branch-list-height: 319px;
+  --model-menu-room: 282px;
   --popover-beside-lift: -121px;
   --popover-beside-max-height: calc(100vh - 2 * var(--space-8));
   --side: light-dark(#ebebe8, #050505);
@@ -165,6 +166,7 @@
   --share-1: light-dark(#1a1a1a, #e5e5e5);
   --share-2: light-dark(#5c5c5c, #a3a3a3);
   --share-3: light-dark(#919191, #6e6e6e);
+  --faint: light-dark(#767676, #737373);
   --rail-add: light-dark(#767676, #6e6e6e);
   --branch-merged: light-dark(#767676, #6e6e6e);
   --bank-unreviewed: light-dark(#919191, #6e6e6e);
@@ -248,6 +250,7 @@
   --size-22: 22px;
   --size-26: 26px;
   --size-26-9: 26.9px;
+  --size-30: 30px;
   --size-34: 34px;
   --size-36: 36px;
   --size-40: 40px;
@@ -273,6 +276,7 @@
   --size-140: 140px;
   --size-150: 150px;
   --size-160: 160px;
+  --size-196: 196px;
   --size-200: 200px;
   --size-210: 210px;
   --size-220: 220px;
@@ -338,6 +342,10 @@ body {
 
 [data-tone="mu"] {
   color: var(--mu);
+}
+
+[data-tone="faint"] {
+  color: var(--faint);
 }
 
 [data-tone="di"] {

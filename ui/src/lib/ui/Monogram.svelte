@@ -12,7 +12,7 @@ interface BaseProps {
   tint?: ColorToken | undefined;
   ring?: boolean;
   leading?: string | undefined;
-  glyphSize?: 8 | 10 | 12 | 13 | 15;
+  glyphSize?: 8 | 10 | 12 | 13 | 15 | 16;
   title?: string | undefined;
 }
 

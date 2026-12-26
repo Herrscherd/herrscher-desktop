@@ -32,12 +32,17 @@ export type NoticeArg = Pick<Wire.NoticeArg, "name"> & { value: string };
 
 export type Notice = Pick<Wire.Notice, "code"> & { args: NoticeArg[] };
 
+const providerAccesses = ["api", "local", "key"] as const;
+export type ProviderAccess = (typeof providerAccesses)[number];
+
 export interface HealthCheck {
   group: HealthGroup;
   name: string;
   displayName: string;
   shortName?: string;
   threadPerAgent?: boolean;
+  maker?: string;
+  access?: ProviderAccess;
   account: string;
   isDefault: boolean;
   state: HealthState;
@@ -115,11 +120,17 @@ function textArgOf(arg: unknown): NoticeArg[] {
   return [{ name, value: arg.value }];
 }
 
-function announcedOf(value: Row): Pick<HealthCheck, "shortName" | "threadPerAgent"> {
+function announcedOf(
+  value: Row,
+): Pick<HealthCheck, "shortName" | "threadPerAgent" | "maker" | "access"> {
   const shortName = text(value, "short_name");
+  const maker = text(value, "maker");
+  const access = oneOf(text(value, "access"), providerAccesses);
   return {
     ...(shortName === "" ? {} : { shortName }),
     ...(value.thread_per_agent === true ? { threadPerAgent: true } : {}),
+    ...(maker === "" ? {} : { maker }),
+    ...(access === null ? {} : { access }),
   };
 }
 

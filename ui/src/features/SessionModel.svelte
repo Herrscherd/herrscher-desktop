@@ -84,7 +84,7 @@ const facts = $derived(
               >
                 <Stack>
                   <Text tone="fg" size="md" truncate>{entry.account}</Text>
-                  <Text tone="di" size="caption" truncate>{accountDetailOf(entry, vendorName)}</Text>
+                  <Text tone="di" size="caption" truncate>{accountDetailOf(entry, vendorName, t)}</Text>
                 </Stack>
               </ListboxOption>
             {/each}

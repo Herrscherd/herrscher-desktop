@@ -8,7 +8,7 @@ import type { Tone } from "./tone";
 
 interface Props extends Fidable {
   variant?: "primary" | "accent" | "outline" | "strong" | "ghost" | "ghostText" | "secondary" | "danger" | "plain";
-  size?: "sm" | "md" | "row" | "account" | "menu";
+  size?: "sm" | "md" | "item" | "row" | "account" | "menu";
   icon?: IconGlyph | undefined;
   iconSize?: 12 | 13 | 14 | 16;
   iconStrokeWidth?: 1.75 | 2;
@@ -160,16 +160,7 @@ const descriptionId = `${uid}-description`;
     --tight-inset: -2px;
   }
 
-  .button[data-size="row"] {
-    width: 100%;
-    height: 34px;
-    padding: 0 var(--space-8);
-    border-radius: 6px;
-    justify-content: flex-start;
-    font-size: var(--fs-12-5);
-  }
-
-  .button:is([data-size="account"], [data-size="menu"]) {
+  .button:is([data-size="item"], [data-size="row"], [data-size="account"], [data-size="menu"]) {
     width: 100%;
     height: 36px;
     padding: 0 var(--space-8);
@@ -179,6 +170,14 @@ const descriptionId = `${uid}-description`;
     font-size: var(--fs-12-5);
     font-weight: 400;
     text-align: left;
+  }
+
+  .button[data-size="item"] {
+    height: 30px;
+  }
+
+  .button[data-size="row"] {
+    height: 34px;
   }
 
   .button[data-size="menu"] {

@@ -86,6 +86,34 @@ describe("parseUsageLimits", () => {
     expect(parsed?.map((entry) => entry.projectCount)).toEqual([2, 0, 0, 0]);
   });
 
+  it("reads how an account signs in, and drops a mode it does not know", () => {
+    const parsed = parseUsageLimits(
+      usageJson([
+        { vendor: "claude", account: "a", status: "ready", authMode: "subscription", seat: "dev" },
+        {
+          vendor: "claude",
+          account: "b",
+          status: "ready",
+          authMode: "key",
+          keyHint: "sk…2a",
+          initial: "K",
+        },
+        { vendor: "claude", account: "c", status: "ready", authMode: "fax" },
+      ]),
+    );
+    expect(parsed).toEqual([
+      accountLimits({ vendor: "claude", account: "a", authMode: "subscription", seat: "dev" }),
+      accountLimits({
+        vendor: "claude",
+        account: "b",
+        authMode: "key",
+        keyHint: "sk…2a",
+        initial: "K",
+      }),
+      accountLimits({ vendor: "claude", account: "c" }),
+    ]);
+  });
+
   it("keeps an account whose reading failed, with no limit", () => {
     const parsed = parseUsageLimits(
       usageJson([{ vendor: "codex", status: "failed", readAt: "2026-12-07T10:00:00Z" }]),

@@ -217,6 +217,7 @@ async function waitForLayoutToSettle(page: Page): Promise<void> {
   for (let frame = 0; frame < maxSettleFrames; frame += 1) {
     samples.push(await page.evaluate(layoutSnapshot));
     if (settledAt(samples, settledFrames) !== undefined) {
+      await repaintWhole(page);
       return;
     }
     await page.evaluate(
@@ -224,6 +225,20 @@ async function waitForLayoutToSettle(page: Page): Promise<void> {
     );
   }
   throw new Error(`mise en page instable après ${maxSettleFrames} images`);
+}
+
+async function repaintWhole(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const painted = () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+    const root = document.documentElement;
+    root.style.clipPath = "inset(100%)";
+    await painted();
+    root.style.clipPath = "";
+    await painted();
+  });
 }
 
 function layoutSnapshot(): string {

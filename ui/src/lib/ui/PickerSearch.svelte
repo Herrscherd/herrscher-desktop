@@ -26,7 +26,7 @@ let {
 </script>
 
 <label class="search" class:heading>
-  <Icon glyph={Search} size={heading ? 15 : 14} tone={heading ? "mu" : "di"} />
+  <Icon glyph={Search} size={heading ? 15 : 13} tone={heading ? "mu" : "di"} />
   <input
     class="field"
     type="text"
@@ -82,7 +82,6 @@ let {
   .field {
     flex: 1 1 auto;
     min-width: 0;
-    height: 100%;
     padding: 0;
     border: 0;
     outline: none;
@@ -93,6 +92,7 @@ let {
   }
 
   .heading .field {
+    height: 100%;
     padding-bottom: var(--space-2);
   }
 

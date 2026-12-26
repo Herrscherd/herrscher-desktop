@@ -165,6 +165,7 @@ export {
   UserPlus,
   UserRound,
   Users as UsersGlyph,
+  UsersRound,
   WandSparkles,
   Wrench,
   X,
@@ -174,6 +175,7 @@ export { default as BookOpen } from "./BookOpenGlyph.svelte";
 export { default as CalendarClock } from "./CalendarClockGlyph.svelte";
 export { default as CircleCheck } from "./CircleCheckGlyph.svelte";
 export { default as LinkGlyph } from "./LinkGlyph.svelte";
+export { default as MessageBubble } from "./MessageBubbleGlyph.svelte";
 export { default as PhoneGlyph } from "./PhoneGlyph.svelte";
 export { default as Zap } from "./ZapGlyph.svelte";
 

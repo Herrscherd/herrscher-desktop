@@ -28,6 +28,10 @@ let { body, foot, end }: Props = $props();
       var(--shadow);
   }
 
+  .frame:has(:global([role="dialog"])) {
+    --resting-caret: inline-block;
+  }
+
   .foot {
     display: flex;
     align-items: center;

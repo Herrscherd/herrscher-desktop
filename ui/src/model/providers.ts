@@ -6,7 +6,7 @@ import { type HealthSnapshot, type HealthState, type Notice, oneOf } from "./hea
 import type { Listing, Reading } from "./listing";
 import type { ModelOption } from "./models";
 import { vendorHealthGroup } from "./vendors";
-import { decodeJson, isRow, text } from "./wire";
+import { decodeJson, isRow, type Row, text } from "./wire";
 
 export const limitWindows = ["five-hour", "weekly", "monthly"] as const;
 export type LimitWindowName = (typeof limitWindows)[number];
@@ -23,6 +23,9 @@ export interface LimitRow {
   resetsAt: string;
 }
 
+const authModes = ["subscription", "key"] as const;
+export type AuthMode = (typeof authModes)[number];
+
 export interface AccountLimits {
   vendor: string;
   account: string;
@@ -30,6 +33,10 @@ export interface AccountLimits {
   status: LimitsStatusName;
   limits: LimitRow[];
   projectCount: number;
+  authMode?: AuthMode;
+  seat?: string;
+  keyHint?: string;
+  initial?: string;
 }
 
 export function parseUsageLimits(json: string): AccountLimits[] | null {
@@ -64,6 +71,20 @@ function parseAccountLimits(value: unknown): AccountLimits | null {
     status,
     limits: parseLimitRows(value.limits),
     projectCount: parseProjectCount(value.projectCount),
+    ...credentialOf(value),
+  };
+}
+
+function credentialOf(row: Row): Pick<AccountLimits, "authMode" | "seat" | "keyHint" | "initial"> {
+  const authMode = oneOf(text(row, "authMode"), authModes);
+  const seat = text(row, "seat");
+  const keyHint = text(row, "keyHint");
+  const initial = text(row, "initial");
+  return {
+    ...(authMode === null ? {} : { authMode }),
+    ...(seat === "" ? {} : { seat }),
+    ...(keyHint === "" ? {} : { keyHint }),
+    ...(initial === "" ? {} : { initial }),
   };
 }
 

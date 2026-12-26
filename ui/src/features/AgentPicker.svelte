@@ -1,17 +1,20 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
-  CircleDashed,
   Icon,
   Listbox,
+  ListboxHeading,
   ListboxOption,
+  MessageBubble,
   Monogram,
   Picker,
+  Separator,
   Stack,
   Text,
 } from "../lib/ui";
-import { MessageSquare } from "../lib/ui/icons";
-import { type AgentOption, agentDetail } from "../model/agents";
+import { type AgentOption, agentDetail, defaultAgentNameOf } from "../model/agents";
+import { fixtureOverlay } from "../model/fixtureOverlay";
 import { vendorNames } from "../model/vendors";
 import AgentMonogram from "./AgentMonogram.svelte";
 
@@ -24,20 +27,18 @@ let { value = $bindable(""), agents }: Props = $props();
 
 const { t } = useLocale();
 const vendorName = vendorNames();
+const overlay = fixtureOverlay();
 const uid = $props.id();
 const listId = `${uid}-list`;
+const noAgentIndex = 0;
 let open = $state(false);
 
-interface Row {
-  key: string;
-  agent: AgentOption | null;
-}
+onMount(() => {
+  open = overlay?.agentMenu ?? false;
+});
 
-const rows = $derived<Row[]>([
-  { key: "", agent: null },
-  ...agents.map((agent) => ({ key: agent.name, agent })),
-]);
 const chosen = $derived(agents.find((agent) => agent.name === value) ?? null);
+const defaultName = $derived(defaultAgentNameOf(agents));
 const triggerLabel = $derived(
   t("newSession.agentNamed", { name: chosen?.name ?? t("session.noAgent") }),
 );
@@ -46,55 +47,94 @@ function optionId(index: number): string {
   return `${uid}-option-${index}`;
 }
 
-function choose(row: Row, close: () => void) {
-  value = row.key;
+function subtitleOf(agent: AgentOption): string {
+  return agent.description === "" ? agentDetail(agent, vendorName) : agent.description;
+}
+
+function choose(name: string, close: () => void) {
+  value = name;
   close();
 }
 </script>
 
+{#snippet identity(name: string, subtitle: string)}
+  <Stack direction="column" grow>
+    <Text tone="fg" size="md" leading="tight" truncate>{name}</Text>
+    {#if subtitle !== ""}
+      <Text size="caption" tone="di" leading="tight" truncate>{subtitle}</Text>
+    {/if}
+  </Stack>
+{/snippet}
+
+{#snippet divider()}
+  <Stack paddingCss="var(--space-4) var(--space-6)">
+    <Separator />
+  </Stack>
+{/snippet}
+
 <Picker
   label={t("newSession.agent")}
-  triggerLabel={triggerLabel}
+  {triggerLabel}
+  fid="agent-popover"
   bind:open
   width={380}
+  padded="roomy"
+  headless
+  snapped={false}
+  chevronTone="faint"
   align="start"
 >
   {#snippet content()}
     {#if chosen === null}
-      <Monogram glyph={MessageSquare} size="sm" tone="avatar" />
+      <Monogram glyph={MessageBubble} size="sm" tone="avatar" />
       {t("session.noAgent")}
     {:else}
-      <AgentMonogram name={chosen.name} color={chosen.color} size={16} />
+      <AgentMonogram name={chosen.name} color={chosen.color} avatar={chosen.avatar} frame={chosen.avatarFrame} size={16} />
       {chosen.name}
     {/if}
   {/snippet}
   {#snippet panel({ close })}
     <Listbox id={listId} label={t("newSession.agent")} tabbable>
-      {#each rows as row, index (row.key)}
+      <ListboxOption
+        id={optionId(noAgentIndex)}
+        index={noAgentIndex}
+        selected={value === ""}
+        disabled={defaultName !== ""}
+        roomy
+        onchoose={() => choose("", close)}
+      >
+        <Monogram glyph={MessageBubble} glyphSize={16} tone="avatar" />
+        {@render identity(
+          t("session.noAgent"),
+          defaultName === ""
+            ? t("newSession.noAgentDetail")
+            : t("newSession.noAgentBlocked", { name: defaultName }),
+        )}
+      </ListboxOption>
+      {@render divider()}
+      <ListboxHeading snug>{t("newSession.ownAgents")}</ListboxHeading>
+      {#each agents as agent, position (agent.name)}
+        {@const index = noAgentIndex + 1 + position}
         <ListboxOption
           id={optionId(index)}
           {index}
-          selected={row.key === value}
+          selected={agent.name === value}
           roomy
-          onchoose={() => choose(row, close)}
+          onchoose={() => choose(agent.name, close)}
         >
-          {#if row.agent === null}
-            <Icon glyph={CircleDashed} size={14} tone="mu" />
-            <Stack direction="column">
-              <Text tone="fg" size="md" truncate dense>{t("session.noAgent")}</Text>
-              <Text size="caption" tone="di" truncate dense>{t("newSession.noAgentDetail")}</Text>
-            </Stack>
-          {:else}
-            <AgentMonogram name={row.agent.name} color={row.agent.color} />
-            <Stack direction="column">
-              <Text tone="fg" size="md" truncate dense>{row.agent.name}</Text>
-              {#if agentDetail(row.agent, vendorName) !== ""}
-                <Text size="caption" tone="di" truncate dense>{agentDetail(row.agent, vendorName)}</Text>
-              {/if}
-            </Stack>
-          {/if}
+          <AgentMonogram name={agent.name} color={agent.color} avatar={agent.avatar} frame={agent.avatarFrame} largeLetter />
+          {@render identity(agent.name, subtitleOf(agent))}
         </ListboxOption>
       {/each}
     </Listbox>
+    {@render divider()}
+    <Stack direction="row" gap={2} align="center" height="var(--size-30)" paddingCss="0 var(--space-10)">
+      <Icon glyph={MessageBubble} size={12} tone="di" />
+      <Text size="caption" tone="di" truncate>
+        {defaultName === ""
+          ? t("newSession.agentDefaultNone")
+          : t("newSession.agentDefaultNamed", { name: defaultName })}
+      </Text>
+    </Stack>
   {/snippet}
 </Picker>

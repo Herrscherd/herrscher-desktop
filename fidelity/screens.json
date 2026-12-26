@@ -105,6 +105,33 @@
       "maxPixelsDiffering": 1
     },
     {
+      "name": "NouvelleSession",
+      "maquette": "design/maquettes/NouvelleSession.dc.html",
+      "route": "/?fixture=NouvelleSession",
+      "ready": ["new-session-stage", "issue-277"],
+      "maquetteReady": "[data-fid=\"issue-277\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 89
+    },
+    {
+      "name": "NouvelleSessionModele",
+      "maquette": "design/maquettes/NouvelleSessionModele.dc.html",
+      "route": "/?fixture=NouvelleSessionModele",
+      "ready": ["model-popover", "issue-277"],
+      "maquetteReady": "[data-fid=\"model-popover\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 97
+    },
+    {
+      "name": "NouvelleSessionAgent",
+      "maquette": "design/maquettes/NouvelleSessionAgent.dc.html",
+      "route": "/?fixture=NouvelleSessionAgent",
+      "ready": ["agent-popover", "issue-277"],
+      "maquetteReady": "[data-fid=\"agent-popover\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 95
+    },
+    {
       "name": "NouvelleSessionBranche",
       "maquette": "design/maquettes/NouvelleSessionBranche.dc.html",
       "route": "/?fixture=NouvelleSessionBranche",

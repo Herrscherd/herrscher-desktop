@@ -22,10 +22,10 @@ import {
   Stage,
   Text,
   TextArea,
-  UsersGlyph,
+  UsersRound,
   useLayer,
 } from "../lib/ui";
-import type { AgentOption } from "../model/agents";
+import { type AgentOption, defaultAgentNameOf } from "../model/agents";
 import { Attachments } from "../model/attachments.svelte";
 import { announcedBranchNaming, branchLoadDelay, branchProjectOf } from "../model/branchChoices";
 import { type BranchDeleteNotice, removeBranch } from "../model/branchDelete";
@@ -60,6 +60,7 @@ import { agoText } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import { withoutRemote } from "../model/worktrees";
 import { callFailure, type VerbCall } from "../verbs/call";
+import AgentPicker from "./AgentPicker.svelte";
 import AttachedFiles from "./AttachedFiles.svelte";
 import BranchPicker from "./BranchPicker.svelte";
 import ChoicePicker from "./ChoicePicker.svelte";
@@ -75,11 +76,12 @@ import SkillCard from "./SkillCard.svelte";
 interface Props {
   workspace: Workspace;
   onclose: () => void;
+  onaddprovider: (prompt: string) => void;
   presetAgent?: string;
   presetPrompt?: string;
 }
 
-let { workspace, onclose, presetAgent = "", presetPrompt = "" }: Props = $props();
+let { workspace, onclose, onaddprovider, presetAgent = "", presetPrompt = "" }: Props = $props();
 
 const { language, t } = useLocale();
 const platform = globalThis.navigator?.platform ?? "";
@@ -93,7 +95,6 @@ let project = $state(overlay?.project ?? "");
 let placedStart = $state("");
 let base = $state("");
 let branch = $state<NewBranch | null>(null);
-let agent = $derived(presetAgent);
 let modelChoice = $state(seed?.model === undefined ? "" : modelKey(seed.model));
 let effort = $state(seed?.model?.effort ?? "");
 let accountChoice = $state(seed?.account ?? "");
@@ -106,6 +107,8 @@ let skills = $state.raw<Listing<SkillOption> | null>(null);
 let costCap = $state(seed?.costCap ?? "");
 let models = $state<ModelOption[]>([]);
 let agents = $state<AgentOption[]>([]);
+let agent = $derived(presetAgent === "" ? defaultAgentNameOf(agents) : presetAgent);
+let modelMenuOpen = $state(false);
 let listingFailure = $state<Failure | null>(null);
 let branchDeleteFailure = $state<BranchDeleteNotice | null>(null);
 let launching = $state(false);
@@ -302,7 +305,7 @@ function onPromptKeydown(event: KeyboardEvent) {
       <Text size="xs" tone="di">{t("newSession.closeHint")}</Text>
     </Stack>
   {/snippet}
-  <Stage fid="new-session-stage" width={680} top={150} gap={10}>
+  <Stage fid="new-session-stage" width={680} top={modelMenuOpen ? 118 : 150} gap={10}>
     <Stack direction="column" align="center" paddingCss="0 0 var(--space-10)">
       <Text as="p" size="heading" weight={500} tone="fg">{t("newSession.heading")}</Text>
     </Stack>
@@ -358,14 +361,18 @@ function onPromptKeydown(event: KeyboardEvent) {
           disabled={launching || attachments.choosing}
           onclick={() => void attachments.choose()}
         />
+        {#if agents.length > 0}
+          <AgentPicker bind:value={agent} {agents} />
+        {/if}
         <ModelPicker
           bind:value={modelChoice}
           bind:effort
           bind:account={accountChoice}
-          bind:agent
+          bind:open={modelMenuOpen}
           accounts={workspace.usageLimits}
           {models}
-          {agents}
+          snapshot={workspace.health.snapshot}
+          onaddprovider={() => onaddprovider(prompt)}
         />
         <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={modeOptions(approvalModes, t)} icon={Pencil} />
         <HostPicker bind:value={host} hosts={workspace.hostRows} />
@@ -391,7 +398,7 @@ function onPromptKeydown(event: KeyboardEvent) {
         />
       {/snippet}
     </PromptFrame>
-    <Stack direction="row" gap={0} align="center" wrap paddingCss="var(--space-14) 0 0">
+    <Stack direction="row" gap={0} align="center" wrap paddingCss={modelMenuOpen ? "var(--model-menu-room) 0 0" : "var(--space-14) 0 0"}>
       <GatewayPicker bind:value={gateways} gateways={gatewayChoices} />
       <ChoicePicker
         bind:value={() => (shared ? "shared" : "worktree"), (place) => { shared = place === "shared"; }}
@@ -402,7 +409,7 @@ function onPromptKeydown(event: KeyboardEvent) {
       />
       {#if projectRow.reviewer !== undefined}
         <OptionNote
-          glyph={UsersGlyph}
+          glyph={UsersRound}
           label={t("newSession.reviewer")}
           value={t("newSession.reviewerReads", { name: projectRow.reviewer })}
         />

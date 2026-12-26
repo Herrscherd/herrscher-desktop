@@ -525,6 +525,10 @@ onMount(() => {
         {workspace}
         presetAgent={newSessionAgent}
         presetPrompt={newSessionPrompt}
+        onaddprovider={(prompt) => {
+          newSessionPrompt = prompt;
+          registry.open(settingsRoute("providers"));
+        }}
         onclose={() => {
           newSessionOpen = false;
           newSessionAgent = "";

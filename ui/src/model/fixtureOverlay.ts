@@ -12,6 +12,8 @@ export interface FixtureOverlay {
   newSession?: boolean;
   palette?: boolean;
   branch?: boolean;
+  modelMenu?: boolean;
+  agentMenu?: boolean;
   project?: string;
   form?: SessionFormSeed;
   follow?: boolean;

@@ -1,19 +1,18 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Check, Icon, Monogram, SectionLabel, Stack, Text } from "../lib/ui";
+import { brandInitial } from "../model/agents";
 import { accountDetailOf } from "../model/newSession";
 import { type AccountLimits, maxUsedPercent } from "../model/providers";
 import { vendorNames } from "../model/vendors";
-import BrandMark from "./BrandMark.svelte";
 
 interface Props {
   accounts: AccountLimits[];
   selected: string;
-  disabled?: boolean;
   onselect: (account: string) => void;
 }
 
-let { accounts, selected, disabled = false, onselect }: Props = $props();
+let { accounts, selected, onselect }: Props = $props();
 
 const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"] as const;
 
@@ -24,7 +23,6 @@ function usedPercentOf(entry: AccountLimits): string {
   const percent = maxUsedPercent(entry);
   return percent === null ? "" : `${percent} %`;
 }
-
 </script>
 
 <SectionLabel inset>
@@ -34,29 +32,30 @@ function usedPercentOf(entry: AccountLimits): string {
   {/snippet}
 </SectionLabel>
 {#each accounts as entry, index (entry.account)}
-  {#snippet accountMark(letter: string)}
-    <Monogram
-      {letter}
-      size="xs"
-      tone="account"
-      fill={accountFills[index % accountFills.length] ?? accountFills[0]}
-    />
-  {/snippet}
   <Button
     variant="ghost"
     size="account"
-      {disabled}
     pressed={selected === entry.account}
     onclick={() => onselect(entry.account)}
   >
-    <BrandMark name={entry.account} size="xs" mark={accountMark} />
+    <Monogram
+      letter={entry.initial ?? brandInitial(entry.account)}
+      size="xs"
+      tone="account"
+      leading="1.45"
+      fill={accountFills[index % accountFills.length] ?? accountFills[0]}
+    />
     <Stack direction="column" gap={0} grow>
       <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
-      <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry, vendorName)}</Text>
+      <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry, vendorName, t)}</Text>
     </Stack>
-    <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
+    {#if entry.authMode === "key"}
+      <Text tone="di" size="xs" title={t("newSession.accountBilled")}>$</Text>
+    {:else}
+      <Text tone="di" size="xs" numeric>{usedPercentOf(entry)}</Text>
+    {/if}
     {#if selected === entry.account}
-      <Icon glyph={Check} size={13} tone="fg" />
+      <Icon glyph={Check} size={13} strokeWidth={2} tone="fg" />
     {/if}
   </Button>
 {/each}

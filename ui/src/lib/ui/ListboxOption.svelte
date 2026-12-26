@@ -12,6 +12,7 @@ interface Props {
   roomy?: boolean;
   compact?: boolean;
   row?: boolean;
+  checkFirst?: boolean;
   inset?: 5 | 7 | undefined;
   disabled?: boolean;
   onchoose: () => void;
@@ -25,6 +26,7 @@ let {
   roomy = false,
   compact = false,
   row = false,
+  checkFirst = false,
   inset = undefined,
   disabled = false,
   onchoose,
@@ -76,6 +78,7 @@ $effect(() =>
   class:roomy
   class:compact
   class:row
+  class:checkFirst
   data-inset={inset}
   role="option"
   tabindex="-1"
@@ -84,8 +87,15 @@ $effect(() =>
   onclick={choose}
   onpointermove={row ? undefined : () => listbox?.current.activate(id)}
 >
+  {#if checkFirst}
+    <span class="check">
+      {#if selected}
+        <Icon glyph={Check} size={13} strokeWidth={2} tone="fg" />
+      {/if}
+    </span>
+  {/if}
   <span class="body">{@render children()}</span>
-  {#if selected && !row}
+  {#if selected && !row && !checkFirst}
     <Icon glyph={Check} size={14} tone="tx" />
   {/if}
 </button>
@@ -111,6 +121,17 @@ $effect(() =>
     min-height: 44px;
     padding: var(--space-6) var(--space-10);
     gap: var(--space-10);
+  }
+
+  .option.checkFirst {
+    align-items: flex-start;
+    gap: var(--space-8);
+  }
+
+  .check {
+    width: 14px;
+    flex: none;
+    padding-top: var(--space-1);
   }
 
   .option.compact {
@@ -164,5 +185,9 @@ $effect(() =>
     display: flex;
     align-items: center;
     gap: var(--space-8);
+  }
+
+  .roomy > .body {
+    gap: var(--space-10);
   }
 </style>
