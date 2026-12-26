@@ -1,114 +1,92 @@
 <script lang="ts">
-import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Card, Icon, Stack, Switch, Text } from "../lib/ui";
-import type { IconGlyph } from "../lib/ui/icons";
-import { CircleCheck, CircleX, GitMerge, Monitor, Send, ShieldUser, TriangleAlert } from "../lib/ui/icons";
-import type { Tone } from "../lib/ui/tone";
-import { type BuiltinNotice, builtinNotices } from "../model/notifications";
+import { BellRing, Button, Stack, Text } from "../lib/ui";
+import { daemonResource } from "../model/daemonResource.svelte";
+import { failureText } from "../model/failure";
+import type { HealthSource } from "../model/health.svelte";
+import { loadNoticeRouting, noticeRouteCall, unknownRouting } from "../model/noticeRoutes";
+import type { NoticeEvent } from "../model/notifications";
 import type { Registry } from "../model/registry.svelte";
+import { SettingsWrite } from "../model/settingsWrite.svelte";
+import { pluginAct } from "../verbs/call";
+import NoticePreviewCard from "./NoticePreviewCard.svelte";
+import NoticeRoutesCard from "./NoticeRoutesCard.svelte";
+import NoticeSettingsCard from "./NoticeSettingsCard.svelte";
 import SettingsPage from "./SettingsPage.svelte";
 import SettingsSection from "./SettingsSection.svelte";
+import type { NoticeControls } from "./settingsPageProps";
 
 interface Props {
   registry: Registry;
+  health: HealthSource;
+  daemonOnline: boolean;
+  notices: NoticeControls;
 }
 
-let { registry }: Props = $props();
+let { registry, health, daemonOnline, notices }: Props = $props();
 
-const { t } = useLocale();
-const noticeLabels: Record<BuiltinNotice, MessageKey> = {
-  approval: "notices.builtin.approval",
-  "turn.finished": "notices.builtin.turnFinished",
-  "send.failed": "notices.builtin.sendFailed",
-  "send.refused": "notices.builtin.sendRefused",
-  "pr.merged": "notices.builtin.prMerged",
-  "provider.fallback": "notices.builtin.providerFallback",
-};
-const noticeHints: Partial<Record<BuiltinNotice, MessageKey>> = {
-  approval: "notices.builtin.approvalHint",
-  "turn.finished": "notices.builtin.turnFinishedHint",
-  "pr.merged": "notices.builtin.prMergedHint",
-};
-const noticeGlyphs: Record<BuiltinNotice, IconGlyph> = {
-  approval: ShieldUser,
-  "turn.finished": CircleCheck,
-  "send.failed": CircleX,
-  "send.refused": Send,
-  "pr.merged": GitMerge,
-  "provider.fallback": TriangleAlert,
-};
-const noticeTones: Record<BuiltinNotice, Tone> = {
-  approval: "warn",
-  "turn.finished": "ok",
-  "send.failed": "err",
-  "send.refused": "mu",
-  "pr.merged": "mu",
-  "provider.fallback": "warn",
-};
+const { language, t } = useLocale();
+const loaded = daemonResource(() => loadNoticeRouting(language), { online: () => daemonOnline });
+const write = new SettingsWrite(() => loaded.reload());
+let unwritable = $state(false);
+const routing = $derived(loaded.value ?? unknownRouting);
+const problem = $derived.by(() => {
+  if (!daemonOnline) {
+    return t("notices.daemonOffline");
+  }
+  if (unwritable) {
+    return t("notices.unwritable.route");
+  }
+  const failure = write.failure ?? loaded.failure;
+  return failure === null ? null : failureText(failure, t);
+});
+
+$effect(() => {
+  if (daemonOnline) {
+    void notices.quiet.refresh(language);
+  }
+});
+
+function route(event: NoticeEvent, surface: string, on: boolean) {
+  unwritable = !routing.writable;
+  if (!unwritable) {
+    void write.run(event, () => pluginAct(noticeRouteCall(event, surface, on), language));
+  }
+}
 </script>
 
 <SettingsPage title={t("settings.nav.notifications")} description={t("notices.description")}>
-  <SettingsSection title={t("notifications.byEvent")} hint={t("notifications.byEventHint")}>
-    <Card bare>
-      <Stack direction="row" align="center" height="var(--size-36)" paddingCss="0 var(--space-14)" sunk>
-        <Stack grow>
-          <Text size="xs" tone="mu">{t("notifications.column.event")}</Text>
+  {#snippet actions()}
+    <Button variant="outline" size="sm" icon={BellRing} iconSize={13} onclick={() => notices.sendTestNotice()}>{t("notices.test.send")}</Button>
+  {/snippet}
+  <SettingsSection title={t("notifications.byEvent")}>
+    {#snippet actions()}
+      <Text size="xs" tone="di">{t("notifications.byEventHint")}</Text>
+    {/snippet}
+    <Stack gapCss="var(--space-12)">
+      <NoticeRoutesCard
+        routes={routing.routes}
+        gateways={health.gatewayChecks}
+        muted={registry.mutedNotices}
+        frozen={!daemonOnline || write.busy !== null}
+        refusal={problem}
+        onmute={(event, muted) => void registry.setNoticeMuted(event, muted)}
+        onroute={route}
+      />
+      <Stack direction="row" wrap gapCss="var(--space-12)">
+        <Stack grow basisCss="var(--size-320)">
+          <NoticeSettingsCard
+            quiet={notices.quiet}
+            {daemonOnline}
+            onlyWhenAway={registry.turnsOnlyWhenAway}
+            sound={registry.noticeSound}
+            onaway={(on) => void registry.setTurnsOnlyWhenAway(on)}
+            onsound={(sound) => void registry.setNoticeSound(sound)}
+            onlisten={() => notices.playSound()}
+          />
         </Stack>
-        <Stack basisCss="var(--size-84)" align="center" justify="center" direction="row" gap={1}>
-          <Icon glyph={Monitor} size={12} tone="di" />
-          <Text size="xs" tone="mu">{t("notifications.column.desktop")}</Text>
-        </Stack>
+        <Stack basisCss="var(--size-390)"><NoticePreviewCard /></Stack>
       </Stack>
-      {#each builtinNotices as category (category)}
-        {@const hint = noticeHints[category]}
-        <Stack direction="row" align="center" minHeight="var(--size-48)" paddingCss="var(--space-7) var(--space-14)" divided>
-          <Stack basisCss="var(--size-26)" align="center" justify="center">
-            <Icon glyph={noticeGlyphs[category]} size={14} tone={noticeTones[category]} />
-          </Stack>
-          <Stack grow>
-            <Text tone="fg" leading="body">{t(noticeLabels[category])}</Text>
-            {#if hint !== undefined}
-              <Text size="xs" tone="di">{t(hint)}</Text>
-            {/if}
-          </Stack>
-          <Stack basisCss="var(--size-84)" align="center" justify="center">
-            <Switch
-              checked={!registry.mutedNotices.includes(category)}
-              label={t(noticeLabels[category])}
-              onchange={(on) => void registry.setNoticeMuted(category, !on)}
-            />
-          </Stack>
-        </Stack>
-      {/each}
-    </Card>
+    </Stack>
   </SettingsSection>
-  <Card bare>
-    <Stack direction="row" align="center" minHeight="var(--size-48)" paddingCss="var(--space-7) var(--space-14)">
-      <Stack grow>
-        <Text tone="fg" leading="body">{t("notifications.away.title")}</Text>
-        <Text size="xs" tone="di">{t("notifications.away.hint")}</Text>
-      </Stack>
-      <Stack basisCss="var(--size-84)" align="center" justify="center">
-        <Switch
-          checked={registry.turnsOnlyWhenAway}
-          label={t("notifications.away.title")}
-          onchange={(on) => void registry.setTurnsOnlyWhenAway(on)}
-        />
-      </Stack>
-    </Stack>
-    <Stack direction="row" align="center" minHeight="var(--size-48)" paddingCss="var(--space-7) var(--space-14)" divided>
-      <Stack grow>
-        <Text tone="fg" leading="body">{t("notifications.quiet.title")}</Text>
-        <Text size="xs" tone="di">{t("notifications.quiet.hint")}</Text>
-      </Stack>
-      <Stack basisCss="var(--size-84)" align="center" justify="center">
-        <Switch
-          checked={registry.quietHours}
-          label={t("notifications.quiet.title")}
-          onchange={(on) => void registry.setQuietHours(on)}
-        />
-      </Stack>
-    </Stack>
-  </Card>
 </SettingsPage>

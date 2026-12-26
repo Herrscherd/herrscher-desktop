@@ -1,6 +1,7 @@
 import type { Failure } from "../daemon";
 import type { Locale } from "../i18n/context";
 import { parseCatalogs } from "../i18n/plugin";
+import type { NoticeSound } from "../lib/noticeSound";
 import { callOf, list, read, sendCall } from "../verbs/call";
 import { uiPrefsReset, uiPrefsSet } from "../verbs/catalog";
 import { family, flag } from "../verbs/declare";
@@ -31,7 +32,7 @@ import {
   withHidden,
   withIcon,
   withNoticeMuted,
-  withQuietHours,
+  withNoticeSound,
   withRailOrder,
   withShortcut,
   withTheme,
@@ -165,8 +166,8 @@ export class Registry {
     return this.#profile.turnsOnlyWhenAway;
   }
 
-  get quietHours(): boolean {
-    return this.#profile.quietHours;
+  get noticeSound(): NoticeSound {
+    return this.#profile.noticeSound;
   }
 
   get layouts(): UIProfile["layouts"] {
@@ -388,8 +389,8 @@ export class Registry {
     return this.#update((profile) => withTurnsOnlyWhenAway(profile, on));
   }
 
-  setQuietHours(on: boolean): Promise<void> {
-    return this.#update((profile) => withQuietHours(profile, on));
+  setNoticeSound(sound: NoticeSound): Promise<void> {
+    return this.#update((profile) => withNoticeSound(profile, sound));
   }
 
   setWidgetHidden(key: string, hidden: boolean): Promise<void> {

@@ -12,6 +12,7 @@ interface Props extends Fidable {
   snug?: boolean;
   clip?: boolean;
   row?: boolean;
+  column?: boolean;
   block?: boolean;
   surface?: "card" | "raised";
   label?: string;
@@ -35,6 +36,7 @@ let {
   snug = false,
   clip = false,
   row = false,
+  column = false,
   block = false,
   surface = "card",
   label,
@@ -46,15 +48,15 @@ let {
   fontSize = undefined,
   children,
 }: Props = $props();
-const paddedOutside = $derived(row || block || (bare && header === undefined));
+const paddedOutside = $derived(row || column || block || (bare && header === undefined));
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip class:row class:block data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:height={height} style:padding={paddedOutside ? paddingCss : undefined} style:gap={row ? gapCss : undefined} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip class:row class:column class:block data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:height={height} style:padding={paddedOutside ? paddingCss : undefined} style:gap={row || column ? gapCss : undefined} {...group}>
   {#if header}
     <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
-  <div class="body" style:padding={paddedOutside ? undefined : paddingCss} style:gap={row ? undefined : gapCss}>{@render children()}</div>
+  <div class="body" style:padding={paddedOutside ? undefined : paddingCss} style:gap={row || column ? undefined : gapCss}>{@render children()}</div>
 </div>
 
 <style>
@@ -130,7 +132,13 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     align-items: center;
   }
 
+  .card.column {
+    display: flex;
+    flex-direction: column;
+  }
+
   .card.row > .body,
+  .card.column > .body,
   .card.block > .body {
     display: contents;
   }

@@ -6,6 +6,10 @@ import { Workspace } from "./workspace.svelte";
 
 const staging = vi.hoisted(() => ({ handOverFiles: vi.fn(), discardFiles: vi.fn() }));
 
+const sound = vi.hoisted(() => ({ playNoticeSound: vi.fn() }));
+
+vi.mock("../lib/noticeSound", () => sound);
+
 const daemon = vi.hoisted(() => ({
   runCommand: vi.fn(),
   startDaemon: vi.fn(),
@@ -83,8 +87,8 @@ function scriptKeys(argv: string[]): string[] {
 }
 
 function scriptKey(argv: string[]): string {
-  if (argv[0] === "approve" && argv[1] === "granted") {
-    return "approve granted";
+  if (argv[0] === "approve" && (argv[1] === "granted" || argv[1] === "quiet")) {
+    return `approve ${argv[1]}`;
   }
   if (argv[0] !== "session") {
     return argv[0] ?? "";
@@ -94,6 +98,19 @@ function scriptKey(argv: string[]): string {
 
 function replyWith(text: string): CommandOutcome {
   return { ok: true, reply: { kind: "done", text, notice: null, output: null } };
+}
+
+function quietReply(active: boolean): CommandOutcome {
+  return replyWith(
+    JSON.stringify({
+      quiet_from: "22:00",
+      quiet_to: "08:00",
+      quiet_active: active,
+      approval_remind: "2m0s",
+      approval_remind_min: "10s",
+      approval_remind_max: "1h0m0s",
+    }),
+  );
 }
 
 function refusedWith(reason: string): CommandOutcome {
@@ -244,6 +261,7 @@ beforeEach(() => {
     const fallback = ["set-budget", "archive"].includes(verb) ? accepted : sendOutcome;
     return outcomes[verb] ?? fallback;
   });
+  sound.playNoticeSound.mockReset();
   staging.handOverFiles.mockReset().mockResolvedValue(null);
   staging.discardFiles.mockReset().mockResolvedValue(null);
   daemon.startDaemon.mockReset().mockResolvedValue({ ok: true } satisfies StartOutcome);
@@ -1087,14 +1105,6 @@ describe("Workspace during a running turn", () => {
     });
   });
 
-  it("shows a refused interrupt even when refused messages are muted", async () => {
-    await openRunningTurn();
-    outcomes = { interrupt: refusedWith("no turn") };
-    workspace.mutedNotices = ["send.refused"];
-    await workspace.interrupt();
-    expect(workspace.sendNoticeFor(sessionName)?.interrupt).toBe(true);
-  });
-
   it("interrupts a session once however fast it is asked, and again once answered", async () => {
     await openRunningTurn();
     let answer: (outcome: CommandOutcome) => void = () => {};
@@ -1392,10 +1402,7 @@ describe("Workspace notifications", () => {
   });
 
   it("toasts an approval during quiet hours", async () => {
-    const lateEvening = new Date(2026, 0, 1, 23, 0).getTime();
-    vi.setSystemTime(lateEvening);
-    workspace.now = lateEvening;
-    workspace.quietHours = true;
+    scriptedReplies["approve quiet"] = quietReply(true);
     scriptedReplies.approve = replyWith("[]");
     await workspace.refresh();
     scriptedReplies.approve = replyWith(approvalJson);
@@ -1469,7 +1476,7 @@ describe("Workspace notifications", () => {
       expect(toastKeys()).toEqual([`pullRequestMerged:${sessionName}:10`]);
     });
 
-    it("keeps a session-less fleet notice in the drawer feed, never in a toast", async () => {
+    it("toasts a session-less fleet notice and keeps it in the list", async () => {
       await workspace.refresh();
       appFollows[0]?.emit({
         t: "notice",
@@ -1479,7 +1486,7 @@ describe("Workspace notifications", () => {
       });
       expect(workspace.notifications.map((item) => item.kind)).toEqual(["alert"]);
       expect(workspace.unreadNotifications).toBe(1);
-      expect(toastKeys()).toEqual([]);
+      expect(toastKeys()).toEqual(["fleet:4:125:mac"]);
     });
 
     it("shows a checks-red notice sent without a session, named by its arguments and dated by its frame", async () => {
@@ -1506,7 +1513,7 @@ describe("Workspace notifications", () => {
           number: "716",
         },
       ]);
-      expect(toastKeys()).toEqual([]);
+      expect(toastKeys()).toEqual(["fleet:5:128:fix-auth|716"]);
     });
 
     it("dates a fleet notice from the clock when its frame carries no time", async () => {
@@ -1597,7 +1604,7 @@ describe("Workspace notifications", () => {
     });
 
     it("keeps a merged pull request out of the toasts when its category is muted", async () => {
-      workspace.mutedNotices = ["pr.merged"];
+      workspace.mutedNotices = ["pullRequest"];
       await workspace.refresh();
       appFollows[0]?.emit(prMerged("9", "other", 1));
       expect(workspace.toast).toBeNull();
@@ -1640,10 +1647,7 @@ describe("Workspace notifications", () => {
     });
 
     it("keeps a provider outage out of the toasts during quiet hours", async () => {
-      const lateEvening = new Date(2026, 0, 1, 23, 0).getTime();
-      vi.setSystemTime(lateEvening);
-      workspace.now = lateEvening;
-      workspace.quietHours = true;
+      scriptedReplies["approve quiet"] = quietReply(true);
       await workspace.refresh();
       appFollows[0]?.emit(vendorDown(1));
       appFollows[0]?.emit(fallbackDown(2));
@@ -1651,7 +1655,7 @@ describe("Workspace notifications", () => {
     });
 
     it("keeps a provider outage out of the toasts when its category is muted", async () => {
-      workspace.mutedNotices = ["provider.fallback"];
+      workspace.mutedNotices = ["quota"];
       await workspace.refresh();
       appFollows[0]?.emit(vendorDown(1));
       appFollows[0]?.emit(fallbackDown(2));
@@ -1679,34 +1683,21 @@ describe("Workspace notifications", () => {
     });
 
     it("keeps a finished turn out of the toasts when its category is muted", async () => {
-      workspace.mutedNotices = ["turn.finished"];
+      workspace.mutedNotices = ["turn"];
       await workspace.refresh();
       appFollows[0]?.emit(turnDone("other", 4));
       expect(workspace.toast).toBeNull();
     });
 
     it("keeps a finished turn out of the toasts during quiet hours", async () => {
-      const lateEvening = new Date(2026, 0, 1, 23, 0).getTime();
-      vi.setSystemTime(lateEvening);
-      workspace.now = lateEvening;
-      workspace.quietHours = true;
+      scriptedReplies["approve quiet"] = quietReply(true);
       await workspace.refresh();
       appFollows[0]?.emit(turnDone("other", 4));
       expect(workspace.toast).toBeNull();
     });
 
-    it("toasts a finished turn during the day while quiet hours are on", async () => {
-      const midday = new Date(2026, 0, 1, 12, 0).getTime();
-      vi.setSystemTime(midday);
-      workspace.now = midday;
-      workspace.quietHours = true;
-      await workspace.refresh();
-      appFollows[0]?.emit(turnDone("other", 4));
-      expect(workspace.toasts).toHaveLength(1);
-    });
-
     it("always toasts a finished turn of a followed thread, muted category and open screen included", async () => {
-      workspace.mutedNotices = ["turn.finished"];
+      workspace.mutedNotices = ["turn"];
       workspace.toggleFollowedThread(sessionName);
       await workspace.refresh();
       workspace.select(sessionName);
@@ -1715,6 +1706,48 @@ describe("Workspace notifications", () => {
       workspace.toggleFollowedThread(sessionName);
       appFollows[0]?.emit(turnDone(sessionName, 5));
       expect(toastKeys()).toEqual([`turnFinished:${sessionName}:4`]);
+    });
+
+    it("keeps a followed thread quiet too while the daemon says do not disturb", async () => {
+      scriptedReplies["approve quiet"] = quietReply(true);
+      workspace.toggleFollowedThread("other");
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(workspace.toast).toBeNull();
+      expect(workspace.notifications.map((item) => item.key)).toEqual(["turnFinished:other:4"]);
+    });
+
+    it("toasts a finished turn when the quiet window is set but not running", async () => {
+      scriptedReplies["approve quiet"] = quietReply(false);
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(toastKeys()).toEqual(["turnFinished:other:4"]);
+    });
+
+    it("keeps a muted event in the list without a toast nor a sound", async () => {
+      workspace.mutedNotices = ["quota"];
+      await workspace.refresh();
+      appFollows[0]?.emit(vendorDown(1));
+      expect(workspace.toast).toBeNull();
+      expect(sound.playNoticeSound).not.toHaveBeenCalled();
+      expect(workspace.notifications).toHaveLength(1);
+    });
+
+    it("rings for a failure and stays silent for a finished turn", async () => {
+      workspace.noticeSound = "clear";
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 4));
+      expect(sound.playNoticeSound).not.toHaveBeenCalled();
+      appFollows[0]?.emit(turnDone("other", 5, "failed"));
+      expect(sound.playNoticeSound).toHaveBeenCalledExactlyOnceWith("clear");
+    });
+
+    it("shows the test notice whatever is muted, and leaves no trace of it in the list", () => {
+      workspace.mutedNotices = ["approval"];
+      workspace.sendTestNotice();
+      expect(workspace.toast?.item).toMatchObject({ kind: "alert", title: "notices.test.title" });
+      expect(sound.playNoticeSound).toHaveBeenCalledOnce();
+      expect(workspace.notifications).toEqual([]);
     });
 
     it("follows the app-wide feed once, and again after the daemon comes back", async () => {

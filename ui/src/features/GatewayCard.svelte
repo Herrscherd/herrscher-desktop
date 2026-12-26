@@ -8,7 +8,7 @@ import BrandMark from "./BrandMark.svelte";
 import GatewayChats from "./GatewayChats.svelte";
 import GatewayFact from "./GatewayFact.svelte";
 import GatewayPlaceTable from "./GatewayPlaceTable.svelte";
-import GatewayRefusal from "./GatewayRefusal.svelte";
+import SettingsRefusal from "./SettingsRefusal.svelte";
 
 interface Props {
   gateway: ListedGateway;
@@ -89,5 +89,5 @@ const tokenStore = $derived(facts?.token?.store === "keyring" ? t("gateways.toke
       </GatewayFact>
     {/if}
   {/if}
-  <GatewayRefusal {refusal} />
+  <SettingsRefusal {refusal} />
 </Card>

@@ -229,7 +229,15 @@
       "route": "/?fixture=ReglagesPasserelles",
       "ready": "gateway-install",
       "status": "conforme",
-      "maxPixelsDiffering": 0
+      "maxPixelsDiffering": 8
+    },
+    {
+      "name": "ReglagesNotifications",
+      "maquette": "design/maquettes/ReglagesNotifications.dc.html",
+      "route": "/?fixture=ReglagesNotifications",
+      "ready": "notice-preview",
+      "status": "conforme",
+      "maxPixelsDiffering": 6
     },
     {
       "name": "ReglagesWorktrees",

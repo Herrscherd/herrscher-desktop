@@ -54,6 +54,7 @@ import {
 } from "./gallery";
 import { gatewayVerbs, settingsGatewayList } from "./gateways";
 import drivenPage from "./img/driven-page.png?inline";
+import { noticeReplies, noticeVerbs, quietOff, quietRead } from "./notices";
 import {
   daemonVerbs,
   healthReply,
@@ -500,6 +501,7 @@ const quietDaemon = {
   "approve list --json": "[]",
   "approve granted --json": JSON.stringify({ granted: 0 }),
   "approve defaults --json": JSON.stringify(executionDefaults),
+  [quietRead]: JSON.stringify(quietOff),
   "ui contributions --json": JSON.stringify(fleetBrands),
   "ui catalog --json": "[]",
   "ui apps list --json": "[]",
@@ -2526,6 +2528,25 @@ function gatewaySettingsScreen(gateways: object[], listed: object | null): Fixtu
   };
 }
 
+function noticeSettingsScreen(
+  replies: Record<string, string>,
+  verbs: object[] = [],
+  refused: string[] = [],
+): FixtureScreen {
+  return {
+    kind: "section",
+    section: "notifications",
+    refused,
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
+      "commands --json": JSON.stringify([...daemonVerbs, ...verbs]),
+      "ui contributions --json": JSON.stringify(fleetBrands),
+      ...replies,
+    },
+  };
+}
+
 function worktreesScreen(replies: Record<string, string>): FixtureScreen {
   return {
     kind: "section",
@@ -2748,6 +2769,15 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     ...gatewaySettingsScreen(settingsGateways, settingsGatewayList),
     refused: [lineOf(gatewayListCall)],
   },
+  ReglagesNotifications: noticeSettingsScreen(noticeReplies, noticeVerbs),
+  ReglagesNotificationsSansCommande: noticeSettingsScreen({
+    [quietRead]: JSON.stringify(quietOff),
+  }),
+  ReglagesNotificationsRefuse: noticeSettingsScreen(
+    noticeReplies,
+    noticeVerbs,
+    Object.keys(noticeReplies),
+  ),
   ReglagesWorktrees: worktreesScreen(worktreesReplies),
   ReglagesWorktreesVide: worktreesScreen({
     ...worktreesReplies,

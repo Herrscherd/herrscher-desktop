@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Button, FileDiff, NoticeToast, Spacer, Text } from "../lib/ui";
 import { fixtureOverlay } from "../model/fixtureOverlay";
-import { type ToastEntry, toastLifetimeMilliseconds } from "../model/notifications";
+import { type ToastEntry, toastLifetimeMilliseconds, unreadCount } from "../model/notifications";
 import { notificationBody, notificationTitle } from "../model/notificationText";
 import type { Registry } from "../model/registry.svelte";
 import { titleOf } from "../model/sessions";
@@ -32,8 +32,14 @@ const text = $derived.by(() => {
   return host === "" ? sessionTitle : t("notifications.turnOn", { session: sessionTitle, host });
 });
 const others = $derived(
-  workspace.unreadNotifications - (workspace.readKeys.has(item.key) ? 0 : 1),
+  unreadCount(workspace.notifications.filter((other) => other.key !== item.key), workspace.readKeys),
 );
+const approval = $derived(
+  item.kind === "approval"
+    ? (workspace.approvals.find((candidate) => candidate.id === item.approvalId) ?? null)
+    : null,
+);
+const opens = $derived(item.session !== null || item.kind === "skillPending");
 
 function open(target: NotificationTarget) {
   const opened = item;
@@ -47,14 +53,24 @@ function open(target: NotificationTarget) {
 {/snippet}
 
 {#snippet actions()}
+  {#if approval !== null}
+    <Button size="sm" variant="primary" disabled={workspace.answeringApproval !== null} onclick={() => workspace.answerApproval(approval, "once")}>
+      {t("approval.allow")}
+    </Button>
+    <Button size="sm" variant="secondary" disabled={workspace.answeringApproval !== null} onclick={() => workspace.answerApproval(approval, "deny")}>
+      {t("approval.deny")}
+    </Button>
+  {/if}
   {#if item.kind === "turnFinished" && item.summary?.files !== 0}
     <Button size="sm" variant="secondary" icon={FileDiff} iconSize={13} disabled={!workspace.online} onclick={() => open("changes")}>
       {t("notifications.review")}
     </Button>
   {/if}
-  <Button size="sm" variant="ghost" disabled={!workspace.online} onclick={() => open("session")}>
-    {t("notifications.open")}
-  </Button>
+  {#if opens}
+    <Button size="sm" variant="ghost" disabled={!workspace.online} onclick={() => open("session")}>
+      {t("notifications.open")}
+    </Button>
+  {/if}
   <Spacer />
   {#if others > 0}
     <Button

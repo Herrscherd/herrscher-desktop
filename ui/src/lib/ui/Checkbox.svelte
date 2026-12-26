@@ -1,27 +1,36 @@
 <script lang="ts">
+import { tick } from "svelte";
 import Icon from "./Icon.svelte";
-import { Check } from "./icons";
+import { Check, Minus } from "./icons";
 
 interface Props {
   checked: boolean;
   label: string;
+  mixed?: boolean;
   disabled?: boolean;
   onchange?: (checked: boolean) => void;
 }
 
-let { checked = $bindable(false), label, disabled = false, onchange }: Props = $props();
+let { checked = $bindable(false), label, mixed = false, disabled = false, onchange }: Props = $props();
 
-function toggle(event: Event) {
-  checked = (event.currentTarget as HTMLInputElement).checked;
-  onchange?.(checked);
+async function toggle(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const asked = input.checked;
+  checked = asked;
+  onchange?.(asked);
+  await tick();
+  input.checked = checked;
+  input.indeterminate = mixed;
 }
 </script>
 
 <label class="checkbox" class:on={checked} class:disabled>
-  <input class="native" type="checkbox" aria-label={label} {checked} {disabled} onchange={toggle} />
+  <input class="native" type="checkbox" aria-label={label} {checked} indeterminate={mixed} {disabled} onchange={toggle} />
   <span class="box" aria-hidden="true">
     {#if checked}
       <Icon glyph={Check} size={11} strokeWidth={2.5} />
+    {:else if mixed}
+      <Icon glyph={Minus} size={11} strokeWidth={2.5} tone="di" />
     {/if}
   </span>
 </label>

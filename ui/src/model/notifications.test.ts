@@ -8,12 +8,12 @@ import {
   approvalNotifications,
   dismissToast,
   enqueueToast,
+  eventOf,
   feedOf,
   filteredNotifications,
   fleetNotificationOf,
   groupedByAge,
-  isNoticeMuted,
-  isQuietHour,
+  isAudible,
   markAllRead,
   markRead,
   type Notification,
@@ -135,34 +135,6 @@ describe("announcePending", () => {
   });
 });
 
-describe("quiet hours", () => {
-  const at = (hour: number, minute: number) => new Date(2026, 11, 7, hour, minute).getTime();
-
-  it("shows a notice at 21:59", () => {
-    expect(isQuietHour(at(21, 59))).toBe(false);
-  });
-
-  it("hides a notice from 22:00", () => {
-    expect(isQuietHour(at(22, 0))).toBe(true);
-  });
-
-  it("hides a notice up to 07:59", () => {
-    expect(isQuietHour(at(7, 59))).toBe(true);
-  });
-
-  it("shows a notice from 08:00", () => {
-    expect(isQuietHour(at(8, 0))).toBe(false);
-  });
-});
-
-describe("muted built-in notices", () => {
-  it("silences only the category it names", () => {
-    expect(isNoticeMuted(["send.failed"], "send.failed")).toBe(true);
-    expect(isNoticeMuted(["send.failed"], "send.refused")).toBe(false);
-    expect(isNoticeMuted([], "approval")).toBe(false);
-  });
-});
-
 function noticeFrame(session: string, seq: number, code: number, args: NoticeArg[]): EventFrame {
   return {
     t: "notice",
@@ -217,6 +189,7 @@ describe("a finished turn", () => {
       key: "turnFinished:fix-auth:7",
       session: "fix-auth",
       at: now,
+      failed: false,
       summary,
     });
   });
@@ -363,6 +336,35 @@ describe("filteredNotifications", () => {
 
   it("keeps everything without a filter", () => {
     expect(filteredNotifications(items, "all")).toEqual(items);
+  });
+});
+
+describe("the event a notification belongs to", () => {
+  const session = (code: number, ...args: NoticeArg[]) =>
+    kept(sessionNotificationOf(noticeFrame("fix-auth", 1, code, args), now));
+
+  it.each<[string, Notification, string]>([
+    ["a request", pending("a1"), "approval"],
+    ["a finished turn", kept(sessionNotificationOf(replyFrame(), now)), "turn"],
+    [
+      "a failed turn",
+      kept(sessionNotificationOf(replyFrame({ outcome: "failed" }), now)),
+      "failure",
+    ],
+    ["a killed command", session(131), "host"],
+    ["a provider outage", session(106, arg("Vendor", "a"), arg("Model", "b")), "quota"],
+    ["a merged pull request", session(62, arg("Number", "285")), "pullRequest"],
+    ["red checks", fleet(1, 128, arg("Name", "fix-auth"), arg("Number", "286")), "failure"],
+    ["a lost host", fleet(2, 125, arg("Host", "mac")), "host"],
+    [
+      "a low quota",
+      fleet(3, 126, arg("Backend", "a"), arg("Account", "b"), arg("Percent", "92")),
+      "quota",
+    ],
+    ["a pending skill", fleet(4, 127, arg("Key", "deploy")), "skill"],
+  ])("sorts %s", (_, item, event) => {
+    expect(eventOf(item)).toBe(event);
+    expect(isAudible(item)).toBe(event === "approval" || event === "failure");
   });
 });
 

@@ -12,6 +12,9 @@ export function notificationTitle(item: Notification, t: Translate): string {
     case "checksRed":
       return t("notifications.checksRed.title", { number: item.number });
     case "turnFinished":
+      if (item.failed) {
+        return t("notifications.turnFinished.failed");
+      }
       return item.summary?.readyToPush === true
         ? t("notifications.turnFinished.readyToPush")
         : t("notifications.kind.turnFinished");

@@ -77,7 +77,7 @@ if (initialFixture !== null) {
 $effect(() => {
   workspace.mutedNotices = registry.mutedNotices;
   workspace.turnsOnlyWhenAway = registry.turnsOnlyWhenAway;
-  workspace.quietHours = registry.quietHours;
+  workspace.noticeSound = registry.noticeSound;
 });
 
 $effect(() => {

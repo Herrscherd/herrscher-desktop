@@ -6,6 +6,7 @@ import {
   startDaemon,
 } from "../daemon";
 import { type Language, type Translate, translator } from "../i18n";
+import { type NoticeSound, playNoticeSound } from "../lib/noticeSound";
 import { callOf, read, reply, sendCall, type VerbCall } from "../verbs/call";
 import {
   sessionArchive,
@@ -71,19 +72,19 @@ import {
   announcePending,
   appendNotification,
   approvalNotifications,
-  type BuiltinNotice,
   dismissToast,
   enqueueToast,
+  eventOf,
   feedOf,
   fleetNotificationOf,
-  isNoticeMuted,
-  isQuietHour,
+  isAudible,
   isRecent,
   markAllRead,
   markRead,
   type Notification,
   sessionNotificationOf,
   type ToastEntry,
+  testNotification,
   unreadCount,
   visibleToast,
 } from "./notifications";
@@ -114,6 +115,7 @@ import { AgentDrafts } from "./profileDraft.svelte";
 import { type ProjectRow, parseProjectList, projectListVerb } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type HeldMessage, type QueuedMessage, settleQueued } from "./queue";
+import { QuietSource } from "./quietHours.svelte";
 import {
   followRetryDelay,
   retriesAutomatically,
@@ -153,11 +155,6 @@ export type CreateOutcome =
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure };
 
-const sendNoticeCategory: Record<SendNotice["kind"], BuiltinNotice> = {
-  refused: "send.refused",
-  failed: "send.failed",
-};
-
 export type SendNotice = { session: string; interrupt?: true } & (
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure }
@@ -184,6 +181,7 @@ const projectListMilliseconds = 60000;
 const grantedMilliseconds = 60000;
 const personMilliseconds = 60000;
 const identitiesMilliseconds = 60000;
+const quietMilliseconds = 60000;
 const pullRequestPollMilliseconds = 30000;
 const unknownEventTypeLimit = 16;
 const followSteadyMilliseconds = 30000;
@@ -204,11 +202,6 @@ function keptDraft<Kept extends Draft>(
 const pause = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
-const liveCategories: Partial<Record<Notification["kind"], BuiltinNotice>> = {
-  pullRequestMerged: "pr.merged",
-  alert: "provider.fallback",
-};
-
 export class Workspace {
   connection = $state<Connection>({ state: "checking" });
   everOnline = $state(false);
@@ -225,7 +218,7 @@ export class Workspace {
   appFollowLost = $state(false);
   windowFocused = $state(false);
   turnsOnlyWhenAway = $state(true);
-  quietHours = $state(false);
+  noticeSound = $state<NoticeSound>("none");
   queued = $state<HeldMessage | null>(null);
   pending = $state<QueuedMessage[]>([]);
   #delivering = $state.raw<readonly HeldMessage[]>([]);
@@ -244,6 +237,7 @@ export class Workspace {
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
   version = $state("");
   readonly health = new HealthSource();
+  readonly quiet = new QuietSource();
   readonly agentDrafts = new AgentDrafts();
   get gatewayChecks(): GatewayCheck[] {
     return this.health.gatewayChecks;
@@ -355,6 +349,7 @@ export class Workspace {
   #personFetchedAt: number | null = null;
   #identitiesFetchedAt: number | null = null;
   #grantedFetchedAt: number | null = null;
+  #quietFetchedAt: number | null = null;
   #pullRequestGenerations = new Map<string, number>();
   #pullRequestDetails = new Map<string, { number: number; details: PullRequestDetails }>();
   #watchedPullRequest: string | null = null;
@@ -945,12 +940,6 @@ export class Workspace {
   }
 
   #notify(notice: SendNotice) {
-    if (
-      notice.interrupt !== true &&
-      isNoticeMuted(this.mutedNotices, sendNoticeCategory[notice.kind])
-    ) {
-      return;
-    }
     this.sendNotices = { ...this.sendNotices, [notice.session]: notice };
   }
 
@@ -997,6 +986,10 @@ export class Workspace {
     const identitiesFetch = isDue(this.#identitiesFetchedAt, identitiesMilliseconds, now)
       ? loadAccountIdentities(language)
       : null;
+    if (isDue(this.#quietFetchedAt, quietMilliseconds, now)) {
+      this.#quietFetchedAt = now;
+      void this.quiet.refresh(language);
+    }
     const grantedFetch = isDue(this.#grantedFetchedAt, grantedMilliseconds, now)
       ? sendCall(grantedCall(), language)
       : null;
@@ -1091,10 +1084,7 @@ export class Workspace {
 
   #announceApprovals() {
     const items = approvalNotifications(this.approvals, this.approvalsReadAt);
-    this.#announce(
-      items,
-      this.#notificationsSeeded && !isNoticeMuted(this.mutedNotices, "approval"),
-    );
+    this.#announce(items, this.#notificationsSeeded);
     this.#notificationsSeeded = true;
   }
 
@@ -1237,48 +1227,62 @@ export class Workspace {
   #receiveFleet(frame: EventFrame) {
     const item = fleetNotificationOf(frame, frame.atMs ?? Date.now());
     if (item !== null) {
-      this.#keepNotified(item, false);
+      this.#keepNotified(item);
     }
   }
 
   #announceLive(session: string, frame: EventFrame) {
     const item = sessionNotificationOf(frame, frame.atMs ?? Date.now());
-    if (item !== null && this.#wanted(session, item)) {
-      this.#keepNotified(item, !this.#inQuietHours());
+    if (item !== null && !(item.kind === "turnFinished" && this.#inSight(session))) {
+      this.#keepNotified(item);
     }
   }
 
-  #wanted(session: string, item: Notification): boolean {
-    if (item.kind === "turnFinished") {
-      return (
-        this.followedThreads.has(session) ||
-        (!this.#watched(session) && !isNoticeMuted(this.mutedNotices, "turn.finished"))
-      );
-    }
-    const category = liveCategories[item.kind];
-    return category === undefined || !isNoticeMuted(this.mutedNotices, category);
+  #inSight(session: string): boolean {
+    return (
+      this.turnsOnlyWhenAway &&
+      this.windowFocused &&
+      session === this.selectedName &&
+      !this.followedThreads.has(session)
+    );
   }
 
-  #watched(session: string): boolean {
-    return this.turnsOnlyWhenAway && this.windowFocused && session === this.selectedName;
-  }
-
-  #keepNotified(item: Notification, toastable: boolean) {
+  #keepNotified(item: Notification) {
     this.#received = appendNotification(this.#received, item);
-    this.#announce([item], toastable && isRecent(item.at, Date.now()));
+    this.#announce([item], isRecent(item.at, Date.now()));
   }
 
-  #inQuietHours(): boolean {
-    return this.quietHours && isQuietHour(Date.now());
-  }
-
-  #announce(items: readonly Notification[], toast: boolean) {
-    const fresh = announcePending(this.#announced, items);
-    if (toast) {
-      for (const item of fresh) {
-        this.toasts = enqueueToast(this.toasts, item, Date.now());
-      }
+  #interrupts(item: Notification): boolean {
+    const event = eventOf(item);
+    if (event !== "approval" && this.quiet.settings?.active === true) {
+      return false;
     }
+    if (item.kind === "turnFinished" && this.followedThreads.has(item.session)) {
+      return true;
+    }
+    const inSight = item.session !== null && this.#inSight(item.session);
+    return !inSight && !this.mutedNotices.includes(event);
+  }
+
+  #announce(items: readonly Notification[], toastable: boolean) {
+    const fresh = announcePending(this.#announced, items);
+    const shown = toastable ? fresh.filter((item) => this.#interrupts(item)) : [];
+    for (const item of shown) {
+      this.toasts = enqueueToast(this.toasts, item, Date.now());
+    }
+    if (shown.some(isAudible)) {
+      this.playSound();
+    }
+  }
+
+  playSound() {
+    void playNoticeSound(this.noticeSound);
+  }
+
+  sendTestNotice() {
+    const now = Date.now();
+    this.toasts = enqueueToast(this.toasts, testNotification(now), now);
+    this.playSound();
   }
 
   #settle<T>(signal: SignalName, reading: SignalReading<T>, store: (value: T) => void) {

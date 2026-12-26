@@ -130,16 +130,26 @@ export function durationSeconds(text: string): number {
   return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
 }
 
-export function waitOptions(defaults: ExecutionDefaults): string[] {
-  const low = durationSeconds(defaults.waitMin);
-  const high = durationSeconds(defaults.waitMax);
-  const candidates = [...new Set([...approvalWaitPresets, defaults.waitMax, defaults.wait])];
-  return candidates
+export function durationChoices(
+  presets: readonly string[],
+  { current, min, max }: { current: string; min: string; max: string },
+): string[] {
+  const low = durationSeconds(min);
+  const high = durationSeconds(max);
+  return [...new Set([...presets, current])]
     .filter(
-      (wait) =>
-        wait === defaults.wait || (durationSeconds(wait) >= low && durationSeconds(wait) <= high),
+      (choice) =>
+        choice === current || (durationSeconds(choice) >= low && durationSeconds(choice) <= high),
     )
     .sort((left, right) => durationSeconds(left) - durationSeconds(right));
+}
+
+export function waitOptions({ wait, waitMin, waitMax }: ExecutionDefaults): string[] {
+  return durationChoices([...approvalWaitPresets, waitMax], {
+    current: wait,
+    min: waitMin,
+    max: waitMax,
+  });
 }
 
 export function costFromDraft(draft: string, max: number): number | null {

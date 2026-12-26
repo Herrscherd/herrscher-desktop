@@ -12,7 +12,7 @@ import {
 } from "../model/gatewayBoard";
 import { gatewayTitle } from "../model/gateways";
 import BrandMark from "./BrandMark.svelte";
-import GatewayRefusal from "./GatewayRefusal.svelte";
+import SettingsRefusal from "./SettingsRefusal.svelte";
 
 interface Props {
   defaults: GatewayDefaults;
@@ -78,5 +78,5 @@ function chooseSurfaces(index: string) {
 <Card bare fid="gateway-defaults">
   <SettingRow wrap title={t("gateways.defaults.surfaces")} description={t("gateways.defaults.surfacesHint")} control={surfacesControl} />
   <SettingRow wrap divided title={t("gateways.defaults.ask")} description={t("gateways.defaults.askHint")} control={askControl} />
-  <GatewayRefusal {refusal} />
+  <SettingsRefusal {refusal} />
 </Card>

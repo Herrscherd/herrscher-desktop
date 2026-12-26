@@ -32,6 +32,7 @@ export interface ChecksRed extends InSession {
 
 export interface TurnFinished extends InSession {
   kind: "turnFinished";
+  failed: boolean;
   summary: TurnSummary | null;
 }
 
@@ -54,10 +55,23 @@ export interface SkillPending extends Noted {
   sessions: number | null;
 }
 
-export type AlertTone = "warn" | "err";
+export const noticeEvents = [
+  "approval",
+  "turn",
+  "failure",
+  "pullRequest",
+  "host",
+  "quota",
+  "skill",
+] as const;
+
+export type NoticeEvent = (typeof noticeEvents)[number];
+
+export type AlertTone = "info" | "warn" | "err";
 
 export interface Alert extends Noted {
   kind: "alert";
+  event: NoticeEvent;
   title: MessageKey;
   detail: MessageKey;
   params: MessageParams;
@@ -72,6 +86,45 @@ export type Notification =
   | ProcessKilled
   | SkillPending
   | Alert;
+
+const eventOfKind: Record<Exclude<Notification["kind"], "alert" | "turnFinished">, NoticeEvent> = {
+  approval: "approval",
+  checksRed: "failure",
+  pullRequestMerged: "pullRequest",
+  processKilled: "host",
+  skillPending: "skill",
+};
+
+export function eventOf(item: Notification): NoticeEvent {
+  switch (item.kind) {
+    case "alert":
+      return item.event;
+    case "turnFinished":
+      return item.failed ? "failure" : "turn";
+    default:
+      return eventOfKind[item.kind];
+  }
+}
+
+const audibleEvents: ReadonlySet<NoticeEvent> = new Set(["approval", "failure"]);
+
+export function isAudible(item: Notification): boolean {
+  return audibleEvents.has(eventOf(item));
+}
+
+export function testNotification(at: number): Alert {
+  return {
+    kind: "alert",
+    key: `test:${at}`,
+    session: null,
+    at,
+    event: "approval",
+    title: "notices.test.title",
+    detail: "notices.test.detail",
+    params: {},
+    tone: "info",
+  };
+}
 
 export interface ToastEntry {
   item: Notification;
@@ -144,6 +197,7 @@ function turnFinishedOf(
     key: `turnFinished:${reply.session}:${reply.seq}`,
     session: reply.session,
     at,
+    failed: reply.outcome === "failed",
     summary: reply.summary,
   };
 }
@@ -193,6 +247,7 @@ function providerAlertOf(
     key: `sessionNotice:${session}:${seq}`,
     session,
     at,
+    event: "quota",
     title,
     detail: look.key,
     params: look.params,
@@ -223,9 +278,17 @@ export function fleetNotificationOf(frame: EventFrame, at: number): Notification
   const key = fleetKeyOf(frame.seq, notice);
   switch (notice.code) {
     case noticeCodes.hostOffline:
-      return fleetAlert(notice, key, at, "notifications.fleet.hostOffline", "err");
+      return fleetAlert(notice, key, at, {
+        event: "host",
+        title: "notifications.fleet.hostOffline",
+        tone: "err",
+      });
     case noticeCodes.quotaLow:
-      return fleetAlert(notice, key, at, "notifications.fleet.quotaLow", "warn");
+      return fleetAlert(notice, key, at, {
+        event: "quota",
+        title: "notifications.fleet.quotaLow",
+        tone: "warn",
+      });
     case noticeCodes.skillPending:
       return skillPendingOf(notice, key, at);
     case noticeCodes.checksRed:
@@ -239,8 +302,7 @@ function fleetAlert(
   notice: Notice,
   key: string,
   at: number,
-  title: MessageKey,
-  tone: AlertTone,
+  about: Pick<Alert, "event" | "title" | "tone">,
 ): Alert {
   const look = noticeLook(notice);
   return {
@@ -248,17 +310,20 @@ function fleetAlert(
     key,
     session: null,
     at,
-    title,
     detail: look.key,
     params: look.params,
-    tone,
+    ...about,
   };
 }
 
 function skillPendingOf(notice: Notice, key: string, at: number): Notification {
   const skill = argOf(notice, "Key");
   if (skill === "") {
-    return fleetAlert(notice, key, at, "notifications.fleet.skillPending", "warn");
+    return fleetAlert(notice, key, at, {
+      event: "skill",
+      title: "notifications.fleet.skillPending",
+      tone: "warn",
+    });
   }
   return {
     kind: "skillPending",
@@ -274,7 +339,11 @@ function checksRedOf(notice: Notice, key: string, at: number): Notification {
   const session = argOf(notice, "Name");
   const number = argOf(notice, "Number");
   if (session === "" || number === "") {
-    return fleetAlert(notice, key, at, "notifications.checksRed", "err");
+    return fleetAlert(notice, key, at, {
+      event: "failure",
+      title: "notifications.checksRed",
+      tone: "err",
+    });
   }
   return {
     kind: "checksRed",
@@ -326,7 +395,7 @@ function isActionable(item: Notification): boolean {
 
 function isFailure(item: Notification): boolean {
   return (
-    item.kind === "checksRed" ||
+    eventOf(item) === "failure" ||
     item.kind === "processKilled" ||
     (item.kind === "alert" && item.tone === "err")
   );
@@ -441,27 +510,4 @@ export function dismissToast(toasts: readonly ToastEntry[], key: string): ToastE
 
 export function visibleToast(toasts: readonly ToastEntry[], now: number): ToastEntry | null {
   return liveToasts(toasts, now).at(-1) ?? null;
-}
-
-export const builtinNotices = [
-  "approval",
-  "turn.finished",
-  "send.failed",
-  "send.refused",
-  "pr.merged",
-  "provider.fallback",
-] as const;
-
-export type BuiltinNotice = (typeof builtinNotices)[number];
-
-export function isNoticeMuted(muted: readonly string[], category: BuiltinNotice): boolean {
-  return muted.includes(category);
-}
-
-const quietHoursStart = 22;
-const quietHoursEnd = 8;
-
-export function isQuietHour(at: number): boolean {
-  const hour = new Date(at).getHours();
-  return hour >= quietHoursStart || hour < quietHoursEnd;
 }

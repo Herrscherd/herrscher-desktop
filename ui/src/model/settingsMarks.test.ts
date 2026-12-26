@@ -11,17 +11,13 @@ function snapshotOf(checks: { group: string; name: string; state: string }[]): H
 }
 
 describe("settingsMark", () => {
-  it("counts the gateways of the daemon beside their entry", () => {
+  it("counts the gateways of the daemon and the surfaces the app ships beside their entry", () => {
     const snapshot = snapshotOf([
       { group: "gateways", name: "discord", state: "ok" },
       { group: "gateways", name: "telegram", state: "off" },
       { group: "backends", name: "claude", state: "ok" },
     ]);
-    expect(settingsMark("passerelles", snapshot)).toEqual({ kind: "count", count: 2 });
-  });
-
-  it("shows no count when the daemon has no gateway", () => {
-    expect(settingsMark("passerelles", snapshotOf([]))).toBeNull();
+    expect(settingsMark("passerelles", snapshot)).toEqual({ kind: "count", count: 4 });
   });
 
   it.each(["degraded", "down"])("alerts beside the providers when one is %s", (state) => {

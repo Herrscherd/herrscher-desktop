@@ -5,7 +5,7 @@ import { failureLead } from "../model/failure";
 import { terminalCommand } from "../model/follow";
 import type { DeviceAccess } from "../model/gatewayBoard";
 import type { Reading } from "../model/listing";
-import GatewayRefusal from "./GatewayRefusal.svelte";
+import SettingsRefusal from "./SettingsRefusal.svelte";
 
 interface Props {
   access: DeviceAccess | null;
@@ -59,5 +59,5 @@ const enabled = $derived(access?.enabled ?? (phones.ok && phones.value > 0));
     </Stack>
     <Switch label={t("gateways.web")} disabled={frozen} bind:checked={() => enabled, onaccess} />
   </Stack>
-  <GatewayRefusal {refusal} />
+  <SettingsRefusal {refusal} />
 </Card>

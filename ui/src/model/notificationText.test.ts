@@ -28,7 +28,7 @@ const killed: ProcessKilled = {
 };
 
 function turn(summary: TurnSummary | null): TurnFinished {
-  return { ...noted, kind: "turnFinished", summary };
+  return { ...noted, kind: "turnFinished", failed: false, summary };
 }
 
 function bodyOf(item: Notification) {
