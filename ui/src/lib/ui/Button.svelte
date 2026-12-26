@@ -259,7 +259,7 @@ const descriptionId = `${uid}-description`;
   }
 
   .button[data-variant="ghost"] {
-    color: var(--mu);
+    color: var(--ghost-ink, var(--mu));
     font-weight: 400;
   }
 

@@ -13,21 +13,24 @@ import {
   SquareTerminal,
   Stack,
 } from "../lib/ui";
-import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
+import { type BuiltinShortcutId, shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { editableFolder, openInEditor } from "../model/editor";
 import { terminalCommand } from "../model/follow";
 import { settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
+import type { SessionSurfacesState } from "../model/sessionSurfacesState.svelte";
 import type { Session } from "../model/sessions";
-import type { SurfacePickerState } from "../model/surfacePicker.svelte";
+import type { SurfaceId } from "../model/surfaceMenu";
 import type { Workspace } from "../model/workspace.svelte";
 import FollowMenu from "./FollowMenu.svelte";
+import SurfaceMenu from "./SurfaceMenu.svelte";
 
 interface Props {
   session: Session;
   workspace: Workspace;
   registry: Registry;
-  surfaces: SurfacePickerState;
+  surfaces: SessionSurfacesState;
+  onsurface: (surface: SurfaceId, whole: boolean) => void;
   panelOpen: boolean;
   failure: string;
   ontogglepanel: () => void;
@@ -41,6 +44,7 @@ let {
   workspace,
   registry,
   surfaces,
+  onsurface,
   panelOpen,
   failure = $bindable(),
   ontogglepanel,
@@ -50,10 +54,12 @@ let {
 }: Props = $props();
 
 const { t } = useLocale();
-const paletteKeys = $derived(
-  shortcutKeysOf(shortcutOf("palette", globalThis.navigator?.platform ?? "", registry.shortcuts), t),
-);
+const paletteKeys = $derived(keysOf("palette"));
 const folder = $derived(editableFolder(session));
+
+function keysOf(shortcut: BuiltinShortcutId): string[] {
+  return shortcutKeysOf(shortcutOf(shortcut, globalThis.navigator?.platform ?? "", registry.shortcuts), t);
+}
 
 async function copyTerminal() {
   try {
@@ -61,6 +67,15 @@ async function copyTerminal() {
     failure = "";
   } catch {
     failure = t("follow.copyFailed");
+  }
+}
+
+function open(surface: SurfaceId, whole: boolean) {
+  surfaces.menuOpen = false;
+  if (surface !== "editor") {
+    onsurface(surface, whole);
+  } else if (folder !== null) {
+    void edit(folder);
   }
 }
 
@@ -81,10 +96,10 @@ async function edit(path: string) {
 <IconButton
   glyph={PanelRightOpen}
   label={t("surfaces.open")}
-  expanded={surfaces.open}
+  expanded={surfaces.menuOpen}
   expandedFill={false}
-  controls="surface-picker"
-  onclick={() => surfaces.toggle()}
+  controls="surface-menu"
+  onclick={() => (surfaces.menuOpen = true)}
 />
 {#if folder !== null}
   <IconButton glyph={CodeGlyph} label={t("follow.editor")} onclick={() => edit(folder)} />
@@ -102,3 +117,13 @@ async function edit(path: string) {
   active={panelOpen}
   onclick={ontogglepanel}
 />
+{#if surfaces.menuOpen}
+  <SurfaceMenu
+    {session}
+    daemonOnline={workspace.online}
+    editableFolder={folder}
+    menuKeys={keysOf("surfaces")}
+    onopen={open}
+    onclose={() => (surfaces.menuOpen = false)}
+  />
+{/if}

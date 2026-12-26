@@ -35,9 +35,10 @@ import { contextRatio } from "../model/overview";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { reviewRoute, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
+import type { SessionSurfacesState } from "../model/sessionSurfacesState.svelte";
 import { titleOf } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
-import type { SurfacePickerState } from "../model/surfacePicker.svelte";
+import type { SurfaceId } from "../model/surfaceMenu";
 import type { Workspace } from "../model/workspace.svelte";
 import AwaitingChip from "./AwaitingChip.svelte";
 import HomeWidgets from "./HomeWidgets.svelte";
@@ -57,7 +58,8 @@ interface Props {
   ontogglepanel: () => void;
   ontogglefocus: () => void;
   onopenpalette: () => void;
-  surfaces: SurfacePickerState;
+  surfaces: SessionSurfacesState;
+  onsurface: (surface: SurfaceId, whole: boolean) => void;
   side?: Snippet | undefined;
 }
 
@@ -73,6 +75,7 @@ let {
   ontogglefocus,
   onopenpalette,
   surfaces,
+  onsurface,
   side,
 }: Props = $props();
 
@@ -166,6 +169,7 @@ const menuEntries = $derived.by<MenuAction[]>(() => {
         {workspace}
         {registry}
         {surfaces}
+        {onsurface}
         {panelOpen}
         {ontogglepanel}
         {onopenpalette}

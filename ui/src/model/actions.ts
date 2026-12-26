@@ -51,6 +51,7 @@ export const actionDeclarations = {
     palette: true,
     guard: "always",
   },
+  openSurface: { label: "surfaces.open", scope: "sessions", palette: true, guard: "selection" },
   reviewFiles: {
     label: "palette.action.reviewFiles",
     scope: "review",
@@ -110,6 +111,7 @@ export function isScreenAction(action: ActionId): action is ScreenActionId {
 export const shortcutActions = {
   palette: "palette",
   focus: "toggleFocus",
+  surfaces: "openSurface",
   zoomIn: "zoomIn",
   zoomOut: "zoomOut",
   zoomReset: "zoomReset",
