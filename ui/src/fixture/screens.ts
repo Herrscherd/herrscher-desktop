@@ -11,13 +11,21 @@ import codexMark from "./brands/codex.svg?raw";
 import cursorMark from "./brands/cursor.svg?raw";
 import discordMark from "./brands/discord.svg?raw";
 import geminiMark from "./brands/gemini.svg?raw";
+import githubMark from "./brands/github.svg?raw";
 import grokMark from "./brands/grok.svg?raw";
 import ollamaMark from "./brands/ollama.svg?raw";
 import openrouterMark from "./brands/openrouter.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { dayMs, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
-import { type FixtureFrame, mainSession, mainTurns, salonTurns, threadTurns } from "./events";
+import {
+  type FixtureFrame,
+  mainSession,
+  mainTurns,
+  notifiedTurns,
+  salonTurns,
+  threadTurns,
+} from "./events";
 import {
   browseParams,
   browseReplies,
@@ -1590,27 +1598,29 @@ const threadDetails: Record<string, Partial<FleetSession>> = {
   },
 };
 
+const threadApprovals = [
+  {
+    id: "approbation-essais",
+    session: mainSession,
+    tool: "Bash",
+    subject: "go test ./core/contracts/... -run Schema",
+    always_rule: "go test",
+    age: 40_000_000_000,
+  },
+  {
+    id: "approbation-schema",
+    session: "schema-draft",
+    tool: "Bash",
+    subject: "go test ./core/contracts/...",
+    always_rule: "go test",
+    age: 40_000_000_000,
+  },
+];
+
 const threadReplies: Record<string, string> = {
   ...protocolReplies,
   ...fleetReplies(withDetails(threadDetails)),
-  "approve list --json": JSON.stringify([
-    {
-      id: "approbation-essais",
-      session: mainSession,
-      tool: "Bash",
-      subject: "go test ./core/contracts/... -run Schema",
-      always_rule: "go test",
-      age: 40_000_000_000,
-    },
-    {
-      id: "approbation-schema",
-      session: "schema-draft",
-      tool: "Bash",
-      subject: "go test ./core/contracts/...",
-      always_rule: "go test",
-      age: 40_000_000_000,
-    },
-  ]),
+  "approve list --json": JSON.stringify(threadApprovals),
 };
 
 const lineageDetails: Record<string, Partial<FleetSession>> = {
@@ -2017,6 +2027,12 @@ const fleetScreenReplies: Record<string, string> = {
   "approve granted --json": JSON.stringify({ granted: 14, remote: 7 }),
 };
 
+const readNotifications = [
+  `pullRequestMerged:${mainSession}:284`,
+  "processKilled:clippy-vogt-interface:2",
+  "fleet:1:127:worktree-pr|4",
+];
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   EtatEnCours: {
     kind: "session",
@@ -2240,6 +2256,36 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { visited: [conversationPlace] },
     pinned: protocolPins,
     replies: fleetScreenReplies,
+  },
+  Notifications: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: {
+      visited: [fleetPlace],
+      notifications: { read: readNotifications, toastLeft: 62 },
+    },
+    events: notifiedTurns,
+    replies: {
+      ...mainReplies,
+      ...reviewModeChanges(pullRequestHead),
+      [`session pr comments --name=${mainSession} --json`]: "[]",
+      "health --json": JSON.stringify(followHealth),
+      "project list --json": JSON.stringify(
+        protocolProjects.map((project) =>
+          project.name === "herrscher" ? { ...project, repos: [branchChoices.repo] } : project,
+        ),
+      ),
+      "approve list --json": JSON.stringify([
+        ...threadApprovals,
+        ...protocolApprovals.filter(({ id }) => id === "approbation-roblox"),
+      ]),
+      "ui contributions --json": JSON.stringify([
+        ...fleetBrands,
+        ...galleryBundles,
+        brandBundle("github", githubMark),
+      ]),
+    },
   },
   Palette: {
     kind: "view",

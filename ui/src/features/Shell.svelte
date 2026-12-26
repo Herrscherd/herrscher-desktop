@@ -73,6 +73,7 @@ let newSessionOpen = $state(fixtureOverlay()?.newSession ?? false);
 let newSessionForm = $state.raw<SessionForm>({});
 let firstRunChecked = false;
 let paletteOpen = $state(fixtureOverlay()?.palette !== undefined);
+const shownNotifications = fixtureOverlay()?.notifications;
 let sessionSearch = $state<HTMLInputElement | null>(null);
 let pinned = $state<ReadonlySet<string>>(readNames(nameSetStorage(), pinnedStorageKey));
 let viewportWidth = $state(window.innerWidth);
@@ -107,6 +108,13 @@ const listSelection = $derived.by(() => {
 });
 const history = new NavigationHistory(fixtureOverlay()?.visited);
 let settingsNavOpen = $state(false);
+
+if (shownNotifications !== undefined) {
+  untrack(() => {
+    workspace.readKeys = new Set(shownNotifications.read);
+    workspace.drawerOpen = true;
+  });
+}
 
 $effect(() => {
   const place = { route: registry.route, session: workspace.selectedName };

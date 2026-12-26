@@ -63,26 +63,23 @@ import { followedStorageKey, nameSetStorage, readNames, toggleName, writeNames }
 import { type SessionDraft, sessionCreation, sessionNameFor } from "./newSession";
 import {
   announcePending,
-  appendFleetNotice,
+  appendNotification,
   approvalNotifications,
   type BuiltinNotice,
-  type DrawerItem,
   dismissToast,
   enqueueToast,
-  type FleetNotice,
   feedOf,
-  fleetNoticeOf,
+  fleetNotificationOf,
   isNoticeMuted,
   isQuietHour,
+  isRecent,
   markAllRead,
   markRead,
-  pullRequestMergedOf,
-  sessionNoticeOf,
+  type Notification,
+  sessionNotificationOf,
   type ToastEntry,
-  type ToastItem,
-  turnFinishedOf,
   unreadCount,
-  visibleToasts,
+  visibleToast,
 } from "./notifications";
 import {
   type Approval,
@@ -126,6 +123,7 @@ import { type Session, type SessionListing, sessionListVerb, withTitles } from "
 import { readSignal, type SignalFault, type SignalName, type SignalReading } from "./signals";
 import { type DailySpend, dailySpendVerb, parseDailySpend, spendOfLocalDay } from "./spend";
 import { attachmentsParam, type StagedFile } from "./stagedCopies";
+import { parentChain } from "./subagents";
 
 export type { HeldMessage, QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
@@ -198,6 +196,11 @@ function keptDraft<Kept extends Draft>(
 
 const pause = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+
+const liveCategories: Partial<Record<Notification["kind"], BuiltinNotice>> = {
+  pullRequestMerged: "pr.merged",
+  alert: "provider.fallback",
+};
 
 export class Workspace {
   connection = $state<Connection>({ state: "checking" });
@@ -274,7 +277,8 @@ export class Workspace {
     readNames(nameSetStorage(), followedStorageKey),
   );
   sessionModes = $state.raw<Readonly<Record<string, SessionMode>>>({});
-  fleetNotices = $state.raw<FleetNotice[]>([]);
+  #received = $state.raw<readonly Notification[]>([]);
+  #shownConversation = $state<string | null>(null);
 
   readonly selected = $derived(
     this.sessions.find((session) => session.name === this.selectedName) ?? null,
@@ -303,15 +307,18 @@ export class Workspace {
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
 
   readonly notifications = $derived(
-    feedOf<DrawerItem>([
-      ...approvalNotifications(this.approvals, this.approvalsReadAt),
-      ...this.fleetNotices,
+    feedOf<Notification>([
+      ...approvalNotifications(
+        this.approvals.filter(({ session }) => !this.#isShown(session)),
+        this.approvalsReadAt,
+      ),
+      ...this.#received,
     ]),
   );
 
   readonly unreadNotifications = $derived(unreadCount(this.notifications, this.readKeys));
 
-  readonly toastView = $derived(visibleToasts(this.toasts, this.now));
+  readonly toast = $derived(visibleToast(this.toasts, this.now));
 
   readonly visibleSendNotice = $derived(
     this.selectedName === null ? null : this.sendNoticeFor(this.selectedName),
@@ -495,6 +502,22 @@ export class Workspace {
 
   markAllNotificationsRead() {
     this.readKeys = markAllRead(this.readKeys, this.notifications);
+  }
+
+  showConversation(name: string): () => void {
+    this.#shownConversation = name;
+    return () => {
+      if (this.#shownConversation === name) {
+        this.#shownConversation = null;
+      }
+    };
+  }
+
+  #isShown(session: string): boolean {
+    const shown = this.#shownConversation;
+    return (
+      session === shown || parentChain(this.sessions, session).some(({ name }) => name === shown)
+    );
   }
 
   openNotification(item: { key: string; session: string }) {
@@ -1202,46 +1225,44 @@ export class Workspace {
   }
 
   #receiveFleet(frame: EventFrame) {
-    const notice = fleetNoticeOf(frame, frame.atMs ?? Date.now());
-    if (notice !== null) {
-      this.fleetNotices = appendFleetNotice(this.fleetNotices, notice);
+    const item = fleetNotificationOf(frame, frame.atMs ?? Date.now());
+    if (item !== null) {
+      this.#keepNotified(item, false);
     }
   }
 
   #announceLive(session: string, frame: EventFrame) {
-    if (frame.t === "notice") {
-      this.#announceOne(pullRequestMergedOf(session, frame.notice, Date.now()), "pr.merged", true);
-      this.#announceOne(sessionNoticeOf(session, frame, Date.now()), "provider.fallback", true);
+    const item = sessionNotificationOf(frame, frame.atMs ?? Date.now());
+    if (item !== null && this.#wanted(session, item)) {
+      this.#keepNotified(item, !this.#inQuietHours());
     }
-    if (frame.t === "reply") {
-      const finished = turnFinishedOf(session, frame, Date.now());
-      if (finished !== null && this.followedThreads.has(session)) {
-        this.#announce([finished], !this.#inQuietHours());
-        return;
-      }
-      this.#announceOne(finished, "turn.finished", !this.#watched(session));
+  }
+
+  #wanted(session: string, item: Notification): boolean {
+    if (item.kind === "turnFinished") {
+      return (
+        this.followedThreads.has(session) ||
+        (!this.#watched(session) && !isNoticeMuted(this.mutedNotices, "turn.finished"))
+      );
     }
+    const category = liveCategories[item.kind];
+    return category === undefined || !isNoticeMuted(this.mutedNotices, category);
   }
 
   #watched(session: string): boolean {
     return this.turnsOnlyWhenAway && this.windowFocused && session === this.selectedName;
   }
 
-  #announceOne(item: ToastItem | null, category: BuiltinNotice, toastable: boolean) {
-    if (item === null) {
-      return;
-    }
-    this.#announce(
-      [item],
-      toastable && !isNoticeMuted(this.mutedNotices, category) && !this.#inQuietHours(),
-    );
+  #keepNotified(item: Notification, toastable: boolean) {
+    this.#received = appendNotification(this.#received, item);
+    this.#announce([item], toastable && isRecent(item.at, Date.now()));
   }
 
   #inQuietHours(): boolean {
     return this.quietHours && isQuietHour(Date.now());
   }
 
-  #announce(items: readonly ToastItem[], toast: boolean) {
+  #announce(items: readonly Notification[], toast: boolean) {
     const fresh = announcePending(this.#announced, items);
     if (toast) {
       for (const item of fresh) {

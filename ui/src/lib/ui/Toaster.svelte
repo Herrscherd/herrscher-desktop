@@ -16,10 +16,10 @@ let { label, children }: Props = $props();
 <style>
   .toaster {
     position: fixed;
-    right: 16px;
-    bottom: 16px;
+    right: var(--space-12);
+    bottom: var(--space-12);
     z-index: 40;
-    width: min(360px, calc(100vw - 32px));
+    width: min(300px, calc(100vw - 24px));
     display: flex;
     flex-direction: column;
     align-items: stretch;

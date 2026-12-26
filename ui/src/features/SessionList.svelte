@@ -144,7 +144,7 @@ let liveOnly = $state(false);
       <Chip size="xs">{shortVersion(version)}</Chip>
     {/if}
     <Spacer />
-    <NotificationsDrawer {workspace} />
+    <NotificationsDrawer {workspace} {registry} />
     <IconButton glyph={ArrowLeft} size="sm" glyphSize={15} label={t("navigation.previous")} disabled={!history.hasPrevious} onclick={onprevious} />
     <IconButton glyph={ArrowRight} size="sm" glyphSize={15} label={t("navigation.next")} disabled={!history.hasNext} onclick={onnext} />
   {/snippet}

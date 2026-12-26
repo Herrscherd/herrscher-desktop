@@ -1,65 +1,162 @@
 import type { MessageKey, MessageParams } from "../i18n";
-import type { EventFrame, TurnOutcome } from "./eventFrame";
+import type { EventFrame, TurnOutcome, TurnSummary } from "./eventFrame";
 import { type Notice, noticeLook } from "./health";
 import type { Approval } from "./overview";
+import { startOfDay } from "./time";
 
-export interface NotificationItem {
-  kind: "approval";
+interface Noted {
   key: string;
-  session: string;
   at: number;
+  session: string | null;
+}
+
+interface InSession extends Noted {
+  session: string;
+}
+
+export interface ApprovalRequested extends InSession {
+  kind: "approval";
   approvalId: string;
   tool: string;
   subject: string;
 }
 
-export interface PullRequestMerged {
-  kind: "pullRequestMerged";
-  key: string;
-  session: string;
-  at: number;
+export interface ChecksRed extends InSession {
+  kind: "checksRed";
   number: string;
+  test: string;
+  platform: string;
+  failed: number | null;
+  total: number | null;
 }
 
-export interface TurnFinished {
+export interface TurnFinished extends InSession {
   kind: "turnFinished";
-  key: string;
-  session: string;
-  at: number;
+  summary: TurnSummary | null;
 }
 
-export interface SessionNotice {
-  kind: "sessionNotice";
-  key: string;
-  session: string;
-  at: number;
+export interface PullRequestMerged extends InSession {
+  kind: "pullRequestMerged";
+  number: string;
+  title: string;
+}
+
+export interface ProcessKilled extends InSession {
+  kind: "processKilled";
+  command: string;
+  host: string;
+  limitBytes: number | null;
+}
+
+export interface SkillPending extends Noted {
+  kind: "skillPending";
+  skill: string;
+  sessions: number | null;
+}
+
+export type AlertTone = "warn" | "err";
+
+export interface Alert extends Noted {
+  kind: "alert";
   title: MessageKey;
   detail: MessageKey;
   params: MessageParams;
+  tone: AlertTone;
 }
 
-export type ToastItem = NotificationItem | PullRequestMerged | TurnFinished | SessionNotice;
+export type Notification =
+  | ApprovalRequested
+  | ChecksRed
+  | TurnFinished
+  | PullRequestMerged
+  | ProcessKilled
+  | SkillPending
+  | Alert;
 
 export interface ToastEntry {
-  item: ToastItem;
+  item: Notification;
   shownAt: number;
 }
 
 export const toastLifetimeMilliseconds = 6000;
-export const toastLimit = 3;
 
-export const sessionPullRequestMergedCode = 62;
-const pullRequestNumberArg = "Number";
+const noticeCodes = {
+  pullRequestMerged: 62,
+  providerDown: 106,
+  fallbackDown: 107,
+  hostOffline: 125,
+  quotaLow: 126,
+  skillPending: 127,
+  checksRed: 128,
+  memoryCeiling: 131,
+  memoryCeilingLimit: 132,
+} as const;
 
-export function pullRequestMergedOf(
-  session: string,
-  notice: Notice | null,
-  at: number,
-): PullRequestMerged | null {
-  if (notice === null || notice.code !== sessionPullRequestMergedCode) {
+function argOf(notice: Notice, name: string): string {
+  return notice.args.find((arg) => arg.name === name)?.value ?? "";
+}
+
+const wholeNumber = /^\d+$/;
+
+function countOf(notice: Notice, name: string): number | null {
+  const value = argOf(notice, name);
+  return wholeNumber.test(value) ? Number(value) : null;
+}
+
+interface NoticeFrame {
+  session: string;
+  seq: number;
+  notice: Notice;
+}
+
+export function sessionNotificationOf(frame: EventFrame, at: number): Notification | null {
+  if (frame.t === "reply") {
+    return turnFinishedOf(frame, at);
+  }
+  if (frame.t !== "notice" || frame.notice === null) {
     return null;
   }
-  const number = notice.args.find((arg) => arg.name === pullRequestNumberArg)?.value ?? "";
+  const { session, seq, notice } = frame;
+  switch (notice.code) {
+    case noticeCodes.pullRequestMerged:
+      return pullRequestMergedOf({ session, seq, notice }, at);
+    case noticeCodes.memoryCeiling:
+    case noticeCodes.memoryCeilingLimit:
+      return processKilledOf({ session, seq, notice }, at);
+    case noticeCodes.providerDown:
+      return providerAlertOf({ session, seq, notice }, "notifications.fleet.vendorDown", at);
+    case noticeCodes.fallbackDown:
+      return providerAlertOf({ session, seq, notice }, "notifications.fleet.fallbackDown", at);
+    default:
+      return null;
+  }
+}
+
+function turnFinishedOf(
+  reply: Extract<EventFrame, { t: "reply" }>,
+  at: number,
+): TurnFinished | null {
+  if (!reply.done || !endsATurn(reply.outcome)) {
+    return null;
+  }
+  return {
+    kind: "turnFinished",
+    key: `turnFinished:${reply.session}:${reply.seq}`,
+    session: reply.session,
+    at,
+    summary: reply.summary,
+  };
+}
+
+function endsATurn(outcome: TurnOutcome | null): boolean {
+  return outcome !== "interrupted";
+}
+
+function pullRequestMergedOf(
+  { session, notice }: NoticeFrame,
+  at: number,
+): PullRequestMerged | null {
+  const number = argOf(notice, "Number");
   if (number === "") {
     return null;
   }
@@ -69,64 +166,44 @@ export function pullRequestMergedOf(
     session,
     at,
     number,
+    title: argOf(notice, "Title"),
   };
 }
 
-const sessionNoticeTitles = new Map<number, MessageKey>([
-  [106, "notifications.fleet.vendorDown"],
-  [107, "notifications.fleet.fallbackDown"],
-]);
-
-export function sessionNoticeOf(
-  session: string,
-  frame: EventFrame,
-  at: number,
-): SessionNotice | null {
-  if (frame.t !== "notice" || frame.notice === null) {
-    return null;
-  }
-  const title = sessionNoticeTitles.get(frame.notice.code);
-  if (title === undefined) {
-    return null;
-  }
-  const look = noticeLook(frame.notice);
+function processKilledOf({ session, seq, notice }: NoticeFrame, at: number): ProcessKilled {
   return {
-    kind: "sessionNotice",
-    key: `sessionNotice:${session}:${frame.seq}`,
+    kind: "processKilled",
+    key: `processKilled:${session}:${seq}`,
+    session,
+    at,
+    command: argOf(notice, "Command"),
+    host: argOf(notice, "Host"),
+    limitBytes: countOf(notice, "Limit"),
+  };
+}
+
+function providerAlertOf(
+  { session, seq, notice }: NoticeFrame,
+  title: MessageKey,
+  at: number,
+): Alert {
+  const look = noticeLook(notice);
+  return {
+    kind: "alert",
+    key: `sessionNotice:${session}:${seq}`,
     session,
     at,
     title,
     detail: look.key,
     params: look.params,
-  };
-}
-
-export interface ReplyState {
-  done: boolean;
-  outcome: TurnOutcome | null;
-  seq: number;
-}
-
-export function turnFinishedOf(
-  session: string,
-  reply: ReplyState,
-  at: number,
-): TurnFinished | null {
-  if (!reply.done || reply.outcome === "interrupted") {
-    return null;
-  }
-  return {
-    kind: "turnFinished",
-    key: `turnFinished:${session}:${reply.seq}`,
-    session,
-    at,
+    tone: "err",
   };
 }
 
 export function approvalNotifications(
   approvals: readonly Approval[],
   readAt: number,
-): NotificationItem[] {
+): ApprovalRequested[] {
   return approvals.map((approval) => ({
     kind: "approval",
     key: `approval:${approval.id}`,
@@ -138,115 +215,78 @@ export function approvalNotifications(
   }));
 }
 
-export type FleetTone = "warn" | "err";
-
-interface FleetLook {
-  title: MessageKey;
-  detail: MessageKey;
-  args: readonly string[];
-  tone: FleetTone;
-  sessionArg?: string;
-}
-
-const fleetLooks = new Map<number, FleetLook>([
-  [
-    125,
-    {
-      title: "notifications.fleet.hostOffline",
-      detail: "notifications.fleet.hostOffline.detail",
-      args: ["Host"],
-      tone: "err",
-    },
-  ],
-  [
-    126,
-    {
-      title: "notifications.fleet.quotaLow",
-      detail: "notifications.fleet.quotaLow.detail",
-      args: ["Backend", "Account", "Percent"],
-      tone: "warn",
-    },
-  ],
-  [
-    127,
-    {
-      title: "notifications.fleet.skillPending",
-      detail: "notifications.fleet.skillPending.detail",
-      args: ["Key"],
-      tone: "warn",
-    },
-  ],
-  [
-    128,
-    {
-      title: "notifications.fleet.checksRed",
-      detail: "notifications.fleet.checksRed.detail",
-      args: ["Name", "Number"],
-      tone: "err",
-      sessionArg: "Name",
-    },
-  ],
-]);
-
-const unknownNoticeKey: MessageKey = "health.notice.unknown";
-
-export interface FleetNotice {
-  kind: "fleet";
-  key: string;
-  at: number;
-  title: MessageKey;
-  tone: FleetTone;
-  detail: MessageKey;
-  params: MessageParams;
-  session: string | null;
-}
-
-export function fleetNoticeOf(frame: EventFrame, at: number): FleetNotice | null {
+export function fleetNotificationOf(frame: EventFrame, at: number): Notification | null {
   if (frame.t !== "notice" || frame.session !== "" || frame.notice === null) {
     return null;
   }
-  const notice = frame.notice;
-  const look = fleetLooks.get(notice.code);
-  if (look === undefined) {
-    return null;
-  }
+  const { notice } = frame;
   const key = fleetKeyOf(frame.seq, notice);
-  const session = openedSessionOf(look, notice);
-  const params: MessageParams = {};
-  for (const argName of look.args) {
-    const arg = notice.args.find((candidate) => candidate.name === argName);
-    if (arg === undefined) {
-      return {
-        kind: "fleet",
-        key,
-        at,
-        title: look.title,
-        tone: look.tone,
-        detail: unknownNoticeKey,
-        params: { code: notice.code },
-        session,
-      };
-    }
-    params[argName.toLowerCase()] = arg.value;
+  switch (notice.code) {
+    case noticeCodes.hostOffline:
+      return fleetAlert(notice, key, at, "notifications.fleet.hostOffline", "err");
+    case noticeCodes.quotaLow:
+      return fleetAlert(notice, key, at, "notifications.fleet.quotaLow", "warn");
+    case noticeCodes.skillPending:
+      return skillPendingOf(notice, key, at);
+    case noticeCodes.checksRed:
+      return checksRedOf(notice, key, at);
+    default:
+      return null;
   }
+}
+
+function fleetAlert(
+  notice: Notice,
+  key: string,
+  at: number,
+  title: MessageKey,
+  tone: AlertTone,
+): Alert {
+  const look = noticeLook(notice);
   return {
-    kind: "fleet",
+    kind: "alert",
     key,
+    session: null,
     at,
-    title: look.title,
-    tone: look.tone,
-    detail: look.detail,
-    params,
-    session,
+    title,
+    detail: look.key,
+    params: look.params,
+    tone,
   };
 }
 
-function openedSessionOf(look: FleetLook, notice: Notice): string | null {
-  if (look.sessionArg === undefined) {
-    return null;
+function skillPendingOf(notice: Notice, key: string, at: number): Notification {
+  const skill = argOf(notice, "Key");
+  if (skill === "") {
+    return fleetAlert(notice, key, at, "notifications.fleet.skillPending", "warn");
   }
-  const name = notice.args.find((arg) => arg.name === look.sessionArg)?.value ?? "";
-  return name === "" ? null : name;
+  return {
+    kind: "skillPending",
+    key,
+    session: null,
+    at,
+    skill,
+    sessions: countOf(notice, "Sessions"),
+  };
+}
+
+function checksRedOf(notice: Notice, key: string, at: number): Notification {
+  const session = argOf(notice, "Name");
+  const number = argOf(notice, "Number");
+  if (session === "" || number === "") {
+    return fleetAlert(notice, key, at, "notifications.checksRed", "err");
+  }
+  return {
+    kind: "checksRed",
+    key,
+    session,
+    at,
+    number,
+    test: argOf(notice, "Test"),
+    platform: argOf(notice, "Platform"),
+    failed: countOf(notice, "Failed"),
+    total: countOf(notice, "Total"),
+  };
 }
 
 function fleetKeyOf(seq: number, notice: Notice): string {
@@ -254,19 +294,17 @@ function fleetKeyOf(seq: number, notice: Notice): string {
   return `fleet:${seq}:${notice.code}:${values}`;
 }
 
-export const fleetNoticeLimit = 50;
+export const receivedLimit = 50;
 
-export function appendFleetNotice(
-  notices: readonly FleetNotice[],
-  notice: FleetNotice,
-): FleetNotice[] {
-  if (notices.some((candidate) => candidate.key === notice.key)) {
-    return [...notices];
+export function appendNotification(
+  received: readonly Notification[],
+  item: Notification,
+): Notification[] {
+  if (received.some((candidate) => candidate.key === item.key)) {
+    return [...received];
   }
-  return [...notices, notice].slice(-fleetNoticeLimit);
+  return [...received, item].slice(-receivedLimit);
 }
-
-export type DrawerItem = NotificationItem | FleetNotice;
 
 export function feedOf<T extends { key: string; at: number }>(items: readonly T[]): T[] {
   const unique = new Map<string, T>();
@@ -278,27 +316,66 @@ export function feedOf<T extends { key: string; at: number }>(items: readonly T[
   return [...unique.values()].sort((left, right) => right.at - left.at);
 }
 
-export function bodyOfNotification(item: ToastItem): string {
-  switch (item.kind) {
-    case "approval":
-      return item.subject;
-    case "pullRequestMerged":
-      return `#${item.number}`;
-    case "turnFinished":
-      return "";
-    case "sessionNotice":
-      return "";
-  }
+export const notificationFilters = ["all", "actionable", "failures", "pullRequests"] as const;
+
+export type NotificationFilter = (typeof notificationFilters)[number];
+
+function isActionable(item: Notification): boolean {
+  return item.kind === "approval" || item.kind === "checksRed" || item.kind === "skillPending";
 }
 
-const toastTitleKeys = {
-  approval: "notifications.kind.approval",
-  pullRequestMerged: "notifications.kind.pullRequestMerged",
-  turnFinished: "notifications.kind.turnFinished",
-} as const;
+function isFailure(item: Notification): boolean {
+  return (
+    item.kind === "checksRed" ||
+    item.kind === "processKilled" ||
+    (item.kind === "alert" && item.tone === "err")
+  );
+}
 
-export function toastTitleKey(item: ToastItem): MessageKey {
-  return item.kind === "sessionNotice" ? item.title : toastTitleKeys[item.kind];
+function isAboutPullRequest(item: Notification): boolean {
+  return item.kind === "checksRed" || item.kind === "pullRequestMerged";
+}
+
+const keeps: Record<NotificationFilter, (item: Notification) => boolean> = {
+  all: () => true,
+  actionable: isActionable,
+  failures: isFailure,
+  pullRequests: isAboutPullRequest,
+};
+
+export function filteredNotifications(
+  items: readonly Notification[],
+  filter: NotificationFilter,
+): Notification[] {
+  return items.filter(keeps[filter]);
+}
+
+export type NotificationAge = "now" | "today" | "older";
+
+export interface NotificationGroup {
+  age: NotificationAge;
+  items: Notification[];
+}
+
+export const recentMilliseconds = 60 * 60 * 1000;
+
+export function isRecent(at: number, now: number): boolean {
+  return now - at < recentMilliseconds;
+}
+
+export function ageOf(item: Notification, now: number): NotificationAge {
+  if (item.kind === "approval" || isRecent(item.at, now)) {
+    return "now";
+  }
+  return item.at >= startOfDay(new Date(now)) ? "today" : "older";
+}
+
+const ages: readonly NotificationAge[] = ["now", "today", "older"];
+
+export function groupedByAge(items: readonly Notification[], now: number): NotificationGroup[] {
+  return ages
+    .map((age) => ({ age, items: items.filter((item) => ageOf(item, now) === age) }))
+    .filter((group) => group.items.length > 0);
 }
 
 export function unreadCount(items: readonly { key: string }[], read: ReadonlySet<string>): number {
@@ -348,7 +425,7 @@ export function liveToasts(toasts: readonly ToastEntry[], now: number): ToastEnt
 
 export function enqueueToast(
   toasts: readonly ToastEntry[],
-  item: ToastItem,
+  item: Notification,
   now: number,
 ): ToastEntry[] {
   const live = liveToasts(toasts, now);
@@ -362,13 +439,8 @@ export function dismissToast(toasts: readonly ToastEntry[], key: string): ToastE
   return toasts.filter((toast) => toast.item.key !== key);
 }
 
-export function visibleToasts(
-  toasts: readonly ToastEntry[],
-  now: number,
-): { shown: ToastEntry[]; hidden: number } {
-  const live = liveToasts(toasts, now);
-  const shown = live.slice(-toastLimit).reverse();
-  return { shown, hidden: live.length - shown.length };
+export function visibleToast(toasts: readonly ToastEntry[], now: number): ToastEntry | null {
+  return liveToasts(toasts, now).at(-1) ?? null;
 }
 
 export const builtinNotices = [

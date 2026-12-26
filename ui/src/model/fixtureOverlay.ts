@@ -20,6 +20,7 @@ export interface FixtureOverlay {
   agentDraft?: Partial<AgentValues>;
   agentMemoryQuery?: string;
   visited?: readonly Place[];
+  notifications?: { read: readonly string[]; toastLeft: number };
 }
 
 const overlayKey = Symbol();

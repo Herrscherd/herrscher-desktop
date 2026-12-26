@@ -26,6 +26,7 @@ interface Props {
   hugging?: boolean | undefined;
   above?: boolean | undefined;
   filling?: boolean | undefined;
+  scrolling?: boolean | undefined;
   headFid?: string | undefined;
   footFid?: string | undefined;
   inset?: { top: number; right: number } | undefined;
@@ -56,6 +57,7 @@ let {
   hugging = false,
   above = false,
   filling = false,
+  scrolling = false,
   headFid = undefined,
   footFid = undefined,
   inset = undefined,
@@ -207,12 +209,14 @@ $effect(() => {
       class:fixed
       class:above
       class:beside
+      class:scrolling
       class:padded={padded !== false}
       class:roomy={padded === "roomy"}
       class:whole={headless && flush}
       class:placed={inset !== undefined}
       class:compact={compactHead}
       style:top={pinned ? `${placement.top}px` : undefined}
+      style:--pop-top={`${placement.top}px`}
       style:left={fixed || inset !== undefined ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
       role="dialog"
@@ -375,12 +379,17 @@ $effect(() => {
     max-height: calc(var(--popover-beside-max-height) - 2px);
   }
 
-  .pop.beside .head,
-  .pop.beside .foot {
+  .pop.scrolling > .column {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - var(--pop-top) - var(--space-12));
+  }
+
+  .pop:is(.beside, .scrolling) :is(.head, .foot) {
     flex: none;
   }
 
-  .pop.beside .content {
+  .pop:is(.beside, .scrolling) .content {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;

@@ -70,6 +70,15 @@
       "maxPixelsDiffering": 12
     },
     {
+      "name": "Notifications",
+      "maquette": "design/maquettes/Notifications.dc.html",
+      "route": "/?fixture=Notifications",
+      "ready": "notifications",
+      "maquetteReady": "div.pop[aria-label=\"Notifications\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 55
+    },
+    {
       "name": "Palette",
       "maquette": "design/maquettes/Palette.dc.html",
       "route": "/?fixture=Palette",

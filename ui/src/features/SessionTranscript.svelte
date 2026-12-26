@@ -120,6 +120,8 @@ $effect(() => {
   }
 });
 
+$effect(() => workspace.showConversation(session.name));
+
 $effect(() => {
   void session.name;
   return () => dictation.cancel();

@@ -21,6 +21,7 @@ import {
 } from "../protocol/validators";
 import { type Notice, noticeOfRow } from "./health";
 import { type ReplyTable, replyTableOf } from "./replyTable";
+import { isRow } from "./wire";
 
 export type EventType = (typeof EventTypeValues)[number];
 export type ToolState = (typeof ToolCallStateValues)[number];
@@ -77,6 +78,15 @@ export interface InjectedBlock {
   items: number | null;
 }
 
+const testVerdicts = ["passed", "failed"] as const;
+
+export interface TurnSummary {
+  files: number | null;
+  tests: (typeof testVerdicts)[number] | null;
+  durationMs: number | null;
+  readyToPush: boolean;
+}
+
 interface Envelope {
   protocol: number | null;
   session: string;
@@ -104,6 +114,7 @@ export type EventFrame =
         outcome: TurnOutcome | null;
         cost: number;
         injected: InjectedBlock[];
+        summary: TurnSummary | null;
       }
     >
   | Frame<"abandoned">
@@ -330,6 +341,18 @@ function menuOf(value: unknown): MenuPayload | null {
   };
 }
 
+function turnSummaryOf(value: unknown): TurnSummary | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  return {
+    files: integerOf(value.files),
+    tests: choice(value.tests, testVerdicts),
+    durationMs: integerOf(value.duration_ms),
+    readyToPush: value.ready_to_push === true,
+  };
+}
+
 function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFrame {
   switch (t) {
     case "chunk":
@@ -364,6 +387,7 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
         outcome: choice(fields.outcome, TurnOutcomeValues),
         cost: typeof fields.cost === "number" && Number.isFinite(fields.cost) ? fields.cost : 0,
         injected: listOf(fields.injected, injectedBlockOf),
+        summary: turnSummaryOf(fields.summary),
       };
     case "closed":
       return { ...envelope, t, value: choice(fields.value, ClosedValueValues) };
