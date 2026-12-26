@@ -3,6 +3,7 @@ import { NoticeParams } from "../protocol/constants";
 import { tolerates } from "../protocol/guard";
 import type * as Wire from "../protocol/types";
 import { validateNotice, validateNoticeArg } from "../protocol/validators";
+import { type DaemonLanguage, daemonLanguageOf } from "./daemonLanguage";
 import { type SelfToolsCheck, selfToolsCheckOf } from "./mcp";
 import { vendorHealthGroup } from "./vendors";
 import { decodeJson, isRow, type Row, text } from "./wire";
@@ -52,6 +53,7 @@ export interface HealthDaemon {
   pid: number;
   version: string;
   socket: string;
+  language?: DaemonLanguage;
 }
 
 export interface HealthSnapshot {
@@ -185,11 +187,13 @@ export function parseHealth(json: string): HealthSnapshot | null {
       checks.push(check);
     }
   }
+  const language = daemonLanguageOf(text(decoded, "language"));
   return {
     daemon: {
       pid: typeof decoded.pid === "number" ? decoded.pid : 0,
       version: text(decoded, "version"),
       socket: text(decoded, "socket"),
+      ...(language === null ? {} : { language }),
     },
     checks,
     selfTools: selfToolsCheckOf(decoded.checks),

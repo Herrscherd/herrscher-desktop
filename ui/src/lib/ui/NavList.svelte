@@ -1,16 +1,18 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
+interface Props extends Fidable {
   id?: string | undefined;
   label: string;
+  fill?: boolean;
   children: Snippet;
 }
 
-let { id = undefined, label, children }: Props = $props();
+let { id = undefined, label, fill = false, fid = undefined, children }: Props = $props();
 </script>
 
-<nav {id} aria-label={label}>
+<nav {id} class:fill aria-label={label} data-fid={fid}>
   {@render children()}
 </nav>
 
@@ -18,5 +20,13 @@ let { id = undefined, label, children }: Props = $props();
   nav {
     max-height: min(60vh, 420px);
     overflow-y: auto;
+  }
+
+  .fill {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    padding: 0 var(--space-8);
+    scrollbar-width: thin;
   }
 </style>

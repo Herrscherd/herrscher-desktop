@@ -73,7 +73,7 @@ onMount(() => {
   />
 {:else}
   <span class="text-field-group" class:mono class:invalid class:fixed={width !== undefined} style:width style:--field-inset={inset}>
-    <span class="text-field-affix" aria-hidden="true">{prefix}</span>
+    <span class="text-field-affix" aria-hidden="true">{mono ? prefix : `${prefix} `}</span>
     <input
       bind:this={input}
       class="text-field-bare"
@@ -83,7 +83,7 @@ onMount(() => {
       spellcheck="false"
       aria-label={label}
       aria-describedby={describedby}
-    aria-invalid={invalid || undefined}
+      aria-invalid={invalid || undefined}
       {placeholder}
       {inputmode}
       bind:value
@@ -118,15 +118,15 @@ onMount(() => {
     display: inline-flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: var(--space-4);
     box-sizing: border-box;
     height: 28px;
     min-width: 0;
-    padding: 0 var(--field-inset, var(--space-8));
+    padding: 0 var(--field-inset);
     border-radius: 7px;
     background: var(--field-tint, var(--field-fill));
     box-shadow: inset 0 0 0 1px var(--input);
-    font: var(--fs-12-5) / 1 var(--font);
+    font-size: var(--fs-12-5);
+    line-height: var(--lh-18-125);
     color: var(--tx);
   }
 
@@ -164,7 +164,7 @@ onMount(() => {
 
   .text-field-affix {
     flex: 0 0 auto;
-    color: var(--mu);
+    white-space: pre;
     font-variant-numeric: tabular-nums;
   }
 
@@ -180,6 +180,7 @@ onMount(() => {
     border: 0;
     background: none;
     font: inherit;
+    font-feature-settings: inherit;
     color: inherit;
     font-variant-numeric: tabular-nums;
     outline: none;

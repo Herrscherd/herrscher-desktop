@@ -4,8 +4,8 @@ import { settingsLayoutFor, stacksSettingsNav } from "./settingsLayout";
 
 const standardSections = [
   "appearance",
-  "health",
-  "apps",
+  "diagnostic",
+  "components",
   "hosts",
   "privacy",
   "surfaces",

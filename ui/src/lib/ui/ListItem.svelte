@@ -71,6 +71,7 @@ let {
   }
 
   .item.dense {
+    flex: none;
     width: 100%;
     height: 26px;
     margin: 0;

@@ -81,10 +81,10 @@
       "name": "ModeRevue",
       "maquette": "design/maquettes/ModeRevue.dc.html",
       "route": "/?fixture=ModeRevue",
-      "ready": "review-footer",
+      "ready": "review-merge",
       "maquetteReady": "text=Commits 7",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 69
     },
     {
       "name": "SessionSuivre",
@@ -127,8 +127,8 @@
       "maquette": "design/maquettes/ReglagesExecution.dc.html",
       "route": "/?fixture=ReglagesExecution",
       "ready": "approvals-projects",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 6
     },
     {
       "name": "SessionMemoire",
@@ -159,7 +159,7 @@
     {
       "name": "ModeRevueAgeLong",
       "route": "/?fixture=ModeRevueAgeLong",
-      "ready": "review-footer",
+      "ready": "review-thread-resolve",
       "inside": [
         {
           "inner": "review-thread-resolve",
@@ -243,10 +243,18 @@
     {
       "name": "ReglagesConfidentialite",
       "route": "/?fixture=ReglagesConfidentialite",
+      "ready": "privacy-shares",
+      "inside": [],
+      "untruncated": ["privacy-shares"],
+      "oneLine": ["privacy-shares"]
+    },
+    {
+      "name": "ReglagesAccesPc",
+      "route": "/?fixture=ReglagesAccesPc",
       "ready": "privacy-devices",
       "inside": [],
-      "untruncated": ["privacy-shares", "privacy-devices"],
-      "oneLine": ["privacy-shares", "privacy-devices"]
+      "untruncated": ["privacy-devices"],
+      "oneLine": ["privacy-devices"]
     },
     {
       "name": "Flotte",

@@ -353,7 +353,7 @@ describe("session notices of the provider fallback", () => {
   it("translates the message of the announcement with its parameters", () => {
     const item = sessionItem(106, [arg("Vendor", "anthropic"), arg("Model", "haiku")]);
     expect(translator("fr")(item.detail, item.params)).toBe(
-      "Le fournisseur anthropic est en panne : une nouvelle session démarre sur le modèle de repli haiku",
+      "Le provider anthropic est en panne : une nouvelle session démarre sur le modèle de repli haiku",
     );
   });
 

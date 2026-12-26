@@ -32,6 +32,7 @@ const changes = {
   base: "origin/master",
   mergeBase: "3f2a",
   head: "9c1d2e3f4a5b",
+  headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
   files: [
     {
       path: "core/new.go",
@@ -62,6 +63,7 @@ describe("parseChanges", () => {
     expect(parseChanges(JSON.stringify(changes))).toEqual({
       base: "origin/master",
       head: "9c1d2e3f4a5b",
+      headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
       files: [
         {
           path: "core/new.go",
@@ -151,6 +153,11 @@ describe("parseChanges", () => {
 });
 
 describe("patchLines", () => {
+  it("ne compte pas de ligne après le saut final du patch", () => {
+    const lines = patchLines("@@ -88,2 +97,1 @@\n-a\n b\n");
+    expect(lines.map((line) => line.text)).toEqual(["@@ -88,2 +97,1 @@", "-a", " b"]);
+  });
+
   it("hides the git header and keeps the hunks and the changed lines of a patch", () => {
     const lines = patchLines(
       [

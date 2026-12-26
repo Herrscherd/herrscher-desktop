@@ -7,9 +7,14 @@ import {
   Button,
   Card,
   Chip,
+  DashedNote,
   type DataColumn,
   DataTable,
+  Eye,
+  type IconGlyph,
   Notice,
+  Pencil,
+  Plus,
   Preformatted,
   Progress,
   Segmented,
@@ -21,6 +26,7 @@ import {
   Switch,
   Text,
   TextField,
+  Zap,
 } from "../lib/ui";
 import {
   approvalRuleCommand,
@@ -28,6 +34,7 @@ import {
   ruleDecisionLook,
   ruleOriginKey,
   ruleRemovalCall,
+  ruleTarget,
   ruleTargetSegments,
   type ScopedRule,
   spendGaps,
@@ -42,15 +49,18 @@ import {
 import { daemonResource } from "../model/daemonResource.svelte";
 import { formatDuration } from "../model/duration";
 import {
-  approvalModeChoices,
+  type DefaultModeChoice,
+  defaultModeChoices,
   durationSeconds,
   type ExecutionDefaultsChange,
   executionDefaultsWriteCall,
   loadExecutionDefaults,
+  type QuickMode,
   waitOptions,
 } from "../model/executionDefaults";
 import { failureDetail, failureLead } from "../model/failure";
 import { dollarSign, formatDollars } from "../model/format";
+import { SettingsWrite } from "../model/settingsWrite.svelte";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 import SettingsPage from "./SettingsPage.svelte";
@@ -67,7 +77,7 @@ const rules = daemonResource(() => loadScopedApprovalRules(language), { online: 
 const spend = daemonResource(() => loadSpendLastDay(language), { online: () => daemonOnline });
 const month = daemonResource(() => loadSpendMonth(language), { online: () => daemonOnline });
 const execution = daemonResource(() => loadExecutionDefaults(language), { online: () => daemonOnline });
-let executionFailure = $state<Failure | null>(null);
+const executionWrite = new SettingsWrite(() => execution.reload());
 let removal = $state<Failure | null>(null);
 let adding = $state(false);
 let projectDetail = $state(false);
@@ -99,9 +109,8 @@ const shareToneAt = (index: number): "share-1" | "share-2" | "share-3" | "share-
 const projectSegments = $derived(
   monthShares.map((share, index) => ({ percent: share.percent, tone: shareToneAt(index) })),
 );
-const modeOptions = $derived(
-  approvalModeChoices.map((mode) => ({ value: mode, label: t(`newSession.approval.${mode}`) })),
-);
+const quickModeIcons: Record<QuickMode, IconGlyph> = { plan: Eye, "accept-edits": Pencil, auto: Zap };
+const modeOptions = $derived(defaultModeChoices(current?.mode ?? "").map(modeOption));
 const waitChoices = $derived<SelectOption[]>(
   current === null
     ? []
@@ -131,11 +140,22 @@ const columns = $derived<DataColumn[]>([
   { key: "actions", label: "", width: "6%", compactWidth: "auto" },
 ]);
 
-async function changeExecution(change: ExecutionDefaultsChange): Promise<boolean> {
-  const failure = await callFailure(executionDefaultsWriteCall(change), language);
-  executionFailure = failure;
-  await execution.reload();
-  return failure === null;
+function changeExecution(change: ExecutionDefaultsChange): Promise<boolean> {
+  return executionWrite.run("execution", () => callFailure(executionDefaultsWriteCall(change), language));
+}
+
+function modeOption(choice: DefaultModeChoice) {
+  if (choice.kind === "quick") {
+    return {
+      value: choice.mode as string,
+      label: t(`approvals.execution.mode.${choice.mode}`),
+      glyph: quickModeIcons[choice.mode],
+    };
+  }
+  return {
+    value: choice.mode,
+    label: choice.known === null ? choice.mode : t(`newSession.approval.${choice.known}`),
+  };
 }
 
 function capProblem(field: CapField, max: number): string | undefined {
@@ -212,10 +232,9 @@ const projectsDescription = $derived(
 
 {#snippet subagentsControl()}
   <Switch
-    checked={current?.subagents ?? false}
+    bind:checked={() => current?.subagents ?? false, (next) => void changeExecution({ subagents: next })}
     label={t("approvals.execution.subagents")}
     disabled={current === null}
-    onchange={(next) => void changeExecution({ subagents: next })}
   />
 {/snippet}
 
@@ -224,6 +243,7 @@ const projectsDescription = $derived(
     bind:value={sessionCap.text}
     width="90px"
     prefix={dollarSign}
+    inset="var(--space-9)"
     inputmode="decimal"
     label={t("approvals.execution.sessionCost")}
     placeholder={t("approvals.execution.noCap")}
@@ -242,6 +262,7 @@ const projectsDescription = $derived(
       bind:value={dayCap.text}
       width="90px"
       prefix={dollarSign}
+      inset="var(--space-9)"
       inputmode="decimal"
       label={t("approvals.execution.dayCost")}
       placeholder={t("approvals.execution.noCap")}
@@ -263,10 +284,9 @@ const projectsDescription = $derived(
 
 {#snippet subscriptionsControl()}
   <Switch
-    checked={current?.subscriptions ?? false}
+    bind:checked={() => current?.subscriptions ?? false, (next) => void changeExecution({ subscriptions: next })}
     label={t("approvals.execution.subscriptions")}
     disabled={current === null}
-    onchange={(next) => void changeExecution({ subscriptions: next })}
   />
 {/snippet}
 
@@ -281,8 +301,11 @@ const projectsDescription = $derived(
   {:else if key === "motif"}
     <Stack direction="column" gap={1} scrollX>
       {#if row.kind === "rule"}
-        {@const segments = ruleTargetSegments(row.scoped.rule)}
-        <Text size="caption" tone="tx" mono truncate={!compact} wrap={compact ? "words" : "normal"}>{#each segments as segment, index (index)}{#if index > 0}<Break />{/if}{segment}{/each}</Text>
+        {#if compact}
+          <Text size="caption" tone="tx" mono wrap="words">{#each ruleTargetSegments(row.scoped.rule) as segment, index (index)}{#if index > 0}<Break />{/if}{segment}{/each}</Text>
+        {:else}
+          <Text size="caption" tone="tx" mono truncate>{ruleTarget(row.scoped.rule)}</Text>
+        {/if}
       {:else}
         <Text size="sm" tone="di" wrap={compact ? "words" : "normal"}>{failureLead(row.unreadable.failure, t)}</Text>
       {/if}
@@ -297,11 +320,14 @@ const projectsDescription = $derived(
       <Text size="md" tone="di">{originLabel(row.scoped)}</Text>
     {/if}
   {:else if row.kind === "rule"}
-    <ActionMenu
-      label={t("approvals.rules.actions")}
-      size="sm"
-      actions={[{ label: t("approvals.rules.remove"), onselect: () => removeRule(row.scoped) }]}
-    />
+    <Stack direction="row" justify="end">
+      <ActionMenu
+        label={t("approvals.rules.actions")}
+        size="sm"
+        glyphSize={14}
+        actions={[{ label: t("approvals.rules.remove"), onselect: () => removeRule(row.scoped) }]}
+      />
+    </Stack>
   {/if}
 {/snippet}
 
@@ -312,11 +338,11 @@ const projectsDescription = $derived(
 
   <SettingsSection title={t("approvals.section.approvals")}>
     <Card bare>
-      {#if executionFailure !== null}
+      {#if executionWrite.failure !== null}
         <Stack paddingCss="var(--space-12) var(--space-14)">
           <Notice
-            lead={failureLead(executionFailure, t)}
-            detail={failureDetail(executionFailure, t)}
+            lead={failureLead(executionWrite.failure, t)}
+            detail={failureDetail(executionWrite.failure, t)}
           />
         </Stack>
       {/if}
@@ -332,7 +358,7 @@ const projectsDescription = $derived(
     <Card bare>
       {#snippet header()}
         <Stack grow><Text size="md" weight={500} tone="fg">{t("approvals.rules.title")}</Text></Stack>
-        <Button variant="ghost" size="sm" width={127} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
+        <Button variant="ghost" size="sm" icon={Plus} iconSize={12} pressed={adding} onclick={() => { adding = !adding; }}>{t("approvals.rules.add")}</Button>
       {/snippet}
       {#if adding}
         <Stack direction="column" gap={2} paddingCss="var(--space-12) var(--space-14)">
@@ -348,16 +374,17 @@ const projectsDescription = $derived(
       {/if}
       <DaemonSection resource={rules} loadingKey="approvals.loading" offlineKey="approvals.offline" paddingCss="var(--space-12) var(--space-14)">
         {#snippet content()}
-          <DataTable
-            label={t("approvals.rules.tableLabel")}
-            {columns}
-            {rows}
-            rowKey={(row) => row.id}
-            compactMaxWidth={640}
-            {cell}
-          />
           {#if rows.length === 0}
-            <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
+            <Stack paddingCss="var(--space-12) var(--space-14)"><DashedNote>{t("approvals.rules.none")}</DashedNote></Stack>
+          {:else}
+            <DataTable
+              label={t("approvals.rules.tableLabel")}
+              {columns}
+              {rows}
+              rowKey={(row) => row.id}
+              compactMaxWidth={640}
+              {cell}
+            />
           {/if}
         {/snippet}
       </DaemonSection>
@@ -371,7 +398,7 @@ const projectsDescription = $derived(
     <Card bare>
       {#if current !== null}
         <SettingRow title={t("approvals.execution.sessionCost")} description={t("approvals.execution.sessionCostHint")} problem={capProblem(sessionCap, current.sessionCostMax)} problemId="approvals-session-cost-problem" control={costControl} />
-        <SettingRow title={t("approvals.execution.dayCost")} description={dayDescription} problem={capProblem(dayCap, current.dayCostMax)} problemId="approvals-day-cost-problem" control={dayCostControl} divided />
+        <SettingRow title={t("approvals.execution.dayCost")} description={dayDescription} figure={daySpent === null ? undefined : formatDollars(daySpent)} problem={capProblem(dayCap, current.dayCostMax)} problemId="approvals-day-cost-problem" control={dayCostControl} divided />
       {/if}
       <DaemonSection resource={month} paddingCss="var(--space-12) var(--space-14)">
         {#snippet loading()}

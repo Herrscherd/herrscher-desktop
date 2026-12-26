@@ -13,12 +13,14 @@ export type ActionScope =
 
 export interface Availability {
   hasSelection: boolean;
+  offered?: readonly string[];
 }
 
 const guards = {
   always: () => true,
-  selection: ({ hasSelection }: Availability) => hasSelection,
-} satisfies Record<string, (availability: Availability) => boolean>;
+  selection: ({ hasSelection }) => hasSelection,
+  offered: ({ offered = [] }, action) => offered.includes(action),
+} satisfies Record<string, (availability: Availability, action: string) => boolean>;
 
 export type ActionGuard = keyof typeof guards;
 
@@ -49,6 +51,42 @@ export const actionDeclarations = {
     palette: true,
     guard: "always",
   },
+  reviewFiles: {
+    label: "palette.action.reviewFiles",
+    scope: "review",
+    palette: true,
+    guard: "offered",
+  },
+  reviewExpand: {
+    label: "palette.action.reviewExpand",
+    scope: "review",
+    palette: true,
+    guard: "offered",
+  },
+  reviewLayout: {
+    label: "palette.action.reviewLayout",
+    scope: "review",
+    palette: true,
+    guard: "offered",
+  },
+  reviewCommits: {
+    label: "palette.action.reviewCommits",
+    scope: "review",
+    palette: true,
+    guard: "offered",
+  },
+  reviewDiscard: {
+    label: "palette.action.reviewDiscard",
+    scope: "review",
+    palette: true,
+    guard: "offered",
+  },
+  reviewSendAgent: {
+    label: "palette.action.reviewSendAgent",
+    scope: "review",
+    palette: true,
+    guard: "offered",
+  },
   palette: { label: "shortcuts.palette", scope: "global", palette: false, guard: "always" },
   zoomIn: { label: "appearance.zoomIn", scope: "global", palette: false, guard: "always" },
   zoomOut: { label: "appearance.zoomOut", scope: "global", palette: false, guard: "always" },
@@ -56,6 +94,18 @@ export const actionDeclarations = {
 } as const satisfies Record<string, ActionDeclaration>;
 
 export type ActionId = keyof typeof actionDeclarations;
+
+export type ScreenActionId = {
+  [Action in ActionId]: (typeof actionDeclarations)[Action]["guard"] extends "offered"
+    ? Action
+    : never;
+}[ActionId];
+
+export type ShellActionId = Exclude<ActionId, ScreenActionId>;
+
+export function isScreenAction(action: ActionId): action is ScreenActionId {
+  return actionDeclarations[action].guard === "offered";
+}
 
 export const shortcutActions = {
   palette: "palette",
@@ -80,7 +130,7 @@ export function paletteActionsIn(view: string, availability: Availability): Acti
     return (
       declaration.palette &&
       (declaration.scope === "global" || declaration.scope === view) &&
-      guards[declaration.guard](availability)
+      guards[declaration.guard](availability, action)
     );
   });
 }

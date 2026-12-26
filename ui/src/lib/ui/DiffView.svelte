@@ -1,73 +1,90 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { foldUnchanged, type PatchLine, splitLines } from "../../model/review";
+import { type DiffSide, lineColours } from "../../model/diffColours";
+import { type FoldItem, foldUnchanged, type PatchLine, type SplitItem, splitLines } from "../../model/review";
+import Sliced from "./Sliced.svelte";
 
 interface Props {
   lines: PatchLine[];
+  path?: string;
   variant?: "plain" | "review";
   folded?: boolean;
   split?: boolean;
   afterLine?: Snippet<[PatchLine]>;
 }
 
-let { lines, variant = "plain", folded = false, split = false, afterLine }: Props = $props();
+let { lines, path = "", variant = "plain", folded = false, split = false, afterLine }: Props = $props();
 
 const signs: Partial<Record<PatchLine["kind"], string>> = { added: "+", removed: "−" };
-const bodyKinds: PatchLine["kind"][] = ["added", "removed", "context"];
 
 function signOf(line: PatchLine): string {
   return signs[line.kind] ?? "";
 }
 
-function codeOf(line: PatchLine): string {
-  return bodyKinds.includes(line.kind) ? line.text.slice(1) : line.text;
-}
-
-const unified = $derived(folded ? foldUnchanged(lines) : lines.map((line) => ({ kind: "line" as const, line })));
+const colours = $derived(lineColours(lines, path));
+const unified = $derived<FoldItem[]>(folded ? foldUnchanged(lines) : lines.map((line) => ({ kind: "line", line })));
 const pairs = $derived(splitLines(lines));
 </script>
 
+{#snippet code(line: PatchLine, side: DiffSide)}
+  {#each colours(line, side) as run, index (index)}{#if run.kind === "plain"}{run.text}{:else}<span class={run.kind}>{run.text}</span>{/if}{/each}
+{/snippet}
+
+{#snippet half(line: PatchLine | null, side: DiffSide, number: number | null)}
+  <span class="cell {line?.kind ?? 'empty'}">
+    <span class="gutter">{number ?? ""}</span>
+    <span class="sign">{line === null ? "" : signOf(line)}</span>
+    <span class="text">{#if line !== null}{@render code(line, side)}{/if}</span>
+  </span>
+{/snippet}
+
+{#snippet splitRow(item: SplitItem)}
+  {#if item.kind === "full"}
+    <div class="row full">
+      <span class="line {item.line.kind}"><span class="text">{item.line.text}</span></span>
+    </div>
+  {:else}
+    <div class="row pair">
+      {@render half(item.left, "old", item.left?.oldLine ?? null)}
+      {@render half(item.right, "new", item.right?.newLine ?? null)}
+    </div>
+    {#if afterLine !== undefined && item.right !== null}
+      <div class="after">
+        {@render afterLine(item.right)}
+      </div>
+    {/if}
+  {/if}
+{/snippet}
+
+{#snippet unifiedRow(item: FoldItem)}
+  {#if item.kind === "fold"}
+    <div class="row"><span class="line fold"><span class="text">{item.count}</span></span></div>
+  {:else}
+    <div class="row">
+      <span class="line {item.line.kind}">
+        <span class="gutter">{item.line.oldLine ?? ""}</span>
+        <span class="gutter">{item.line.newLine ?? ""}</span>
+        <span class="sign">{signOf(item.line)}</span>
+        <span class="text">{@render code(item.line, item.line.kind === "removed" ? "old" : "new")}</span>
+      </span>
+    </div>
+    {#if afterLine !== undefined}
+      <div class="after">
+        {@render afterLine(item.line)}
+      </div>
+    {/if}
+  {/if}
+{/snippet}
+
 {#if variant === "review"}
   <div class="diff review" class:split>
-    {#if split}
-      {#each pairs as item, index (index)}
-        {#if item.kind === "full"}
-          <div class="row full">
-            <span class="line {item.line.kind}"><span class="text">{item.line.text}</span></span>
-          </div>
-        {:else}
-          <div class="row pair">
-            <span class="cell {item.left?.kind ?? 'empty'}"><span class="gutter">{item.left?.oldLine ?? ""}</span><span class="text">{item.left?.text ?? ""}</span></span>
-            <span class="cell {item.right?.kind ?? 'empty'}"><span class="gutter">{item.right?.newLine ?? ""}</span><span class="text">{item.right?.text ?? ""}</span></span>
-          </div>
-          {#if afterLine !== undefined && item.right !== null}
-            <div class="after">
-              {@render afterLine(item.right)}
-            </div>
-          {/if}
-        {/if}
-      {/each}
-    {:else}
-      {#each unified as item, index (index)}
-        {#if item.kind === "fold"}
-          <div class="row"><span class="line fold"><span class="text">{item.count}</span></span></div>
-        {:else}
-          <div class="row">
-            <span class="line {item.line.kind}">
-              <span class="gutter">{item.line.oldLine ?? ""}</span>
-              <span class="gutter">{item.line.newLine ?? ""}</span>
-              <span class="sign">{signOf(item.line)}</span>
-              <span class="text">{codeOf(item.line)}</span>
-            </span>
-          </div>
-          {#if afterLine !== undefined}
-            <div class="after">
-              {@render afterLine(item.line)}
-            </div>
-          {/if}
-        {/if}
-      {/each}
-    {/if}
+    {#key path}
+      {#if split}
+        <Sliced items={pairs} row={splitRow} />
+      {:else}
+        <Sliced items={unified} row={unifiedRow} />
+      {/if}
+    {/key}
   </div>
 {:else}
   <div class="diff">
@@ -163,10 +180,15 @@ const pairs = $derived(splitLines(lines));
   }
 
   .review .text {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .review .added,
+  .review .removed {
+    color: var(--diff-tx);
   }
 
   .review .added {
@@ -214,9 +236,22 @@ const pairs = $derived(splitLines(lines));
     color: var(--diff-tx);
   }
 
+  .review .keyword {
+    color: var(--code-keyword);
+  }
+
+  .review .string {
+    color: var(--code-string);
+  }
+
+  .review .comment {
+    color: var(--mu);
+  }
+
   .review .after {
     font-family: var(--font);
     font-size: var(--fs-12-5);
+    line-height: 1.45;
     color: var(--tx);
     white-space: normal;
   }

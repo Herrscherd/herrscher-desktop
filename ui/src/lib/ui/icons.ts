@@ -39,6 +39,7 @@ import type { NativeIconName } from "../../model/icons";
 
 export type { LucideIcon as IconGlyph } from "@lucide/svelte";
 export {
+  Activity,
   Archive,
   ArrowDown,
   ArrowLeft,
@@ -46,8 +47,10 @@ export {
   ArrowUp,
   ArrowUpRight,
   Bell,
+  Blocks,
   Bot,
   BotMessageSquare,
+  Brain,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -64,6 +67,7 @@ export {
   Clock,
   Cloud,
   Code as CodeGlyph,
+  CodeXml,
   Coins,
   Compass,
   Copy,
@@ -86,21 +90,26 @@ export {
   GitBranchPlus,
   GitCommitHorizontal as GitCommit,
   GitCompare,
+  GitFork,
   GitMerge,
   GitPullRequest,
   Globe,
+  HardDrive,
   Hash,
   History,
   Image as ImageGlyph,
   ImagePlus,
   Images,
   Info,
+  Keyboard,
+  KeyRound,
   Laptop,
   LayoutGrid,
   ListFilter,
   ListTree,
   LoaderCircle,
   Lock,
+  Mail,
   MessageSquare,
   MessageSquarePlus,
   MessageSquareText,
@@ -108,6 +117,7 @@ export {
   Mic,
   Minus,
   Monitor,
+  Palette,
   PanelLeft,
   PanelRight,
   PanelRightOpen,
@@ -130,10 +140,13 @@ export {
   Send,
   Server,
   Settings,
+  Settings2,
   Share2,
   Shield,
   ShieldCheck,
   ShieldUser,
+  Smartphone,
+  Sparkles,
   Split,
   Square,
   SquarePen,
@@ -158,9 +171,11 @@ export {
   ZoomIn,
 } from "@lucide/svelte";
 export { default as BookOpen } from "./BookOpenGlyph.svelte";
+export { default as CalendarClock } from "./CalendarClockGlyph.svelte";
 export { default as CircleCheck } from "./CircleCheckGlyph.svelte";
 export { default as LinkGlyph } from "./LinkGlyph.svelte";
 export { default as PhoneGlyph } from "./PhoneGlyph.svelte";
+export { default as Zap } from "./ZapGlyph.svelte";
 
 export const nativeIcons: Record<NativeIconName, IconGlyph> = {
   "message-square": MessageSquareGlyph,

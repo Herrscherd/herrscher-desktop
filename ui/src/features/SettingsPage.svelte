@@ -13,7 +13,7 @@ interface Props {
 let { title, description = undefined, actions = undefined, introFid = undefined, children }: Props = $props();
 </script>
 
-<Stack direction="column" gapCss="var(--space-20)">
+<Stack direction="column" gapCss="var(--space-22)">
   <Stack direction="row" align="start" gapCss="var(--space-16)" wrap fid="header">
     <Stack direction="column" grow basisCss="var(--size-320)" gapCss="var(--space-4)">
       <Text as="h1" size="lg" weight={600} tone="fg" leading="body" tracking="tight" fid="page-title">{title}</Text>

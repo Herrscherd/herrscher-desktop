@@ -1,7 +1,9 @@
+import type { Translate } from "../i18n";
 import type { ReviewThread } from "./reviewThreads";
 
 export interface Reviewer {
   author: string;
+  byAgent: boolean;
   remarks: number;
   latest: string;
 }
@@ -25,7 +27,12 @@ export function reviewersOf(threads: ReviewThread[]): Reviewer[] {
     }
     const known = byAuthor.get(opener.author);
     if (known === undefined) {
-      byAuthor.set(opener.author, { author: opener.author, remarks: 1, latest: opener.createdAt });
+      byAuthor.set(opener.author, {
+        author: opener.author,
+        byAgent: opener.byReviewer,
+        remarks: 1,
+        latest: opener.createdAt,
+      });
       continue;
     }
     known.remarks += 1;
@@ -55,4 +62,14 @@ export function ageOf(now: number, createdAt: string): Age | null {
     return { unit: "hours", count: hours };
   }
   return { unit: "days", count: Math.floor(hours / dayHours) };
+}
+
+export function ageText(now: number, createdAt: string, t: Translate): string {
+  const age = ageOf(now, createdAt);
+  if (age === null) {
+    return "";
+  }
+  return age.unit === "now"
+    ? t("review.age.now")
+    : t(`review.age.${age.unit}`, { count: age.count });
 }

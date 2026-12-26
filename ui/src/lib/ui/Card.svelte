@@ -12,6 +12,7 @@ interface Props extends Fidable {
   snug?: boolean;
   clip?: boolean;
   row?: boolean;
+  block?: boolean;
   surface?: "card" | "raised";
   label?: string;
   header?: Snippet | undefined;
@@ -34,6 +35,7 @@ let {
   snug = false,
   clip = false,
   row = false,
+  block = false,
   surface = "card",
   label,
   header,
@@ -44,11 +46,11 @@ let {
   fontSize = undefined,
   children,
 }: Props = $props();
-const paddedOutside = $derived(row || (bare && header === undefined));
+const paddedOutside = $derived(row || block || (bare && header === undefined));
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip class:row data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:height={height} style:padding={paddedOutside ? paddingCss : undefined} style:gap={row ? gapCss : undefined} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip class:row class:block data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:height={height} style:padding={paddedOutside ? paddingCss : undefined} style:gap={row ? gapCss : undefined} {...group}>
   {#if header}
     <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
@@ -74,7 +76,8 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .card[data-surface="raised"] {
     background: var(--card-raised);
-    border-color: var(--line2);
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--line2);
     border-radius: 8px;
   }
 
@@ -127,7 +130,8 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     align-items: center;
   }
 
-  .card.row > .body {
+  .card.row > .body,
+  .card.block > .body {
     display: contents;
   }
 

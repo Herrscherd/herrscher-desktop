@@ -72,6 +72,14 @@ describe("parseHealth", () => {
     expect(snapshot?.checks[0]).toMatchObject({ displayName: "" });
   });
 
+  it("reads the language the daemon speaks, and none when it says nothing it knows", () => {
+    const speaking = (language: string) =>
+      parseHealth(JSON.stringify({ pid: 1, version: "v1", socket: "/s", language, checks: [] }));
+    expect(speaking("fr")?.daemon.language).toBe("fr");
+    expect(speaking("auto")?.daemon.language).toBe("auto");
+    expect(speaking("es")?.daemon).not.toHaveProperty("language");
+  });
+
   it("skips a check whose state is not one the daemon sends and keeps the others", () => {
     const snapshot = parseHealth(
       snapshotJson(`${daemonRow},{"group":"core","name":"rtk","state":"maybe"}`),
@@ -259,7 +267,7 @@ describe("noticeLook codes", () => {
       params: { vendor: "claude", model: "haiku" },
     });
     expect(translator("fr")(look.key, look.params)).toBe(
-      "Le fournisseur claude est en panne : une nouvelle session démarre sur le modèle de repli haiku",
+      "Le provider claude est en panne : une nouvelle session démarre sur le modèle de repli haiku",
     );
     expect(translator("en")(look.key, look.params)).toBe(
       "The provider claude is down: a new session starts on the fallback model haiku",
@@ -279,7 +287,7 @@ describe("noticeLook codes", () => {
       params: { vendor: "claude", fallbackvendor: "openai" },
     });
     expect(translator("fr")(look.key, look.params)).toBe(
-      "Le fournisseur claude et celui du modèle de repli openai sont en panne : une nouvelle session garde le modèle de son agent",
+      "Le provider claude et celui du modèle de repli openai sont en panne : une nouvelle session garde le modèle de son agent",
     );
     expect(translator("en")(look.key, look.params)).toBe(
       "The provider claude and the provider of the fallback model openai are down: a new session keeps the model of its agent",

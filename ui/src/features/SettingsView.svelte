@@ -13,11 +13,13 @@ import {
   ScrollArea,
   SearchField,
   Sidebar,
+  Spacer,
   Stack,
   Text,
 } from "../lib/ui";
 import type { HealthSource } from "../model/health.svelte";
 import type { Registry } from "../model/registry.svelte";
+import { settingsMark } from "../model/settingsMarks";
 import BlockScreen from "./BlockScreen.svelte";
 import PluginSettingsForm from "./PluginSettingsForm.svelte";
 import SettingsPage from "./SettingsPage.svelte";
@@ -111,11 +113,14 @@ onMount(() => {
   </Stack>
 {/snippet}
 
-{#snippet sectionList()}
+{#snippet searchField()}
   <Stack paddingCss="0 var(--space-8) var(--space-6)">
     <SearchField bind:value={query} label={t("settings.search")} placeholder={t("settings.search")} />
   </Stack>
-  <Stack paddingCss="0 var(--space-8)" gapCss="normal" grow scrollY fid="nav">
+{/snippet}
+
+{#snippet sectionList()}
+  <Stack gapCss="normal">
     {#each visibleGroups as group (group.key)}
       <Text size="xs" tone="di" weight={500} paddingCss="var(--space-8) var(--space-14) var(--space-3) var(--space-8)" gapCss="var(--space-5)">{t(group.key)}</Text>
       {#each group.sections as item (item.id)}
@@ -135,6 +140,15 @@ onMount(() => {
             <Icon glyph={itemPresentation.icon} size={15} tone={section === item.id ? "fg" : "mu"} />
           {/if}
           <Text size="md" tone="tx">{label(item.text)}</Text>
+          {@const mark = settingsMark(item.id, health.snapshot)}
+          {#if mark !== null}
+            <Spacer />
+            {#if mark.kind === "count"}
+              <Text size="sm" tone="di" numeric>{mark.count}</Text>
+            {:else}
+              <Dot tone="warn" label={t("settings.nav.providers.alert")} />
+            {/if}
+          {/if}
         </ListItem>
       {/each}
     {/each}
@@ -143,7 +157,7 @@ onMount(() => {
 
 {#snippet footerLine()}
   {#if version !== ""}
-    <Stack direction="row" gap={2} align="center">
+    <Stack direction="row" gap={2} align="center" height="100%">
       <Dot tone="ok" />
       <Text size="sm" tone="mu" truncate>{t("settings.footer.daemon", { version })}</Text>
     </Stack>
@@ -197,7 +211,8 @@ onMount(() => {
       {#if navOpen}
         <NavList id="settings-nav" label={t("settings.navLabel")}>
           <Stack gap={2}>
-            {@render sectionList()}
+            {@render searchField()}
+            <Stack paddingCss="0 var(--space-8)">{@render sectionList()}</Stack>
             {@render footerLine()}
           </Stack>
         </NavList>
@@ -213,7 +228,8 @@ onMount(() => {
       {#snippet header()}
         {@render backButton()}
       {/snippet}
-      {@render sectionList()}
+      {@render searchField()}
+      <NavList label={t("settings.navLabel")} fill fid="nav">{@render sectionList()}</NavList>
       {#snippet footer()}
         {@render footerLine()}
       {/snippet}

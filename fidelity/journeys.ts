@@ -5,6 +5,7 @@ import { animationsEnded } from "./settle.ts";
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
 const settleMs = 300;
+const reviewRefreshMs = 30_000;
 
 type Journey = [name: string, walk: (page: Page) => Promise<void>];
 
@@ -29,6 +30,11 @@ async function sends(page: Page, act: () => Promise<void>, ...parts: string[]) {
     predicate: (message) => parts.every((part) => message.text().includes(part)),
   });
   await Promise.all([sent, act()]);
+}
+
+async function decides(page: Page, verb: string, label: string) {
+  const shownHead = "--confirm=43501bf516c56bea4fbdc1f4a85d19e855fe9e08";
+  await sends(page, () => button(page, label).click(), verb, shownHead);
 }
 
 function picker(page: Page) {
@@ -70,6 +76,11 @@ async function openLoadingBranches(page: Page, held: string): Promise<PartBoxes>
   await page.locator('[data-fid="branch-message"]').waitFor({ state: "visible" });
   await page.locator('[data-fid="issue-card"]').getByRole("status").waitFor({ state: "visible" });
   return partBoxes(page);
+}
+
+async function refreshReviewWithNextReplies(page: Page) {
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+  await page.clock.fastForward(reviewRefreshMs);
 }
 
 async function releaseReplies(page: Page): Promise<PartBoxes> {
@@ -470,6 +481,207 @@ const journeys: Journey[] = [
         .getByRole("heading", { name: "Passerelles" })
         .first()
         .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "vider un montant de Conversation rend la main au réglage par défaut",
+    async (page) => {
+      await open(page, "ReglagesExecution");
+      await button(page, "Conversation").click();
+      const amount = page.getByRole("textbox", { name: "Compactage automatique", exact: true });
+      await amount.fill("");
+      await sends(page, () => amount.blur(), "fixture: config unset", "compactAt");
+    },
+  ],
+  [
+    "la palette ouvre les fichiers modifiés que l'écran Revue ne montre plus",
+    async (page) => {
+      await open(page, "ModeRevue");
+      await page.locator('[data-fid="review-merge"]').waitFor({ state: "visible" });
+      await button(page, "Committer tout").waitFor({ state: "detached" });
+      await page.keyboard.press("Control+k");
+      await page.keyboard.type("fichiers modifiés");
+      await page.keyboard.press("Enter");
+      await button(page, "Committer tout").waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "la boîte de revue ne garde que les PR de la personne sous « Les miennes »",
+    async (page) => {
+      await open(page, "ModeRevue");
+      const inbox = page.locator('[data-fid="review-inbox"]');
+      const foreign = inbox.getByText("Synchro du studio Roblox", { exact: true });
+      await foreign.waitFor({ state: "visible" });
+      await inbox.getByRole("radio", { name: /^Les miennes/ }).check({ force: true });
+      await foreign.waitFor({ state: "detached" });
+      await inbox
+        .getByText("Clippy sur vogt-interface", { exact: true })
+        .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "approuver envoie la tête affichée et montre le refus du démon",
+    async (page) => {
+      await open(page, "ModeRevue");
+      await decides(page, "session pr approve", "Approuver");
+      await page.getByText(/session pr approve/).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "une demande de changements refusée garde son texte pour un nouvel envoi",
+    async (page) => {
+      const request = "Renommer Kind avant la fusion";
+      await open(page, "ModeRevue");
+      const field = page.getByRole("textbox", { name: "Changements demandés", exact: true });
+      await button(page, "Demander des changements").click();
+      await field.fill(request);
+      await decides(page, "session pr request-changes", "Envoyer la demande");
+      await field.waitFor({ state: "detached" });
+      await button(page, "Demander des changements").click();
+      const kept = await field.inputValue();
+      if (kept !== request) {
+        throw new Error(`le texte gardé est « ${kept} »`);
+      }
+    },
+  ],
+  [
+    "la palette ouvre les commits d'une revue de session, qui n'a pas d'onglet pour eux",
+    async (page) => {
+      await open(page, "ReviewOpen");
+      await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
+      await page.keyboard.press("Control+k");
+      await page.keyboard.type("voir les commits");
+      await page.keyboard.press("Enter");
+      await page.locator('[data-fid="review-footer"]').waitFor({ state: "detached" });
+      await seen(page, "docs(protocole): décrire les champs obligatoires");
+      await page.getByRole("radio", { name: /^Changements/ }).check({ force: true });
+      await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "l'onglet Commits de la revue s'ouvre au clic, et Fichiers en ramène",
+    async (page) => {
+      await open(page, "ModeRevue");
+      const opened = page.getByText("docs(protocole): décrire les champs obligatoires", {
+        exact: true,
+      });
+      await page.getByRole("tab", { name: "Commits 7", exact: true }).click();
+      await opened.waitFor({ state: "visible" });
+      await page.getByRole("tab", { name: "Fichiers 4", exact: true }).click();
+      await opened.waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "un diff en retard sur la pull request ferme les décisions et propose de recharger",
+    async (page) => {
+      const decisions = ["Approuver", "Demander des changements"];
+      const sent: string[] = [];
+      page.on("console", (message) => {
+        if (/session pr (approve|request-changes|merge)/.test(message.text())) {
+          sent.push(message.text());
+        }
+      });
+      await open(page, "ModeRevueTeteAvancee");
+      await page
+        .locator('[data-fid="review-head-lock"]')
+        .getByText(/^Ce diff et la pull request ne sont pas au même commit/)
+        .waitFor({ state: "visible" });
+      for (const decision of decisions) {
+        await button(page, decision).click({ force: true });
+      }
+      await button(page, "Fusion bloquée, le diff a changé").click({ force: true });
+      await button(page, "Recharger").click();
+      await button(page, "Recharger").and(page.locator(":enabled")).waitFor({ state: "visible" });
+      const asked = await page.getByRole("dialog").count();
+      if (sent.length > 0 || asked > 0) {
+        throw new Error("une décision est partie sur un diff en retard");
+      }
+    },
+  ],
+  [
+    "un diff remplacé pendant la rédaction verrouille la demande et garde son texte",
+    async (page) => {
+      const request = "Renommer Kind avant la fusion";
+      const sent: string[] = [];
+      page.on("console", (message) => {
+        if (message.text().includes("session pr request-changes")) {
+          sent.push(message.text());
+        }
+      });
+      await page.clock.install();
+      await open(page, "ModeRevueDiffRemplace");
+      const field = page.getByRole("textbox", { name: "Changements demandés", exact: true });
+      const send = button(page, "Envoyer la demande");
+      await button(page, "Demander des changements").click();
+      await field.fill(request);
+      await refreshReviewWithNextReplies(page);
+      await page
+        .getByRole("dialog")
+        .getByRole("status")
+        .filter({ hasText: /^Le diff a changé pendant que tu écrivais/ })
+        .waitFor({ state: "visible" });
+      await send.click({ force: true });
+      if (sent.length > 0 || (await field.inputValue()) !== request) {
+        throw new Error("la demande est partie, ou son texte est perdu");
+      }
+      await button(page, "Annuler").click();
+      await button(page, "Demander des changements").click();
+      await sends(
+        page,
+        () => send.click(),
+        "session pr request-changes",
+        "--confirm=9e9c77d8f05393e469d0aa6d2e6122d15d5413a9",
+        request,
+      );
+    },
+  ],
+  [
+    "la confirmation de fusion ne passe pas à une autre pull request du même commit",
+    async (page) => {
+      await page.clock.install();
+      await open(page, "ModeRevuePullRequestRemplacee");
+      await button(page, "Fusionner la PR").click();
+      await button(page, "Confirmer la fusion").waitFor({ state: "visible" });
+      await refreshReviewWithNextReplies(page);
+      await page
+        .getByText(/^#291 /)
+        .first()
+        .waitFor({ state: "visible" });
+      await button(page, "Fusionner la PR").waitFor({ state: "visible" });
+      await button(page, "Confirmer la fusion").waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "une fenêtre étroite s'ouvre sans anneau de focus, que la touche Tab fait venir",
+    async (page) => {
+      await page.setViewportSize({ width: 880, height: 800 });
+      await open(page, "ModeRevue");
+      const ring = page.locator(":focus-visible");
+      const ringOnOpening = await ring.count();
+      if (ringOnOpening > 0) {
+        throw new Error("un élément porte l'anneau sans que le clavier ait servi");
+      }
+      await page.keyboard.press("Tab");
+      await ring.waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "la barre de la revue tronque la branche en fenêtre étroite et la donne entière au survol",
+    async (page) => {
+      await page.setViewportSize({ width: 900, height: 800 });
+      await open(page, "ModeRevue");
+      const bar = page.locator('[data-fid="review-tabs-bar"]');
+      const branch = await bar.getByTitle("feat/protocol-schema", { exact: true }).boundingBox();
+      const base = await bar.getByTitle("master", { exact: true }).boundingBox();
+      if (branch === null || base === null) {
+        throw new Error("la branche ou sa base n'est pas affichée");
+      }
+      if (branch.width < 40) {
+        throw new Error(`la branche n'a que ${branch.width} px`);
+      }
+      if (branch.x + branch.width > base.x) {
+        throw new Error("la branche passe sous sa base");
+      }
     },
   ],
 ];

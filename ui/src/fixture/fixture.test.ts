@@ -11,6 +11,7 @@ import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
 import { buildSettings } from "../model/registry";
+import { parseInbox } from "../model/reviewInbox";
 import { parseDailySpend, spendSince } from "../model/spend";
 import { isPlainSvg } from "../model/svgPlain";
 import { elapsedSince } from "../model/time";
@@ -201,10 +202,10 @@ describe("garde du mode fidelity", () => {
 });
 
 describe("réponses de la fixture ReglagesProviders", () => {
-  it("donne un état de santé avec les fournisseurs de la maquette", () => {
+  it("donne un état de santé avec les providers de la maquette", () => {
     const health = parseHealth(replyOf("health --json"));
     expect(health?.checks.map((check) => check.name)).toContain("cursor");
-    expect(health?.checks).toHaveLength(13);
+    expect(health?.checks).toHaveLength(17);
   });
 
   it("donne le profil de la maquette : thème sombre, accent indigo, densité confortable", () => {
@@ -382,31 +383,17 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     }
   });
 
-  it("ne sert à ModeRevue que des sessions de ReviewOpen, dans la liste et dans l'aperçu", () => {
-    const openNames = new Set(
-      rowsOf(fixtureScreens.ReviewOpen?.replies["session list --json"]).keys(),
+  it("adosse chaque demande de la boîte de ModeRevue à une session et à un projet servis", () => {
+    const replies = fixtureScreens.ModeRevue?.replies ?? {};
+    const rows = rowsOf(replies["session list --json"]);
+    const projects = (JSON.parse(replies["project list --json"] ?? "[]") as { name: string }[]).map(
+      (project) => project.name,
     );
-    const queueNames = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]).map(
-      (row) => row.name,
-    );
-    const overviewNames = (
-      JSON.parse(fixtureScreens.ModeRevue?.replies["session overview"] ?? "[]") as {
-        name: string;
-      }[]
-    ).map((row) => row.name);
-    for (const name of [...queueNames, ...overviewNames]) {
-      expect(openNames.has(name), name).toBe(true);
+    const inbox = parseInbox(replies["session pr inbox --json"] ?? "") ?? [];
+    expect(inbox.map((entry) => entry.number)).toEqual([286, 41, 1042, 284, 17]);
+    for (const entry of inbox) {
+      expect(projects, entry.session).toContain(rows.get(entry.session)?.project);
     }
-  });
-
-  it("garde la session relue, avec sa branche et sa PR de ReviewOpen, comme seule ligne de ModeRevue", () => {
-    const openRows = rowsOf(fixtureScreens.ReviewOpen?.replies["session list --json"]);
-    const rows = sessionListOf(fixtureScreens.ModeRevue?.replies["session list --json"]);
-    expect(rows.map((row) => row.name)).toEqual(["hr-286"]);
-    expect(rows[0]?.agent).toBe("");
-    expect(rows[0]?.branch).toBe(openRows.get("hr-286")?.branch);
-    expect(rows[0]?.pullRequest).toEqual(openRows.get("hr-286")?.pullRequest);
-    expect(rows[0]?.pullRequest?.number).toBe(286);
   });
 
   it("date la dernière activité de chaque session de la flotte comme la maquette Flotte", () => {

@@ -69,3 +69,29 @@ export function linkSchedules(
 }
 
 export const scheduleListVerb = family("schedule").read("list", parseSchedules, { json: true });
+
+export interface ScheduleDraft {
+  name: string;
+  task: string;
+  kind: "every" | "cron";
+  cadence: string;
+  agent: string;
+}
+
+export function emptyScheduleDraft(): ScheduleDraft {
+  return { name: "", task: "", kind: "every", cadence: "", agent: "" };
+}
+
+export function scheduleDraftReady(draft: ScheduleDraft): boolean {
+  return [draft.name, draft.task, draft.cadence].every((field) => field.trim() !== "");
+}
+
+export function scheduleOfDraft(draft: ScheduleDraft) {
+  const cadence = draft.cadence.trim();
+  return {
+    name: draft.name.trim(),
+    task: draft.task.trim(),
+    agent: draft.agent === "" ? undefined : draft.agent,
+    ...(draft.kind === "every" ? { every: cadence } : { cron: cadence }),
+  };
+}

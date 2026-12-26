@@ -24,6 +24,8 @@ interface Props extends Fidable {
   grow?: boolean;
   width?: number | undefined;
   disabled?: boolean;
+  locked?: boolean;
+  block?: boolean;
   type?: "button" | "submit";
   onclick?: () => void;
   label?: string | undefined;
@@ -57,6 +59,8 @@ let {
   grow = false,
   width,
   disabled = false,
+  locked = false,
+  block = false,
   type = "button",
   onclick,
   label,
@@ -88,11 +92,13 @@ const descriptionId = `${uid}-description`;
   class:iconBleed
   class:insetStart
   class:truncate
+  class:block
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
   {disabled}
-  {onclick}
+  onclick={locked ? undefined : onclick}
+  aria-disabled={locked || undefined}
   aria-label={label}
   {title}
   aria-expanded={expanded}
@@ -186,6 +192,11 @@ const descriptionId = `${uid}-description`;
     justify-content: flex-start;
   }
 
+  .button.block {
+    width: 100%;
+    justify-content: center;
+  }
+
   .button.loose {
     line-height: var(--lh-17-4);
   }
@@ -275,6 +286,17 @@ const descriptionId = `${uid}-description`;
 
   .button[data-variant="secondary"]:hover:enabled {
     background: var(--secondary-hover);
+  }
+
+  .button[aria-disabled="true"],
+  .button[data-variant][aria-disabled="true"]:hover {
+    color: var(--di);
+    cursor: default;
+  }
+
+  .button[data-variant="accent"][aria-disabled="true"],
+  .button[data-variant="accent"][aria-disabled="true"]:hover:enabled {
+    background: var(--secondary);
   }
 
   .button[data-variant="danger"] {

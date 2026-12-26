@@ -5,8 +5,7 @@ import {
   ArrowLeft,
   Button,
   Card,
-  EmptyState,
-  FilePen,
+  DashedNote,
   Frozen,
   Icon,
   LoaderCircle,
@@ -160,7 +159,7 @@ void loadList();
 
 <Frozen frozen={!daemonOnline}>
 <SettingsPage
-  title={mode.kind === "list" ? t("userApps.title") : mode.kind === "edit" ? id : t("userApps.new")}
+  title={mode.kind === "list" ? t("settings.nav.components") : mode.kind === "edit" ? id : t("userApps.new")}
   description={mode.kind === "list" ? t("userApps.description") : t("userApps.documentHelp")}
   actions={pageActions}
 >
@@ -182,7 +181,7 @@ void loadList();
         <Text size="sm" tone="mu">{t("userApps.loading")}</Text>
       </Stack>
     {:else if apps.length === 0}
-      <EmptyState glyph={FilePen} title={t("userApps.empty")} />
+      <DashedNote>{t("userApps.empty")}</DashedNote>
     {:else}
       <Card bare clip>
         {#each apps as app, index (app.id)}

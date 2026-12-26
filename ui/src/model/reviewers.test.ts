@@ -11,7 +11,8 @@ function thread(id: string, author: string, createdAt: string, resolved = false)
     path: "x.go",
     line: 1,
     resolved,
-    comments: [{ author, body: "note", createdAt }],
+    axis: null,
+    comments: [{ author, body: "note", createdAt, byReviewer: author === "Grok" }],
   };
 }
 
@@ -23,8 +24,8 @@ describe("reviewersOf", () => {
       thread("c", "Léo", "2026-12-13T10:00:00Z"),
     ];
     expect(reviewersOf(threads)).toEqual([
-      { author: "Grok", remarks: 2, latest: "2026-12-13T11:30:00Z" },
-      { author: "Léo", remarks: 1, latest: "2026-12-13T10:00:00Z" },
+      { author: "Grok", byAgent: true, remarks: 2, latest: "2026-12-13T11:30:00Z" },
+      { author: "Léo", byAgent: false, remarks: 1, latest: "2026-12-13T10:00:00Z" },
     ]);
   });
 
@@ -33,7 +34,7 @@ describe("reviewersOf", () => {
       thread("a", "Zoé", "2026-12-13T11:00:00Z"),
       thread("b", "Ada", "2026-12-13T11:00:00Z"),
       thread("c", "", "2026-12-13T11:00:00Z"),
-      { id: "d", path: "x.go", line: null, resolved: false, comments: [] },
+      { id: "d", path: "x.go", line: null, resolved: false, axis: null, comments: [] },
     ];
     expect(reviewersOf(threads).map((reviewer) => reviewer.author)).toEqual(["Ada", "Zoé"]);
   });

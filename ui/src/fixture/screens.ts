@@ -25,10 +25,11 @@ import {
   triageUnanswered,
   unreadMailReply,
 } from "./gallery";
-import { pageScreens, worktree } from "./pages";
+import { healthReply, type PageBasis, pageReplies, pageScreens, worktree } from "./pages";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
+  repliesOnceReleased?: Record<string, string>;
   unanswered?: readonly string[];
   refused?: readonly string[];
   events?: Record<string, FixtureFrame[]>;
@@ -126,7 +127,13 @@ const healthChecks: CheckRow[] = [
   backend("openrouter", "", "off", noDetail),
 ];
 
-const health = { pid: 4242, version: "0.23.0", socket: "", checks: healthChecks };
+const health = {
+  pid: 4242,
+  version: "0.23.0",
+  socket: "",
+  language: "fr",
+  checks: healthChecks,
+};
 
 const unsetInstant = "0001-01-01T00:00:00Z";
 
@@ -142,6 +149,15 @@ function gateway(name: string, displayName: string, state: CheckRow["state"]): C
     remedy: noDetail,
   };
 }
+
+const settingsGateways = [
+  gateway("discord", "Discord", "ok"),
+  gateway("telegram", "Telegram", "ok"),
+  gateway("terminal", "Terminal intégré", "ok"),
+  gateway("web", "Web et téléphone", "ok"),
+];
+
+const settingsHealth = { ...health, checks: [...healthChecks, ...settingsGateways] };
 
 const followHealth = {
   ...health,
@@ -367,7 +383,7 @@ const fleetBrands = [
 const [rose, amber, teal, fuchsia] = colorPresets;
 
 const agentChoices = [
-  { name: "Companion", tags: [], backend: "claude", color: rose },
+  { name: "Companion", tags: [], backend: "claude", color: rose, default: true },
   { name: "Rin", tags: [], backend: "claude", color: fuchsia },
   { name: "Neublox", tags: [], backend: "codex", color: teal },
   { name: "Pixel", tags: [], backend: "claude", color: amber },
@@ -481,6 +497,11 @@ const shellReplies = {
   }),
 };
 
+const settingsReplies = {
+  ...shellReplies,
+  "health --json": JSON.stringify(settingsHealth),
+};
+
 const executionRules = [
   { rule: "allow go test ./...", origin: "agreement", date: "2026-12-01T09:14:00Z" },
   { rule: "ask git push *", origin: "default", date: "" },
@@ -509,7 +530,7 @@ const executionMonthSpend = {
 
 const reviewedPullRequestTitle = "Schéma neutre du protocole client";
 
-const schemaHunks = [
+const validateHunk = [
   "@@ -41,18 +41,27 @@ func (s *Schema) Validate(msg Message) error {",
   ' \tif msg.Kind == "" {',
   " \t\treturn ErrMissingKind",
@@ -529,30 +550,39 @@ const schemaHunks = [
   " \t}",
   " \treturn nil",
   " }",
-  "+",
-  "+func (e *FieldError) Unwrap() error { return ErrMissingField }",
+];
+
+const loadHunk = [
   "@@ -88,9 +97,6 @@ func Load(path string) (*Schema, error) {",
   " \ts := &Schema{kinds: map[string]Spec{}}",
   '-\ts.legacy = os.Getenv("HERRSCHER_LEGACY") != ""',
   " \treturn s, s.load(path)",
 ];
 
+const schemaHunks = [
+  ...validateHunk,
+  "+",
+  "+func (e *FieldError) Unwrap() error { return ErrMissingField }",
+  ...loadHunk,
+];
+
 const plainHunk = ["@@ -1,2 +1,2 @@", " one", "-two", "+changed"];
 
-function reviewedFilePatch(path: string): string {
-  const body = path === "core/contracts/schema.go" ? schemaHunks : plainHunk;
+const schemaPath = "core/contracts/schema.go";
+
+function reviewedFilePatch(path: string, schemaBody: readonly string[]): string {
   return [
     `diff --git a/${path} b/${path}`,
     "index 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d..0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 100644",
     `--- a/${path}`,
     `+++ b/${path}`,
-    ...body,
+    ...(path === schemaPath ? schemaBody : plainHunk),
     "",
   ].join("\n");
 }
 
 const reviewedFiles = [
-  { path: "core/contracts/schema.go", added: 96, removed: 31 },
+  { path: schemaPath, added: 96, removed: 31 },
   { path: "core/contracts/schema_test.go", added: 10, removed: 3 },
   { path: "core/contracts/session.go", added: 22, removed: 14 },
   { path: "docs/protocol/inventory.md", added: 184, removed: 0 },
@@ -568,7 +598,7 @@ const reviewedChanges = {
     binary: false,
     added: file.added,
     removed: file.removed,
-    patch: reviewedFilePatch(file.path),
+    patch: reviewedFilePatch(file.path, schemaHunks),
     truncated: false,
     fingerprint: "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
   })),
@@ -743,21 +773,19 @@ const footerThread = {
   ],
 };
 
-const footerThreadAgeLong = {
-  ...footerThread,
-  comments: [{ ...footerThread.comments[0], createdAt: minutesAgo(365 * 24 * 60) }],
-};
+const pullRequestHead = "43501bf516c56bea4fbdc1f4a85d19e855fe9e08";
 
-function recordedPullRequestShow(checks: string, draft: boolean): string {
+function recordedPullRequestShow(checks: string, extra: Record<string, unknown> = {}): string {
   return JSON.stringify({
     recorded: true,
     number: 286,
     url: "https://github.com/Herrscherd/herrscher-desktop/pull/286",
     state: "open",
-    draft,
+    draft: false,
     merge: "clean",
     checks,
-    headSha: "43501bf516c56bea4fbdc1f4a85d19e855fe9e08",
+    headSha: pullRequestHead,
+    ...extra,
   });
 }
 
@@ -768,7 +796,7 @@ const pullRequestStatus = JSON.stringify({
 });
 
 const recordedPullRequestReplies: Record<string, string> = {
-  [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("passed", false),
+  [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("passed"),
   [`session pr status --name=${mainSession} --json`]: pullRequestStatus,
   [`session pr checks --name=${mainSession} --json`]: JSON.stringify([
     {
@@ -793,7 +821,9 @@ const recordedPullRequestReplies: Record<string, string> = {
 };
 
 const pendingPullRequestReplies: Record<string, string> = {
-  [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("pending", true),
+  [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("pending", {
+    draft: true,
+  }),
   [`session pr status --name=${mainSession} --json`]: pullRequestStatus,
   [`session pr checks --name=${mainSession} --json`]: JSON.stringify([
     {
@@ -1495,7 +1525,11 @@ function reviewReplies(
 ): Record<string, string> {
   return {
     ...protocolReplies,
-    [`session changes --name=${mainSession} --json`]: JSON.stringify({ ...reviewedChanges, base }),
+    [`session changes --name=${mainSession} --json`]: JSON.stringify({
+      ...reviewedChanges,
+      base,
+      headSha: pullRequestHead,
+    }),
     [`session git --name=${mainSession} --json`]: JSON.stringify({ ...reviewedGit, base, branch }),
     [`session changes --name=${mainSession} --json --summary`]: JSON.stringify({
       base,
@@ -1514,23 +1548,240 @@ function withoutReply(replies: Record<string, string>, command: string): Record<
   return Object.fromEntries(Object.entries(replies).filter(([key]) => key !== command));
 }
 
-const reviewQueue = protocolSessions.filter(({ name }) => name === mainSession);
+interface InboxSession {
+  name: string;
+  task: string;
+  project: string;
+  row: Record<string, unknown>;
+  pullRequest?: SessionRow["pullRequest"];
+}
 
-const reviewQueueRows: SessionRow[] = reviewQueue.map((session) => {
-  const row = fleetRow(session);
-  return { ...row, agent: "", usage: { ...row.usage, cost: 0, started_at: "" } };
-});
+const inboxReviewer = "Grok 4";
 
-const reviewQueueOverview = reviewQueue.map(({ name }) => ({
-  name,
-  title: reviewedPullRequestTitle,
+const inboxSessions: InboxSession[] = [
+  {
+    name: mainSession,
+    task: "Inventaire du protocole",
+    project: "herrscher",
+    pullRequest: { number: 286, state: "open", draft: false, checks: "passed" },
+    row: {
+      number: 286,
+      title: reviewedPullRequestTitle,
+      mine: true,
+      added: 312,
+      removed: 48,
+      checks: "passed",
+      awaitsUser: true,
+    },
+  },
+  {
+    name: "synchro-studio-roblox",
+    task: "Synchro du studio",
+    project: "neublox",
+    pullRequest: { number: 41, state: "open", draft: false, checks: "pending" },
+    row: {
+      number: 41,
+      title: "Synchro du studio Roblox",
+      author: "un contributeur",
+      mine: false,
+      added: 88,
+      removed: 12,
+      checks: "pending",
+      awaitsUser: true,
+    },
+  },
+  {
+    name: "clippy-vogt-interface",
+    task: "Clippy sur vogt",
+    project: "vogt",
+    pullRequest: { number: 1042, state: "open", draft: false, checks: "failed" },
+    row: {
+      number: 1042,
+      title: "Clippy sur vogt-interface",
+      mine: true,
+      added: 9,
+      removed: 4,
+      checks: "failed",
+      awaitsUser: true,
+    },
+  },
+  {
+    name: "passerelle-telegram",
+    task: "Passerelle Telegram",
+    project: "herrscher",
+    pullRequest: { number: 284, state: "open", draft: false, checks: "passed" },
+    row: {
+      number: 284,
+      title: "Passerelle Telegram compilée",
+      mine: false,
+      checks: "passed",
+      awaitsUser: false,
+      review: { agent: inboxReviewer, state: "changes", remarks: 2, at: minutesAgo(40) },
+    },
+  },
+  {
+    name: "modeles-3d-chapeaux",
+    task: "Modèles 3D des chapeaux",
+    project: "karamon",
+    row: {
+      number: 17,
+      title: "Modèles 3D des chapeaux",
+      mine: false,
+      checks: "passed",
+      awaitsUser: false,
+      review: { agent: inboxReviewer, state: "approved", remarks: 0, at: minutesAgo(90) },
+    },
+  },
+];
+
+const inboxRows: SessionRow[] = inboxSessions.map(({ name, task, project, pullRequest }) => ({
+  ...sessionRow(name, "", "paused", 0, task),
+  task,
+  project,
+  repo: project,
+  ...(pullRequest === undefined ? {} : { pullRequest }),
 }));
 
-const reviewModeReplies = {
-  ...reviewReplies(footerBase, footerBranch, [footerThread]),
-  ...recordedPullRequestReplies,
-  "session list --json": JSON.stringify(reviewQueueRows),
-  "session overview": JSON.stringify(reviewQueueOverview),
+const reviewModeThreads = [
+  {
+    id: "remarque-bugs",
+    path: schemaPath,
+    line: 50,
+    resolved: false,
+    axis: "bugs",
+    comments: [
+      {
+        author: inboxReviewer,
+        reviewer: true,
+        body: "`errors.Is(err, ErrMissingField)` ne marche plus côté passerelles : `FieldError` n’a pas de `Unwrap`.",
+        createdAt: minutesAgo(4),
+      },
+    ],
+  },
+  {
+    id: "remarque-qualite",
+    path: "core/contracts/session.go",
+    line: 2,
+    resolved: false,
+    axis: "quality",
+    comments: [
+      {
+        author: inboxReviewer,
+        reviewer: true,
+        body: "`changed` ne dit pas ce qui change : nomme le champ d’après la valeur qu’il porte.",
+        createdAt: minutesAgo(4),
+      },
+      {
+        author: "Inventaire du protocole",
+        body: "Le nom vient du fichier d’inventaire. `payload` te va ?",
+        createdAt: minutesAgo(3),
+      },
+      {
+        author: "Toi",
+        body: "`payload` est déjà pris par le message.",
+        createdAt: minutesAgo(3),
+      },
+      {
+        author: "Inventaire du protocole",
+        body: "Alors `fields`, comme dans le schéma.",
+        createdAt: minutesAgo(2),
+      },
+      { author: "Toi", body: "D’accord pour `fields`.", createdAt: minutesAgo(1) },
+    ],
+  },
+];
+
+const reviewModeAxes = [
+  { axis: "ci", remarks: 0 },
+  { axis: "architecture", remarks: 0 },
+  { axis: "performance", remarks: 0 },
+  { axis: "quality", remarks: 1 },
+  { axis: "security", remarks: 0 },
+  { axis: "bugs", remarks: 1 },
+  { axis: "comments", remarks: 0 },
+  { axis: "docs", remarks: 0 },
+];
+
+const reviewModeVerdict = {
+  agent: inboxReviewer,
+  commit: pullRequestHead,
+  state: "changes",
+  remarks: 2,
+  at: minutesAgo(4),
+  axes: reviewModeAxes,
+};
+
+const advancedHead = "9e9c77d8f05393e469d0aa6d2e6122d15d5413a9";
+
+const advancedInboxSessions = inboxSessions.map((entry) => ({
+  ...entry,
+  row: {
+    ...entry.row,
+    headSha: advancedHead,
+    ...(entry.row.review === undefined
+      ? {}
+      : { review: { ...entry.row.review, commit: pullRequestHead } }),
+  },
+}));
+
+function inboxReply(sessions: readonly InboxSession[]): string {
+  return JSON.stringify(
+    sessions.map(({ name, row }) => ({
+      host: "",
+      session: name,
+      url: `https://github.com/Herrscherd/herrscher/pull/${row.number}`,
+      draft: false,
+      merge: "clean",
+      author: "",
+      latestReview: "",
+      ...row,
+    })),
+  );
+}
+
+function reviewModeChanges(headSha: string): Record<string, string> {
+  return {
+    [`session changes --name=${mainSession} --json`]: JSON.stringify({
+      ...reviewedChanges,
+      base: footerBase,
+      headSha,
+      files: reviewedChanges.files.map((file) => ({
+        ...file,
+        patch: reviewedFilePatch(file.path, [...validateHunk, ...loadHunk]),
+      })),
+    }),
+  };
+}
+
+function reviewModeReplies(
+  threads: readonly unknown[] = reviewModeThreads,
+): Record<string, string> {
+  return {
+    ...reviewReplies(footerBase, footerBranch, threads),
+    ...recordedPullRequestReplies,
+    ...sessionListReplies(inboxRows),
+    "project list --json": JSON.stringify(protocolProjects),
+    "agent list --json": JSON.stringify([
+      { name: inboxReviewer, tags: [], backend: "grok", color: "", defaultReviewer: true },
+      ...agentChoices,
+    ]),
+    "session pr inbox --json": inboxReply(inboxSessions),
+    [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("passed", {
+      approvalMerges: true,
+      review: reviewModeVerdict,
+    }),
+    [`session pr reviewers --name=${mainSession} --json`]: JSON.stringify({
+      known: true,
+      reviewers: [],
+    }),
+    ...reviewModeChanges(pullRequestHead),
+  };
+}
+
+const longAgeThread = {
+  ...footerThread,
+  line: 50,
+  comments: [{ ...footerThread.comments[0], createdAt: minutesAgo(365 * 24 * 60) }],
 };
 
 const mainDetails: Record<string, Partial<FleetSession>> = {
@@ -1619,6 +1870,16 @@ const galleryShellReplies = {
   ]),
   "approve list --json": JSON.stringify(mainApprovals),
   "ui contributions --json": JSON.stringify([subagentProvider, ...galleryBundles]),
+};
+
+const pageBasis: PageBasis = {
+  replies: { ...shellReplies, ...fleetReplies(protocolSessions) },
+  health,
+  agents: agentChoices,
+  agentProfile: rinProfile,
+  sessionListReplies,
+  connected: notice(connectedCode),
+  interfaceRejected: notice(interfaceCatalogCode),
 };
 
 export const fixtureScreens: Record<string, FixtureScreen> = {
@@ -1710,15 +1971,14 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     kind: "section",
     section: "providers",
-    replies: {
-      ...shellReplies,
-    },
+    replies: settingsReplies,
   },
   ReglagesExecution: {
     kind: "section",
     section: "approvals",
     replies: {
-      ...shellReplies,
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
@@ -1743,18 +2003,60 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "review",
     params: reviewRoute("revue").params,
     session: mainSession,
-    pinned: protocolPins,
-    replies: reviewModeReplies,
+    replies: reviewModeReplies(),
   },
   ModeRevueAgeLong: {
     kind: "view",
     view: "review",
     params: reviewRoute("revue").params,
     session: mainSession,
-    pinned: protocolPins,
+    replies: reviewModeReplies([longAgeThread]),
+  },
+  ModeRevueTeteAvancee: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("revue").params,
+    session: mainSession,
     replies: {
-      ...reviewModeReplies,
-      [`session pr comments --name=${mainSession} --json`]: JSON.stringify([footerThreadAgeLong]),
+      ...reviewModeReplies(),
+      [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("passed", {
+        approvalMerges: true,
+        headSha: advancedHead,
+        review: reviewModeVerdict,
+      }),
+      "session pr inbox --json": inboxReply(advancedInboxSessions),
+    },
+  },
+  ModeRevueDiffRemplace: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("revue").params,
+    session: mainSession,
+    replies: reviewModeReplies(),
+    repliesOnceReleased: {
+      ...reviewModeChanges(advancedHead),
+      [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("passed", {
+        headSha: advancedHead,
+      }),
+    },
+  },
+  ModeRevuePullRequestRemplacee: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("revue").params,
+    session: mainSession,
+    replies: {
+      ...reviewModeReplies(),
+      [`session pr reviewers --name=${mainSession} --json`]: JSON.stringify({
+        known: true,
+        reviewers: [{ state: "approved", self: true, stale: false }],
+      }),
+    },
+    repliesOnceReleased: {
+      [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("passed", {
+        number: 291,
+        url: "https://github.com/Herrscherd/herrscher-desktop/pull/291",
+      }),
     },
   },
   ReviewGitUnavailable: {
@@ -1863,13 +2165,5 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     replies: { ...galleryShellReplies, ...triageReplies },
     unanswered: triageUnanswered,
   },
-  ...pageScreens({
-    replies: { ...shellReplies, ...fleetReplies(protocolSessions) },
-    health,
-    agents: agentChoices,
-    agentProfile: rinProfile,
-    sessionListReplies,
-    connected: notice(connectedCode),
-    interfaceRejected: notice(interfaceCatalogCode),
-  }),
+  ...pageScreens(pageBasis),
 };

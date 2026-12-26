@@ -5,6 +5,7 @@ import {
 } from "../protocol/constants";
 import { read } from "../verbs/call";
 import { sessionPr } from "../verbs/families";
+import { type AgentReview, agentReviewOf } from "./agentReview";
 import type { Reading } from "./listing";
 import { decodeJson, isRow, type Row, text } from "./wire";
 
@@ -22,6 +23,8 @@ export interface PullRequest {
   merge: MergeState;
   checks: ChecksState;
   headSha: string;
+  approvalMerges: boolean | null;
+  review: AgentReview | null;
 }
 
 export interface PullRequestDetails {
@@ -36,6 +39,81 @@ export interface PullRequestCheck {
   conclusion: string;
   url: string | null;
   durationSeconds: number | null;
+}
+
+export interface PullRequestApproval {
+  known: boolean;
+  approved: boolean;
+  approvedBySelf: boolean;
+}
+
+export type HeadLock = "headUnknown" | "headMoved";
+
+export type ReviewedHead = { kind: "locked"; lock: HeadLock } | { kind: "shown"; sha: string };
+
+export type MergeLock = HeadLock | "approvalUnknown" | "approval" | "checks" | "branch";
+
+export type MergeStep =
+  | { kind: "locked"; lock: MergeLock }
+  | { kind: "ask"; head: string }
+  | { kind: "confirm"; head: string };
+
+export interface OwnReview {
+  standing: "approved" | "awaited" | null;
+  effect: "approved" | "merges" | "unlocks" | null;
+}
+
+export function reviewedHeadOf(diffHead: string, pullRequest: PullRequest): ReviewedHead {
+  if (diffHead === "" || pullRequest.headSha === "") {
+    return { kind: "locked", lock: "headUnknown" };
+  }
+  return diffHead === pullRequest.headSha
+    ? { kind: "shown", sha: diffHead }
+    : { kind: "locked", lock: "headMoved" };
+}
+
+export function mergeLockOf(
+  pullRequest: PullRequest,
+  approval: PullRequestApproval | null,
+): MergeLock | null {
+  if (approval === null || !approval.known) {
+    return "approvalUnknown";
+  }
+  if (!approval.approved) {
+    return "approval";
+  }
+  if (pullRequest.checks !== "passed" && pullRequest.checks !== "none") {
+    return "checks";
+  }
+  return pullRequest.merge === "clean" ? null : "branch";
+}
+
+export function mergeStepOf(
+  pullRequest: PullRequest,
+  approval: PullRequestApproval | null,
+  reviewed: ReviewedHead,
+  confirmedHead: string | null,
+): MergeStep {
+  if (reviewed.kind === "locked") {
+    return reviewed;
+  }
+  const lock = mergeLockOf(pullRequest, approval);
+  if (lock !== null) {
+    return { kind: "locked", lock };
+  }
+  return { kind: confirmedHead === reviewed.sha ? "confirm" : "ask", head: reviewed.sha };
+}
+
+export function ownReviewOf(pullRequest: PullRequest, approval: PullRequestApproval): OwnReview {
+  if (approval.approvedBySelf) {
+    return { standing: "approved", effect: "approved" };
+  }
+  const standing = approval.approved ? null : "awaited";
+  if (pullRequest.approvalMerges === true) {
+    return { standing, effect: "merges" };
+  }
+  const unlocks = pullRequest.approvalMerges === false && !approval.approved;
+  return { standing, effect: unlocks ? "unlocks" : null };
 }
 
 export type PullRequestShow = { recorded: false } | { recorded: true; pullRequest: PullRequest };
@@ -108,6 +186,8 @@ export function parsePullRequestShow(json: string): PullRequestShow | null {
       merge: oneOf(mergeStates, decoded.merge, "unknown"),
       checks,
       headSha: text(decoded, "headSha"),
+      approvalMerges: typeof decoded.approvalMerges === "boolean" ? decoded.approvalMerges : null,
+      review: agentReviewOf(decoded.review),
     },
   };
 }
@@ -178,6 +258,33 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
         ]
       : [],
   );
+}
+
+export function parseApproval(json: string): PullRequestApproval | null {
+  const decoded = decodeJson(json);
+  if (!isRow(decoded)) {
+    return null;
+  }
+  const reviewers = Array.isArray(decoded.reviewers) ? decoded.reviewers.filter(isRow) : [];
+  const current = reviewers.filter((reviewer) => reviewer.stale !== true);
+  return {
+    known: decoded.known === true,
+    approved:
+      current.some((reviewer) => reviewer.state === "approved") &&
+      !current.some((reviewer) => reviewer.state === "changes_requested"),
+    approvedBySelf: current.some(
+      (reviewer) => reviewer.self === true && reviewer.state === "approved",
+    ),
+  };
+}
+
+const approvalVerb = sessionPr.read("reviewers", parseApproval, { json: true });
+
+export function loadApproval(
+  name: string,
+  language: Language,
+): Promise<Reading<PullRequestApproval>> {
+  return read(approvalVerb, { name }, language);
 }
 
 export type PanelTab = "context" | "git" | "agents";

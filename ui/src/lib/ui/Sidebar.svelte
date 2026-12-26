@@ -6,7 +6,7 @@ interface Props extends Fidable {
   label: string;
   header: Snippet;
   children: Snippet;
-  footer?: Snippet;
+  footer?: Snippet | undefined;
   overlay?: boolean;
   width?: number;
   headPadding?: string | undefined;

@@ -23,6 +23,7 @@ interface BaseProps extends Fidable {
   relative?: boolean;
   scrollY?: boolean;
   divided?: boolean;
+  underlined?: boolean;
   wash?: Wash | undefined;
   tone?: Tone | undefined;
   minHeight?: string | undefined;
@@ -79,6 +80,7 @@ let {
   scrollY = false,
   marginCss = undefined,
   divided = false,
+  underlined = false,
   wash = undefined,
   tone = undefined,
   minHeight = undefined,
@@ -109,6 +111,7 @@ function revealFocused(event: FocusEvent) {
   class:scrollX
   class:scrollY
   class:ui-divided={divided}
+  class:underlined
   style:flex-direction={direction}
   style:margin={marginCss}
   style:background={wash === undefined ? undefined : washTokens[wash]}
@@ -182,6 +185,11 @@ function revealFocused(event: FocusEvent) {
 
   .rounded {
     border-radius: 6px;
+  }
+
+  .underlined {
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--line);
   }
 
   .relative {

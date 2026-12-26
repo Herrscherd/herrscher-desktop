@@ -6,6 +6,7 @@ import Text from "./Text.svelte";
 interface Props {
   title: string;
   description?: string;
+  figure?: string | undefined;
   problem?: string | undefined;
   problemId?: string;
   control?: Snippet;
@@ -14,7 +15,8 @@ interface Props {
   wrap?: boolean;
 }
 
-let { title, description, problem, problemId, control, divided = false, titleCode = false, wrap = false }: Props = $props();
+let { title, description, figure, problem, problemId, control, divided = false, titleCode = false, wrap = false }: Props = $props();
+const figureStart = $derived(figure === undefined || description === undefined ? -1 : description.indexOf(figure));
 </script>
 
 <div class="host" class:wrap>
@@ -35,7 +37,7 @@ let { title, description, problem, problemId, control, divided = false, titleCod
           <Text weight={500} tone="fg">{title}</Text>
         {/if}
         {#if description}
-          <span class="description">{description}</span>
+          <span class="description">{#if figure !== undefined && figureStart >= 0}{description.slice(0, figureStart)}<span class="figure">{figure}</span>{description.slice(figureStart + figure.length)}{:else}{description}{/if}</span>
         {/if}
         <span class="problem" id={problemId} role="alert">{problem ?? ""}</span>
       </div>
@@ -61,9 +63,14 @@ let { title, description, problem, problemId, control, divided = false, titleCod
     color: var(--di);
   }
 
+  .figure {
+    font-variant-numeric: tabular-nums;
+  }
+
   .problem {
     font-size: var(--fs-12);
     line-height: 1.45;
+    overflow-wrap: anywhere;
     color: var(--err);
   }
 

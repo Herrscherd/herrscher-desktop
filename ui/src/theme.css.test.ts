@@ -141,6 +141,17 @@ describe("the contrast of the light theme", () => {
     }
   });
 
+  it.each(["diff-tx", "code-keyword", "code-string"])(
+    "keeps %s code readable on every diff line",
+    (text) => {
+      for (const surface of ["card", "bg"]) {
+        for (const line of [[], ["diff-add-tint"], ["removed-tint"]]) {
+          expect(lightContrast(text, [surface, ...line])).toBeGreaterThanOrEqual(readable);
+        }
+      }
+    },
+  );
+
   it("keeps the line numbers of the source editor readable", () => {
     expect(lightContrast("diff-gutter", ["source-bg"])).toBeGreaterThanOrEqual(readable);
   });
