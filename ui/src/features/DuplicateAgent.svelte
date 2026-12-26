@@ -1,5 +1,4 @@
 <script lang="ts">
-import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -7,18 +6,16 @@ import {
   Field,
   Icon,
   Kbd,
-  Notice,
   Separator,
   SquareTerminal,
   Stack,
   Text,
   TextField,
 } from "../lib/ui";
-import { duplicateAgentPlan } from "../model/agentCreation";
+import { duplicateAgentPlan, type PlanOutcome, planLine, runAgentPlan } from "../model/agentCreation";
 import { agentNameProblem, slugAgentName } from "../model/agentName";
 import type { AgentProfile } from "../model/agentProfile";
-import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
-import { callFailure, commandLine, sendCall } from "../verbs/call";
+import PlanFailures from "./PlanFailures.svelte";
 
 interface Props {
   profile: AgentProfile;
@@ -31,17 +28,14 @@ let { profile, taken, onclose }: Props = $props();
 const { language, t } = useLocale();
 let name = $state("");
 let creating = $state(false);
-let createFailure = $state<Failure | null>(null);
-let refusal = $state<string | null>(null);
-let createdName = $state<string | null>(null);
+let outcome = $state.raw<PlanOutcome | null>(null);
 
 const slug = $derived(slugAgentName(name));
 const problem = $derived(agentNameProblem(name, taken));
-const ready = $derived(problem === null && !creating && createdName === null);
+const created = $derived(outcome?.created === true);
+const ready = $derived(problem === null && !creating && !created);
 const plan = $derived(duplicateAgentPlan(profile, slug));
-const command = $derived(
-  [plan.create, ...plan.followUps].map(commandLine).join(" && "),
-);
+const command = $derived(planLine(plan, false));
 const problemText = $derived(
   problem === "invalid"
     ? t("agents.create.nameInvalid")
@@ -57,42 +51,23 @@ const nameNote = $derived(
       : null,
 );
 const nameNoteId = "agent-duplicate-name-note";
-const notice = $derived(createFailure);
 
 function close() {
-  onclose(createdName);
+  onclose(created ? slug : null);
 }
 
 async function create() {
   if (!ready) {
     return;
   }
-  const created = slug;
   creating = true;
-  createFailure = null;
-  refusal = null;
-  const outcome = await sendCall(plan.create, language);
-  if (!outcome.ok) {
-    creating = false;
-    createFailure = outcome.failure;
-    return;
-  }
-  if (outcome.reply.kind === "refused") {
-    creating = false;
-    refusal = detailOrNoDetail(outcome.reply.reason, t);
-    return;
-  }
-  createdName = created;
-  for (const call of plan.followUps) {
-    const failure = await callFailure(call, language);
-    if (failure !== null) {
-      creating = false;
-      createFailure = failure;
-      return;
-    }
-  }
+  outcome = null;
+  const settled = await runAgentPlan(plan, language);
+  outcome = settled;
   creating = false;
-  onclose(created);
+  if (settled.created && settled.failures.length === 0) {
+    close();
+  }
 }
 </script>
 
@@ -119,14 +94,8 @@ async function create() {
     </Stack>
   </Field>
   <Separator />
-  {#if refusal !== null}
-    <Notice lead={t("agents.duplicate.notCreated")} detail={refusal} />
-  {/if}
-  {#if notice !== null}
-    <Notice
-      lead={createdName === null ? failureLead(notice, t) : t("agents.duplicate.replyNotCopied")}
-      detail={failureDetail(notice, t)}
-    />
+  {#if outcome !== null}
+    <PlanFailures {outcome} notCreated={t("agents.duplicate.notCreated")} partial={t("agents.duplicate.replyNotCopied")} />
   {/if}
   {#snippet footer()}
     <Icon glyph={SquareTerminal} size={13} tone="di" />

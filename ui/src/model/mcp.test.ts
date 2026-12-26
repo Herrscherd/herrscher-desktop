@@ -250,6 +250,11 @@ const registryRow =
   '{"name":"fs","transport":"stdio","command":"npx","status":"connected","journal":"","owner":"core","origin":"config","tool_rules":{"read":"auto","write":"ask"},"weight":{"tools":3,"bytes":900,"tokens":420,"tool_names":["read","write","list"]}}';
 
 describe("parseMCPRegistry", () => {
+  it("reads what a server is for when the daemon says it", () => {
+    const row = JSON.stringify({ ...JSON.parse(registryRow), description: "lire les fichiers" });
+    expect(parseMCPRegistry(`[${row}]`)?.[0]?.description).toBe("lire les fichiers");
+  });
+
   it("reads the registry rows of mcp list --json", () => {
     expect(parseMCPRegistry(`[${registryRow}]`)).toEqual([
       {

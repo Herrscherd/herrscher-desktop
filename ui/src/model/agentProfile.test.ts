@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { agentProfile } from "../../test/agents";
-import { agentSessions, gatewaysOf, parseAgentProfile, replyKey } from "./agentProfile";
+import {
+  agentSessions,
+  gatewaysOf,
+  parseAgentProfile,
+  replyKey,
+  soulHoldersOf,
+} from "./agentProfile";
 import type { Session } from "./sessions";
 
 const profileJson = JSON.stringify({
@@ -67,7 +73,13 @@ describe("parseAgentProfile", () => {
         visibility: "org:VSK Studio",
         avatarFrame: frame,
         botIdentities: [
-          { gateway: "discord", handle: "@Rin", push: true, renamesPerHour: 2 },
+          {
+            gateway: "discord",
+            handle: "@Rin",
+            place: "VSK Studio",
+            push: true,
+            renamesPerHour: 2,
+          },
           { gateway: "telegram", handle: "@RinBot" },
           { handle: "sans passerelle" },
         ],
@@ -81,8 +93,8 @@ describe("parseAgentProfile", () => {
       visibility: "org:VSK Studio",
       avatarFrame: frame,
       botIdentities: [
-        { gateway: "discord", handle: "@Rin", push: true, renamesPerHour: 2 },
-        { gateway: "telegram", handle: "@RinBot", push: false, renamesPerHour: null },
+        { gateway: "discord", handle: "@Rin", place: "VSK Studio", push: true, renamesPerHour: 2 },
+        { gateway: "telegram", handle: "@RinBot", place: "", push: false, renamesPerHour: null },
       ],
     });
   });
@@ -221,6 +233,38 @@ describe("replyKey", () => {
 
   it("is null for a rule the app does not know", () => {
     expect(replyKey("always")).toBeNull();
+  });
+});
+
+describe("ce que reçoivent les sessions", () => {
+  it("lit chaque fichier livré, et ignore celui sans chemin", () => {
+    const delivered = [
+      { path: "AGENTS.md", source: "SOUL.md", readers: ["codex"] },
+      { path: ".mcp.json", servers: 0 },
+      { source: "SOUL.md" },
+    ];
+    const reading = parseAgentProfile(JSON.stringify({ ...JSON.parse(profileJson), delivered }));
+    const blank = { source: "", includes: [], readers: [], servers: null, permission: "" };
+    expect(reading?.delivered).toEqual([
+      { ...blank, path: "AGENTS.md", source: "SOUL.md", readers: ["codex"] },
+      { ...blank, path: ".mcp.json", servers: 0 },
+    ]);
+  });
+});
+
+describe("soulHoldersOf", () => {
+  const open = [
+    { name: "a", agent: "reviewer" },
+    { name: "b", agent: "builder" },
+  ] as Session[];
+
+  it("croit le démon, même quand il dit qu’aucune session ne garde l’ancienne âme", () => {
+    expect(soulHoldersOf({ name: "reviewer", soulSessions: [] }, open)).toEqual([]);
+  });
+
+  it("prend sinon les sessions ouvertes de cet agent seul", () => {
+    const holders = soulHoldersOf({ name: "reviewer", soulSessions: null }, open);
+    expect(holders.map((holder) => holder.name)).toEqual(["a"]);
   });
 });
 

@@ -1,93 +1,75 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
+import SourceLines from "./SourceLines.svelte";
+import type { SourceLine } from "./sourceLine";
+
 interface Props {
   label: string;
   value: string;
+  lines: readonly SourceLine[];
   changed: readonly number[];
   onchange: (value: string) => void;
-  mockupGutter?: boolean;
+  children?: Snippet | undefined;
 }
 
-let { label, value, changed, onchange, mockupGutter = false }: Props = $props();
-
-const lines = $derived(value.split("\n"));
-const changedSet = $derived(new Set(changed));
+let { label, value, lines, changed, onchange, children = undefined }: Props = $props();
 </script>
 
 <div class="source">
-  <div class="gutter" class:mockup={mockupGutter} aria-hidden="true">
-    {#each lines as _, index (index)}
-      <span class="num" class:changed={changedSet.has(index + 1)} class:mockup={mockupGutter}>{index + 1}</span>
-    {/each}
+  <div class="sheet">
+    <SourceLines {lines} {changed} decorative />
+    <textarea
+      class="code"
+      spellcheck="false"
+      wrap="off"
+      aria-label={label}
+      {value}
+      oninput={(event) => onchange(event.currentTarget.value)}
+    ></textarea>
   </div>
-  <textarea
-    class="code"
-    spellcheck="false"
-    wrap="off"
-    aria-label={label}
-    {value}
-    oninput={(event) => onchange(event.currentTarget.value)}
-  ></textarea>
+  {@render children?.()}
 </div>
 
 <style>
   .source {
-    display: flex;
     flex: 1;
     min-height: 0;
     padding: var(--space-10) 0;
     background: var(--source-bg);
-    overflow: hidden;
+    overflow: auto;
   }
 
-  .gutter {
-    display: flex;
-    flex-direction: column;
-    flex: 0 0 auto;
-    width: 40px;
-    padding-right: var(--space-14);
-    text-align: right;
-    font-family: var(--mono, ui-monospace, monospace);
-    font-size: var(--fs-12-5);
-    font-variant-numeric: tabular-nums;
-    color: var(--diff-gutter);
-  }
-
-  .gutter.mockup {
-    width: auto;
-    padding-right: 0;
-  }
-
-  .num {
-    height: 21px;
-    line-height: var(--lh-21);
-  }
-
-  .num.mockup {
+  .sheet {
+    position: relative;
     box-sizing: border-box;
-    width: 40px;
-    padding: 0 var(--space-14) 0 0;
-    line-height: var(--lh-18-125);
-  }
-
-  .num.changed {
-    color: var(--fg);
+    width: max-content;
+    min-width: 100%;
   }
 
   .code {
-    flex: 1;
-    min-width: 0;
+    position: absolute;
+    inset: 0 0 0 43px;
+    box-sizing: border-box;
+    width: calc(100% - 43px);
+    height: 100%;
     margin: 0;
-    padding: 0 var(--space-14) 0 0;
+    padding: 0;
     border: 0;
     outline: none;
     resize: none;
     background: transparent;
-    color: var(--diff-tx);
+    color: transparent;
+    caret-color: var(--fg);
     font-family: var(--mono, ui-monospace, monospace);
     font-size: var(--fs-12-5);
     line-height: var(--lh-21);
     white-space: pre;
-    overflow: auto;
+    overflow: hidden;
     tab-size: 2;
+  }
+
+  .code::selection {
+    background: var(--source-selection);
+    color: transparent;
   }
 </style>

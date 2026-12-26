@@ -48,10 +48,27 @@ let {
   }
 
   .field.form {
-    grid-template-columns: 120px 1fr;
+    grid-template-columns: 120px minmax(0, 1fr);
     gap: var(--space-12);
+    flex: none;
     min-height: 44px;
     padding: var(--space-6) 0;
+  }
+
+  .field.form.tall {
+    min-height: 0;
+    padding-block: var(--space-8);
+  }
+
+  @media (max-width: 560px) {
+    .field.form {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+
+    .field.form .value {
+      flex-wrap: wrap;
+    }
   }
 
   .field.row {
@@ -71,6 +88,11 @@ let {
     height: 22px;
     min-height: 22px;
     font-size: var(--fs-12);
+  }
+
+  .field.compact.tall {
+    height: 26px;
+    min-height: 26px;
   }
 
   .field.flow {
@@ -126,5 +148,9 @@ let {
 
   .field.flow .value {
     flex: 1 1 auto;
+  }
+
+  .field.form.tall .term {
+    padding-top: var(--space-6);
   }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tick } from "svelte";
+import { type Snippet, tick } from "svelte";
 import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import { ChevronDown, ChevronsUpDown } from "./icons";
@@ -27,6 +27,7 @@ interface Props extends Fidable {
   unfolds?: boolean;
   shrinks?: boolean;
   mono?: boolean;
+  icon?: Snippet | undefined;
 }
 
 let {
@@ -41,6 +42,7 @@ let {
   unfolds = false,
   shrinks = false,
   mono = false,
+  icon = undefined,
   fid = undefined,
 }: Props = $props();
 
@@ -64,6 +66,7 @@ const selectedLabel = $derived(
     class="select"
     class:framed
     class:mono
+    class:marked={icon !== undefined}
     {disabled}
     aria-label={label}
     title={tooltip ? selectedLabel : undefined}
@@ -86,6 +89,9 @@ const selectedLabel = $derived(
       {/if}
     {/each}
   </select>
+  {#if icon}
+    <span class="mark" aria-hidden="true">{@render icon()}</span>
+  {/if}
   <span class="chevron" aria-hidden="true"><Icon glyph={unfolds ? ChevronDown : ChevronsUpDown} size={13} tone={unfolds || framed ? "di" : "mu"} /></span>
 </span>
 
@@ -122,6 +128,10 @@ const selectedLabel = $derived(
     box-shadow: inset 0 0 0 1px var(--input);
   }
 
+  .select.framed.marked {
+    padding-left: var(--space-30);
+  }
+
   .select.framed.mono {
     font-family: var(--mono);
     font-size: var(--fs-11-5);
@@ -154,6 +164,14 @@ const selectedLabel = $derived(
     flex: 1 0 auto;
     width: auto;
     field-sizing: content;
+  }
+
+  .mark {
+    position: absolute;
+    inset: 0 auto 0 var(--space-9);
+    display: inline-flex;
+    align-items: center;
+    pointer-events: none;
   }
 
   .chevron {

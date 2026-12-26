@@ -22,10 +22,11 @@ interface Props {
   schedules: readonly ScheduleRow[];
   studio: AgentStudio;
   online: boolean;
+  wide: boolean;
   onpick: (name: string) => void;
   oncreate: () => void;
   onsoul: () => void;
-  ontemplate: (soul: string) => void;
+  ontemplate: (template: string) => void;
 }
 
 let {
@@ -37,6 +38,7 @@ let {
   schedules,
   studio,
   online,
+  wide,
   onpick,
   oncreate,
   onsoul,
@@ -51,7 +53,7 @@ function activityOf(agent: AgentOption): string {
 }
 </script>
 
-<Sidebar label={t("agents.listLabel")} headPadding="0" footPadding="0 var(--space-14)">
+<Sidebar label={t("agents.listLabel")} {wide} headPadding="0" footPadding="0 var(--space-14)">
   {#snippet header()}
     <Stack direction="column" grow>
       <Stack direction="row" gap={1} align="center" height="var(--size-44)" paddingCss="0 var(--space-8) 0 var(--space-14)">
@@ -69,7 +71,7 @@ function activityOf(agent: AgentOption): string {
     <Icon glyph={Folder} size={13} tone="di" />
     <Text size="sm" tone="mu">{t("agents.foot")}</Text>
   {/snippet}
-  <SidebarHeading title={t("agents.listLabel")} count={String(count)} />
+  <SidebarHeading title={t("agents.listLabel")} count={directory.value === null ? undefined : String(count)} />
   <DaemonSection
     resource={directory}
     loadingKey="agents.loading"
@@ -78,10 +80,11 @@ function activityOf(agent: AgentOption): string {
     emptyKey="agents.none"
     isEmpty={(items) => items.length === 0}
     lineSize="xs"
+    paddingCss="0 var(--space-14)"
   >
     {#snippet content()}
       {#if directory.failure === null && visible.length === 0 && count > 0}
-        <Text size="xs" tone="di">{t("agents.noMatch")}</Text>
+        <Stack paddingCss="0 var(--space-14)"><Text size="xs" tone="di">{t("agents.noMatch")}</Text></Stack>
       {/if}
       {#each visible as agent (agent.name)}
         <AgentRow {agent} activity={activityOf(agent)} active={current?.name === agent.name} onpick={() => onpick(agent.name)} />

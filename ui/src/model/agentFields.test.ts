@@ -11,14 +11,12 @@ import {
   changedParts,
   clearsFallbackModel,
   colorChoices,
-  colorEdits,
   colorPresets,
   copyEdits,
   editCall,
   engineEdit,
   engineVendorOf,
   followBotDrafts,
-  modelEdits,
   personaToSave,
   refusalMessage,
   saveAgentEdits,
@@ -258,15 +256,6 @@ describe("engineEdit", () => {
   });
 });
 
-describe("modelEdits", () => {
-  it("sends the model as the model field, and nothing when blank", () => {
-    expect(modelEdits(" sonnet-5-5 ")).toEqual([
-      { kind: "field", field: "model", value: "sonnet-5-5" },
-    ]);
-    expect(modelEdits("  ")).toEqual([]);
-  });
-});
-
 describe("copyEdits", () => {
   it("copies only the fields the source sets", () => {
     const sparse: AgentProfile = {
@@ -354,16 +343,6 @@ describe("saveAgentEdits", () => {
     );
     expect(outcome).toEqual({ ok: false, refused: "couleur invalide", refusedAt: 1 });
     expect(write).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("colorEdits", () => {
-  it("sends nothing when no color is picked", () => {
-    expect(colorEdits("")).toEqual([]);
-  });
-
-  it("sends the picked color as the color field, after creation", () => {
-    expect(colorEdits("#5eead4")).toEqual([{ kind: "field", field: "color", value: "#5eead4" }]);
   });
 });
 

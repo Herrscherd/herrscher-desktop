@@ -7,6 +7,16 @@ import type { PanelSurface } from "./surfaceLayout";
 
 export type SessionFormSeed = SessionForm & { branchQuery?: string };
 
+export interface AgentFormSeed {
+  name: string;
+  color: string;
+  template: string;
+  vendor: string;
+  model: string;
+  account: string;
+  gateway: string;
+}
+
 export interface FixtureOverlay {
   newSession?: boolean;
   palette?: { query: string };
@@ -21,6 +31,7 @@ export interface FixtureOverlay {
   surfacePanel?: { session: string; opened: readonly PanelSurface[] };
   mention?: string;
   agent?: string;
+  newAgent?: AgentFormSeed;
   agentTab?: AgentTab;
   agentDraft?: Partial<AgentValues>;
   agentMemoryQuery?: string;

@@ -7,6 +7,7 @@ import type { AgentOption } from "../model/agents";
 import { linkedGateways, loadBots } from "../model/bots";
 import { loadAgents, loadModels } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
+import { daemonStudio } from "../model/daemonStudio.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import type { HealthSource } from "../model/health.svelte";
 import AgentMonogram from "./AgentMonogram.svelte";
@@ -25,6 +26,7 @@ let { daemonOnline, health }: Props = $props();
 const { language, t } = useLocale();
 const bots = daemonResource(() => loadBots(language).then(readingOfListing), { online: () => daemonOnline });
 const models = daemonResource(() => loadModels(language).then(readingOfListing), { online: () => daemonOnline });
+const daemon = daemonStudio(language, () => daemonOnline);
 let creation = $state<AgentOption[] | null>(null);
 let creationFailure = $state<Failure | null>(null);
 
@@ -118,5 +120,5 @@ function modelText(profile: AgentProfile): string {
 </SettingsPage>
 
 {#if creation !== null}
-  <NewAgent agents={creation} onclose={closeCreation} {health} />
+  <NewAgent agents={creation} studio={daemon.current} online={daemonOnline} onclose={closeCreation} {health} />
 {/if}

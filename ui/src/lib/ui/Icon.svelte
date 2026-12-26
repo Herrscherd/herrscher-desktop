@@ -9,7 +9,7 @@ interface Props {
   size?: 8 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 18 | 20 | 24 | 32;
   tone?: Tone | undefined;
   strokeTone?: "fg" | "mu" | "di" | undefined;
-  strokeWidth?: 1.75 | 2 | 2.25;
+  strokeWidth?: 1.75 | 2 | 2.25 | 2.5;
   spin?: boolean;
   label?: string | undefined;
   title?: string | undefined;

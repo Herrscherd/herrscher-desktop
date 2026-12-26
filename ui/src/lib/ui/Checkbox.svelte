@@ -21,7 +21,7 @@ function toggle(event: Event) {
   <input class="native" type="checkbox" aria-label={label} {checked} {disabled} onchange={toggle} />
   <span class="box" aria-hidden="true">
     {#if checked}
-      <Icon glyph={Check} size={11} />
+      <Icon glyph={Check} size={11} strokeWidth={2.5} />
     {/if}
   </span>
 </label>

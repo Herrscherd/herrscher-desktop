@@ -58,6 +58,7 @@ export interface MCPRegistryRow {
   toolRules: Record<string, MCPRuleWord>;
   weight: MCPWeight | null;
   defaultUse: boolean;
+  description?: string;
 }
 
 export function selfToolsCheckOf(checks: unknown[]): SelfToolsCheck | null {
@@ -184,6 +185,7 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
   const journal = optionalText(row, "journal");
   const owner = optionalText(row, "owner");
   const origin = optionalText(row, "origin");
+  const description = text(row, "description");
   const weight = parseWeight(row.weight);
   const toolRules = parseToolRules(row.tool_rules);
   const defaultUse = parseDefaultUse(row.default_use);
@@ -218,6 +220,7 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
     toolRules,
     weight,
     defaultUse,
+    ...(description === "" ? {} : { description }),
   };
 }
 

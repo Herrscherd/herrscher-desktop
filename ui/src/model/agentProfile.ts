@@ -4,7 +4,7 @@ import { read } from "../verbs/call";
 import { family, text as textParam } from "../verbs/declare";
 import { type AvatarFrame, parseFrame } from "./avatarFrame";
 import { capitalized } from "./format";
-import type { Session } from "./sessions";
+import { type Session, titleOf } from "./sessions";
 import {
   decodeJson,
   flagsOf,
@@ -23,6 +23,21 @@ export interface BotIdentity {
   handle: string;
   push: boolean;
   renamesPerHour: number | null;
+  place: string;
+}
+
+export interface SoulHolder {
+  name: string;
+  title: string;
+}
+
+export interface DeliveredFile {
+  path: string;
+  source: string;
+  includes: string[];
+  readers: string[];
+  servers: number | null;
+  permission: string;
 }
 
 export interface AgentProfile {
@@ -53,6 +68,9 @@ export interface AgentProfile {
   visibility: string;
   avatarFrame: AvatarFrame | null;
   botIdentities: BotIdentity[];
+  soulSessions: SoulHolder[] | null;
+  delivered: DeliveredFile[];
+  reviews: string[];
 }
 
 export interface Gateway {
@@ -118,7 +136,48 @@ export function parseAgentProfile(json: string): AgentProfile | null {
     visibility: text(decoded, "visibility"),
     avatarFrame: parseFrame(decoded, "avatarFrame"),
     botIdentities: botIdentitiesOf(decoded.botIdentities),
+    soulSessions: Array.isArray(decoded.soulSessions) ? holdersOf(decoded.soulSessions) : null,
+    delivered: deliveredOf(decoded.delivered),
+    reviews: textList(decoded, "reviews"),
   };
+}
+
+function holdersOf(value: readonly unknown[]): SoulHolder[] {
+  return value.filter(isRow).flatMap((row) => {
+    const name = text(row, "name");
+    return name === "" ? [] : [{ name, title: text(row, "title") || name }];
+  });
+}
+
+function deliveredOf(value: unknown): DeliveredFile[] {
+  const rows = Array.isArray(value) ? value.filter(isRow) : [];
+  return rows.flatMap((row) => {
+    const path = text(row, "path");
+    return path === ""
+      ? []
+      : [
+          {
+            path,
+            source: text(row, "source"),
+            includes: textList(row, "includes"),
+            readers: textList(row, "readers"),
+            servers: optionalCount(row, "servers"),
+            permission: text(row, "permission"),
+          },
+        ];
+  });
+}
+
+export function soulHoldersOf(
+  profile: Pick<AgentProfile, "name" | "soulSessions">,
+  sessions: readonly Session[],
+): SoulHolder[] {
+  return (
+    profile.soulSessions ??
+    sessions
+      .filter((session) => session.agent === profile.name)
+      .map((session) => ({ name: session.name, title: titleOf(session) }))
+  );
 }
 
 function botIdentitiesOf(value: unknown): BotIdentity[] {
@@ -133,6 +192,7 @@ function botIdentitiesOf(value: unknown): BotIdentity[] {
             handle: text(row, "handle"),
             push: row.push === true,
             renamesPerHour: optionalCount(row, "renamesPerHour"),
+            place: text(row, "place"),
           },
         ];
   });

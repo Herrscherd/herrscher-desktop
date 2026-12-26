@@ -2,7 +2,6 @@ import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { list, read } from "../verbs/call";
 import { loadAccountIdentities, withIdentities } from "./accountIdentity";
-import { hostNamesVerb } from "./agentCreation";
 import { type AgentOption, agentListVerb } from "./agents";
 import {
   type ApprovalRecord,
@@ -140,10 +139,6 @@ export function loadAgents(language: Language): Promise<Listing<AgentOption>> {
 
 export function loadSkills(language: Language): Promise<Listing<SkillOption>> {
   return list(skillListVerb, {}, language);
-}
-
-export function loadHosts(language: Language): Promise<Listing<string>> {
-  return list(hostNamesVerb, {}, language);
 }
 
 export function loadHostRows(language: Language): Promise<Listing<HostRow>> {

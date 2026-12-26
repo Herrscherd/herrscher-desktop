@@ -5,7 +5,13 @@ import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
 import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
 import type { NoticeArg, SessionPreviousAgent, SessionRow, ToolAccess } from "../protocol/types";
-import { agentProfileScreen, storedColors } from "./agentProfile";
+import {
+  type AgentProfileBasis,
+  agentCreationScreen,
+  agentProfileScreen,
+  agentSoulScreen,
+  storedColors,
+} from "./agentProfile";
 import { hiddenAppIds, pickerBundles } from "./apps";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
@@ -2495,6 +2501,39 @@ function worktreesScreen(replies: Record<string, string>): FixtureScreen {
   };
 }
 
+const agentsBasis: AgentProfileBasis = {
+  sessionReplies: (rows) => sessionReplies(galleryRailProfile, rows),
+  sessionOf: (name, agent, pullRequest) => ({
+    ...(pullRequest === null
+      ? sessionRow(name, "", "paused", 0, "")
+      : reviewedRow(name, pullRequest)),
+    agent,
+  }),
+  profile: rinProfile,
+  color: fuchsia ?? "",
+  person: localPerson,
+  health: {
+    ...health,
+    checks: [
+      ...healthChecks.filter((check) => check.name !== "grok" && check.name !== "cursor"),
+      provider("grok", { maker: "xAI" }),
+      gateway("discord", "Discord", "ok"),
+      { ...gateway("telegram", "Telegram", "ok"), account: "@pixel_bot" },
+    ],
+  },
+  approvals: mainApprovals,
+  contributions: [...fleetBrands, ...galleryBundles],
+  replies: {
+    ...unreadMailReply,
+    "models list --json": JSON.stringify({
+      models: [
+        model("claude-sonnet-5-5", "Sonnet 5.5"),
+        { ...model("grok-4", "Grok 4"), vendor: "grok" },
+      ],
+    }),
+  },
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   EtatEnCours: {
     kind: "session",
@@ -2622,29 +2661,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     events: mainTurns,
     replies: mainReplies,
   },
-  AgentProfil: agentProfileScreen({
-    sessionReplies: (rows) => sessionReplies(galleryRailProfile, rows),
-    sessionOf: (name, agent, pullRequest) => ({
-      ...(pullRequest === null
-        ? sessionRow(name, "", "paused", 0, "")
-        : reviewedRow(name, pullRequest)),
-      agent,
-    }),
-    profile: rinProfile,
-    color: fuchsia ?? "",
-    person: localPerson,
-    health: {
-      ...health,
-      checks: [
-        ...healthChecks,
-        gateway("discord", "Discord", "ok"),
-        gateway("telegram", "Telegram", "ok"),
-      ],
-    },
-    approvals: mainApprovals,
-    contributions: [...fleetBrands, ...galleryBundles],
-    replies: unreadMailReply,
-  }),
+  AgentProfil: agentProfileScreen(agentsBasis),
+  ModeAgents: agentSoulScreen(agentsBasis),
+  AgentNouveau: agentCreationScreen(agentsBasis),
   ReglagesProviders: {
     kind: "section",
     section: "providers",

@@ -11,10 +11,10 @@ const agent = family("agent");
 export const agentCreate = agent.act("create", {
   params: {
     name: text(true),
-    soul: text(),
+    tags: list(),
     backend: text(),
     host: text(),
-    tags: list(),
+    soul: text(),
   },
 });
 export const agentDelete = agent.act("delete", { params: { name: text(true) } });

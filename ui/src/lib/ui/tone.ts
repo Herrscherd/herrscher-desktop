@@ -17,16 +17,18 @@ export type Tone =
   | "title"
   | "title-active"
   | "warn-soft"
-  | "agent-soft";
+  | "agent-soft"
+  | "info-soft";
 
 export type VerdictTone = "unreviewed" | "keep" | "maybe" | "reject";
 
 export type Gap = 0 | 1 | 1.5 | 2 | 3 | 4 | 5 | 6 | 8;
 
-export type Wash = "foot" | "line" | "warn-faint";
+export type Wash = "foot" | "line" | "warn-faint" | "info-faint";
 
 export const washTokens: Record<Wash, string> = {
   foot: "var(--foot)",
   line: "var(--line)",
   "warn-faint": "var(--warn-faint)",
+  "info-faint": "var(--info-faint)",
 };
