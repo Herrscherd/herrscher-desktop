@@ -48,9 +48,9 @@ const openThreadsText = $derived.by(() => {
   </Stack>
 {/snippet}
 
-<Stack direction="column" gap={0} grow minWidthCss="0" fid="review-gate">
+<Stack direction="column" gap={0} grow minWidthCss="0">
   <Stack paddingCss="0 0 var(--space-6)">
-    <Text size="xs" tone="di" weight={500}>{t("review.gate.label")}</Text>
+    <Text size="xs" tone="di" weight={500} fid="review-gate">{t("review.gate.label")}</Text>
   </Stack>
   {#if preReview !== null && preReview.axes.length > 0}
     {@render line(blockingCount(preReview.axes) === 0 ? "ok" : "err", axesText(preReview.axes, t))}
