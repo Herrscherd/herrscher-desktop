@@ -71,9 +71,9 @@ describe("mentionDraftAt", () => {
 describe("mentionReferences", () => {
   it("finds whole numbers of known places only", () => {
     const found = mentionReferences("#97, neublox#12, autre#3, #4a", places, "herrscher");
-    expect(found.map(({ start, end, number }) => [start, end, number])).toEqual([
-      [0, 3, 97],
-      [5, 15, 12],
+    expect(found.map(({ start, end, place, number }) => [start, end, place.name, number])).toEqual([
+      [0, 3, "herrscher", 97],
+      [5, 15, "neublox", 12],
     ]);
   });
 });
