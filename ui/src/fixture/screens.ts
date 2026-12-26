@@ -1965,6 +1965,14 @@ const forgeRepo = "Herrscherd/herrscher";
 
 const sgr = (code: number, words: string) => `\u001b[${code}m${words}\u001b[0m`;
 
+function linkedIssue(number: number) {
+  return {
+    kind: "issue" as const,
+    label: `#${number}`,
+    url: `https://github.com/${forgeRepo}/issues/${number}`,
+  };
+}
+
 const schemaTestOutput = [
   `${sgr(90, "$")} go test ./core/contracts/... -run Schema`,
   sgr(2, "=== RUN   TestSchemaRoundTrip"),
@@ -1998,8 +2006,8 @@ const surfacedDetails: Record<string, Partial<FleetSession>> = {
         },
         files: ["core/contracts/schema.go", "core/contracts/schema_test.go", "docs/protocol.md"],
         links: [
-          { kind: "issue", label: "#276", url: `https://github.com/${forgeRepo}/issues/276` },
-          { kind: "issue", label: "#277", url: `https://github.com/${forgeRepo}/issues/277` },
+          linkedIssue(276),
+          linkedIssue(277),
           { kind: "thread", label: "protocol-schema", gateway: "discord" },
           { kind: "thread", label: "revue-286", gateway: "discord" },
         ],

@@ -5,12 +5,11 @@ import { type BrowserAction, type BrowserSurface, isSecureAddress, shownAddress 
 
 interface Props {
   browser: BrowserSurface;
-  docked: boolean;
   busy: boolean;
   onaction: (action: BrowserAction) => void;
 }
 
-let { browser, docked, busy, onaction }: Props = $props();
+let { browser, busy, onaction }: Props = $props();
 
 const { t } = useLocale();
 const drivingText = $derived(
@@ -43,5 +42,5 @@ function isBlocked(action: BrowserAction): boolean {
 {#if browser.frame === null}
   <EmptyState glyph={Globe} title={t("surfacePanel.noFrame")} />
 {:else}
-  <PageFrame source={browser.frame} label={t("surfacePanel.page")} {docked} />
+  <PageFrame source={browser.frame} label={t("surfacePanel.page")} />
 {/if}

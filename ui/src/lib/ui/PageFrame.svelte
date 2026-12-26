@@ -2,13 +2,12 @@
 interface Props {
   source: string;
   label: string;
-  docked: boolean;
 }
 
-let { source, label, docked }: Props = $props();
+let { source, label }: Props = $props();
 </script>
 
-<div class="frame" class:docked>
+<div class="frame">
   <img src={source} alt={label} />
 </div>
 
@@ -17,10 +16,6 @@ let { source, label, docked }: Props = $props();
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
-  }
-
-  .frame.docked {
-    flex: 0 1 var(--size-380);
   }
 
   img {

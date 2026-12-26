@@ -5,13 +5,14 @@ interface Props {
   id: string;
   labelledBy: string;
   grow?: boolean;
+  docked?: boolean;
   children: Snippet;
 }
 
-let { id, labelledBy, grow = false, children }: Props = $props();
+let { id, labelledBy, grow = false, docked = false, children }: Props = $props();
 </script>
 
-<div {id} class="panel" class:grow role="tabpanel" aria-labelledby={labelledBy}>
+<div {id} class="panel" class:grow class:docked role="tabpanel" aria-labelledby={labelledBy}>
   {@render children()}
 </div>
 
@@ -25,5 +26,9 @@ let { id, labelledBy, grow = false, children }: Props = $props();
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
+  }
+
+  .docked {
+    flex: 0 1 var(--size-450);
   }
 </style>

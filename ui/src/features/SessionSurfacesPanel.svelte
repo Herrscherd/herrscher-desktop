@@ -92,7 +92,7 @@ function tabLabel(surface: SurfaceTab): string {
     {#if surfaces.browser === null}
       {@render gone(surface)}
     {:else}
-      <BrowserSurfaceView browser={surfaces.browser} docked={layout.terminal} {busy} onaction={(action) => void send(driveBrowser(session.name, action, language))} />
+      <BrowserSurfaceView browser={surfaces.browser} {busy} onaction={(action) => void send(driveBrowser(session.name, action, language))} />
     {/if}
   {:else if surface === "device"}
     {#if surfaces.device === null}
@@ -100,7 +100,7 @@ function tabLabel(surface: SurfaceTab): string {
     {:else if surfaces.device.frame === null}
       <EmptyState glyph={surfaceGlyphs.device} title={t("surfacePanel.noDeviceFrame")} description={surfaces.device.name} />
     {:else}
-      <PageFrame source={surfaces.device.frame} label={t("surfacePanel.device", { name: surfaces.device.name })} docked={layout.terminal} />
+      <PageFrame source={surfaces.device.frame} label={t("surfacePanel.device", { name: surfaces.device.name })} />
     {/if}
   {:else}
     <Stack scrollY grow gapCss="var(--space-12)" paddingCss="var(--space-12) var(--space-14)">
@@ -167,7 +167,7 @@ function tabLabel(surface: SurfaceTab): string {
     <Notice lead={failureLead(shownFailure, t)} detail={failureDetail(shownFailure, t)} />
   {/if}
   {#if layout.active !== null}
-    <TabPanel id={panelElementId(tabsId)} labelledBy={tabElementId(tabsId, layout.active)} grow={!layout.terminal || layout.active !== "browser"}>
+    <TabPanel id={panelElementId(tabsId)} labelledBy={tabElementId(tabsId, layout.active)} grow docked={layout.terminal}>
       {@render content(layout.active)}
     </TabPanel>
   {/if}
