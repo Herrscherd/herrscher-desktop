@@ -393,6 +393,8 @@ describe("filterPaletteEntries", () => {
   it("hides scattered letters once a word starts with the query", () => {
     expect(labelsFor(entries, "se")).toEqual([
       "New session",
+      "MCP servers",
+      "Secrets",
       "session overview",
       "session accounts",
     ]);
