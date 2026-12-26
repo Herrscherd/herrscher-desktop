@@ -164,7 +164,10 @@ export function withStart(prompt: string, placed: string, start: string): string
 
 function accountNamesOf(vendor: string, accounts: readonly AccountLimits[]): string[] {
   const names = accounts
-    .filter((entry) => entry.vendor === vendor && entry.account !== "")
+    .filter(
+      (entry) =>
+        entry.vendor === vendor && entry.account !== "" && entry.connection !== "disconnected",
+    )
     .map((entry) => entry.account);
   return [...new Set(names)];
 }
@@ -192,6 +195,9 @@ export function accountDetailOf(
 }
 
 function connectionOf(entry: AccountLimits, t: Translate): string {
+  if (entry.connection === "disconnected") {
+    return t("newSession.accountDisconnected");
+  }
   if (entry.seat !== undefined) {
     return t("newSession.accountSeat", { seat: entry.seat });
   }

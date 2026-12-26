@@ -43,6 +43,7 @@ interface Props {
   account?: string;
   open?: boolean;
   accounts: AccountLimits[];
+  accountsNote?: string;
   models: ModelOption[];
   snapshot: HealthSnapshot | null;
   onaddprovider: () => void;
@@ -54,6 +55,7 @@ let {
   account = $bindable(""),
   open = $bindable(false),
   accounts,
+  accountsNote = "",
   models,
   snapshot,
   onaddprovider,
@@ -274,6 +276,9 @@ function onopen() {
           <Separator />
         </Stack>
         <AccountRows accounts={vendorAccounts} selected={account} onselect={toggleAccount} />
+      {/if}
+      {#if accountsNote !== ""}
+        <Text as="p" role="status" size="xs" tone="mu" paddingCss="var(--space-8)">{accountsNote}</Text>
       {/if}
     </PickerSplit>
   {/snippet}

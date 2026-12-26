@@ -33,6 +33,7 @@ function usedPercentOf(entry: AccountLimits): string {
     variant="ghost"
     size="account"
     pressed={selected === entry.account}
+    disabled={entry.connection === "disconnected"}
     onclick={() => onselect(entry.account)}
   >
     <Monogram

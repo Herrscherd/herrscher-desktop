@@ -36,6 +36,9 @@ export interface LimitRow {
 const authModes = ["subscription", "key"] as const;
 export type AuthMode = (typeof authModes)[number];
 
+export const accountConnections = ["connected", "disconnected", "unknown"] as const;
+export type AccountConnection = (typeof accountConnections)[number];
+
 export interface AccountFacts {
   authMode?: AuthMode;
   seat?: string;
@@ -58,6 +61,7 @@ export interface AccountLimits extends AccountFacts, AccountIdentity {
   status: LimitsStatusName;
   limits: LimitRow[];
   projectCount: number;
+  connection?: AccountConnection;
 }
 
 export function parseUsageLimits(json: string): AccountLimits[] | null {
@@ -88,11 +92,19 @@ function parseAccountLimits(value: unknown): AccountLimits | null {
   return {
     vendor,
     account: text(value, "account"),
-    plan: text(value, "plan"),
     status,
-    limits: parseLimitRows(value.limits),
-    projectCount: parseProjectCount(value.projectCount),
-    ...accountFactsOf(value),
+    ...accountUsageOf(value),
+  };
+}
+
+export function accountUsageOf(
+  row: Row,
+): AccountFacts & Pick<AccountLimits, "plan" | "limits" | "projectCount"> {
+  return {
+    plan: text(row, "plan"),
+    limits: parseLimitRows(row.limits),
+    projectCount: parseProjectCount(row.projectCount),
+    ...accountFactsOf(row),
   };
 }
 
