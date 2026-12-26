@@ -128,10 +128,15 @@ describe("parseUsageLimits", () => {
 
   it("marks a key account with K and any other by the first letter of its name", () => {
     const initials = [
-      accountLimits({ account: "Clé API facturée", authMode: "key", initial: "S" }),
-      accountLimits({ account: "VSK Studio", authMode: "subscription" }),
-      accountLimits({ account: "personnel" }),
-      accountLimits({ account: "Personnel", initial: "S" }),
+      accountLimits({
+        vendor: "claude",
+        account: "Clé API facturée",
+        authMode: "key",
+        initial: "S",
+      }),
+      accountLimits({ vendor: "claude", account: "VSK Studio", authMode: "subscription" }),
+      accountLimits({ vendor: "claude", account: "personnel" }),
+      accountLimits({ vendor: "claude", account: "Personnel", initial: "S" }),
     ].map(accountInitialOf);
     expect(initials).toEqual(["K", "V", "P", "S"]);
   });

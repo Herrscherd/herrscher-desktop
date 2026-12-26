@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterByFields, filterByQuery, fuzzyScore } from "./fuzzy";
+import { filterByFields, filterByQuery, fuzzyScore, startsWords } from "./fuzzy";
 
 describe("fuzzyScore", () => {
   it("matches everything for an empty query", () => {
@@ -46,6 +46,17 @@ describe("fuzzyScore", () => {
   it("requires every word of the query to match", () => {
     expect(fuzzyScore("new zebra", "New session")).toBeNull();
     expect(fuzzyScore("new sess", "New session")).not.toBeNull();
+  });
+});
+
+describe("startsWords", () => {
+  it.each([
+    ["tele", "Suivre sur Telegram", true],
+    ["sui tele", "Suivre sur Telegram", true],
+    ["gram", "Suivre sur Telegram", false],
+    ["sui gram", "Suivre sur Telegram", false],
+  ])("%s on %s", (query, candidate, expected) => {
+    expect(startsWords(query, candidate)).toBe(expected);
   });
 });
 

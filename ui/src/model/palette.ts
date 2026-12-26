@@ -1,4 +1,4 @@
-import type { Translate } from "../i18n";
+import type { MessageKey, Translate } from "../i18n";
 import {
   type ActionId,
   actionDeclarations,
@@ -7,15 +7,32 @@ import {
   shortcutOfAction,
 } from "./actions";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
-import { terminalCommand } from "./follow";
-import { filterByFields } from "./fuzzy";
+import {
+  attachCommand,
+  type FollowMode,
+  followModes,
+  type GatewayRow,
+  gatewayRows,
+  titleParts,
+} from "./follow";
+import type { FollowLevel } from "./followPlace";
+import type { ForgeIssue } from "./forge";
+import { bestScore, startsWords } from "./fuzzy";
+import { type GatewayCheck, gatewayTitle } from "./gateways";
 import type { SessionBadge } from "./groups";
-import { accountDetailOf } from "./newSession";
+import { accountDetailOf, type SessionForm } from "./newSession";
 import { type ProjectMark, projectMarkOf, projectMonogram } from "./projects";
-import { type AccountLimits, accountInitialOf, maxUsedPercent } from "./providers";
+import {
+  type AccountFill,
+  type AccountLimits,
+  accountFillAt,
+  accountInitialOf,
+  maxUsedPercent,
+} from "./providers";
 import type { SettingsGroup, Text } from "./registry";
 import { type Session, titleOf } from "./sessions";
 import type { ShortcutTarget } from "./shortcuts";
+import type { SkillOption } from "./skills";
 import type { ContributedAction } from "./surfaces";
 import { elapsedSince, elapsedText } from "./time";
 import type { VendorNames } from "./vendors";
@@ -27,13 +44,17 @@ export type PaletteGroup =
   | "sessions"
   | "settings"
   | "commands"
-  | "plugins";
+  | "plugins"
+  | "skills"
+  | "issues";
 
 export type PaletteCommand =
   | { kind: "action"; action: ActionId }
   | { kind: "select"; name: string }
   | { kind: "account"; session: string; profile: string }
   | { kind: "settings"; section: string }
+  | { kind: "follow"; session: string; row: GatewayRow; mode: FollowMode }
+  | { kind: "draft"; form: SessionForm }
   | { kind: "copy"; text: string }
   | { kind: "run"; verb: DaemonVerb }
   | { kind: "usage"; verb: DaemonVerb }
@@ -42,18 +63,25 @@ export type PaletteCommand =
 
 export type PaletteChoice = Extract<
   PaletteCommand,
-  { kind: "action" | "select" | "account" | "settings" | "open" | "layout" }
+  {
+    kind: "action" | "select" | "account" | "settings" | "open" | "layout" | "follow" | "draft";
+  }
 >;
 
-export type PaletteIcon = "terminal";
+export type PaletteMark =
+  | { kind: "project"; monogram: string }
+  | { kind: "account"; initial: string; fill: AccountFill }
+  | { kind: "gateway"; name: string }
+  | { kind: "section"; section: string }
+  | { kind: "terminal" }
+  | { kind: "issue" };
 
 export interface PaletteEntry {
   key: string;
   group: PaletteGroup;
   label: string;
   detail: string;
-  badge: string | null;
-  icon?: PaletteIcon;
+  mark: PaletteMark | null;
   statusLabel: string | null;
   statusTone?: PaletteStatusTone | undefined;
   note: string | null;
@@ -80,6 +108,10 @@ export interface PaletteSource {
   view: string;
   offered?: readonly ScreenActionId[];
   shortcuts: ShortcutTarget[];
+  gatewayChecks: readonly GatewayCheck[];
+  gatewaySettings: ReadonlyMap<string, readonly string[]>;
+  skills?: readonly SkillOption[];
+  issues?: readonly ForgeIssue[];
 }
 
 export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
@@ -92,6 +124,8 @@ export function buildPaletteEntries(source: PaletteSource): PaletteEntry[] {
     ...verbEntries(source),
     ...contributedEntries(source),
     ...layoutEntries(source),
+    ...skillEntries(source),
+    ...issueEntries(source),
   ];
 }
 
@@ -101,7 +135,7 @@ function layoutEntries({ layouts = [], translate }: PaletteSource): PaletteEntry
     group: "commands",
     label: name,
     detail: translate("layouts.recall"),
-    badge: null,
+    mark: null,
     statusLabel: null,
     note: null,
     command: { kind: "layout", name },
@@ -114,45 +148,141 @@ function contributedEntries({ contributed = [], translate }: PaletteSource): Pal
     group: "plugins",
     label,
     detail: translate("palette.detail.plugin"),
-    badge: null,
+    mark: null,
     statusLabel: null,
     note: null,
     command: { kind: "open", view },
   }));
 }
 
-function settingsEntries({ settings, label }: PaletteSource): PaletteEntry[] {
-  return settings
-    .flatMap((group) => group.sections)
-    .map((section) => ({
-      key: `settings:${section.id}`,
-      group: "settings",
-      label: label(section.text),
-      detail: "",
-      badge: null,
-      statusLabel: null,
-      note: null,
-      command: { kind: "settings", section: section.id },
-    }));
+function skillEntries({ skills = [], current }: PaletteSource): PaletteEntry[] {
+  return skills.map((skill) => ({
+    key: `skill:${skill.name}`,
+    group: "skills",
+    label: skill.label,
+    detail: skill.description,
+    mark: null,
+    statusLabel: null,
+    note: null,
+    command: {
+      kind: "draft",
+      form: { project: current?.project ?? "", prompt: `/${skill.label} ` },
+    },
+  }));
 }
 
-function currentEntries({ current, translate }: PaletteSource): PaletteEntry[] {
+function issueEntries({ issues = [], current }: PaletteSource): PaletteEntry[] {
+  return issues.map((issue) => ({
+    key: `issue:${issue.number}`,
+    group: "issues",
+    label: issue.title,
+    detail: `#${issue.number}`,
+    mark: { kind: "issue" },
+    statusLabel: null,
+    note: null,
+    command: {
+      kind: "draft",
+      form: {
+        project: current?.project ?? "",
+        prompt: `#${issue.number} ${issue.title}`,
+        branch: issue.branch === "" ? null : { name: issue.branch, origin: "issue" },
+      },
+    },
+  }));
+}
+
+const gatewaySection = "passerelles";
+
+function settingsEntries(source: PaletteSource): PaletteEntry[] {
+  return source.settings
+    .flatMap((group) => group.sections)
+    .flatMap((section) => {
+      const label = source.label(section.text);
+      const entry: PaletteEntry = {
+        key: `settings:${section.id}`,
+        group: "settings",
+        label,
+        detail: "",
+        mark: { kind: "section", section: section.id },
+        statusLabel: null,
+        note: null,
+        command: { kind: "settings", section: section.id },
+      };
+      return section.id === gatewaySection
+        ? [entry, ...gatewaySettingsEntries(entry, source)]
+        : [entry];
+    });
+}
+
+function gatewaySettingsEntries(
+  section: PaletteEntry,
+  { gatewayChecks, gatewaySettings, translate }: PaletteSource,
+): PaletteEntry[] {
+  return gatewayChecks.map((check) => ({
+    ...section,
+    key: `${section.key}:${check.name}`,
+    label: translate("palette.settings.gateway", {
+      section: section.label,
+      gateway: surfaceOf(check.name, gatewayChecks),
+    }),
+    detail: (gatewaySettings.get(check.name) ?? []).join(", "),
+  }));
+}
+
+function surfaceOf(gateway: string, checks: readonly GatewayCheck[]): string {
+  return titleParts(gatewayTitle(checks, gateway, gateway)).surface;
+}
+
+function currentEntries(source: PaletteSource): PaletteEntry[] {
+  const { current, translate } = source;
   if (current === null) {
     return [];
   }
+  const command = attachCommand(current.name);
   return [
+    ...followEntries(current, source),
     {
       key: "current:copy-terminal",
       group: "current",
       label: translate("palette.action.copyTerminal"),
-      detail: terminalCommand,
-      badge: null,
-      icon: "terminal",
+      detail: command,
+      mark: { kind: "terminal" },
       statusLabel: null,
       note: null,
-      command: { kind: "copy", text: terminalCommand },
+      command: { kind: "copy", text: command },
     },
   ];
+}
+
+const followLevelKeys = {
+  all: "palette.follow.level.all",
+  agreements: "palette.follow.level.agreements",
+} as const satisfies Record<FollowLevel, MessageKey>;
+
+function followEntries(
+  current: Session,
+  { gatewayChecks, translate }: PaletteSource,
+): PaletteEntry[] {
+  return gatewayRows(gatewayChecks, current.gateways, current.follows)
+    .filter((row) => row.ready && !row.bound)
+    .flatMap((row) => {
+      const { surface, channel } = titleParts(row.title);
+      const level = translate(followLevelKeys[row.follow?.level ?? "all"]);
+      const details: Record<FollowMode, string> = {
+        mirror: channel === "" ? level : `${channel}, ${level}`,
+        transfer: translate("palette.follow.transfer.detail"),
+      };
+      return followModes.map((mode) => ({
+        key: `follow:${mode}:${row.name}`,
+        group: "current" as const,
+        label: translate(`palette.follow.${mode}`, { gateway: surface }),
+        detail: details[mode],
+        mark: { kind: "gateway" as const, name: row.name },
+        statusLabel: null,
+        note: null,
+        command: { kind: "follow" as const, session: current.name, row, mode },
+      }));
+    });
 }
 
 function accountEntries({
@@ -165,16 +295,15 @@ function accountEntries({
     return [];
   }
   return accounts
-    .filter(
-      (entry) =>
-        entry.vendor === current.agent && entry.account !== "" && entry.account !== current.account,
-    )
-    .map((entry) => ({
+    .filter((entry) => entry.vendor === current.agent && entry.account !== "")
+    .map((entry, index) => ({ entry, fill: accountFillAt(index) }))
+    .filter(({ entry }) => entry.account !== current.account)
+    .map(({ entry, fill }) => ({
       key: `account:${entry.vendor}:${entry.account}`,
       group: "accounts",
       label: translate("palette.account.continue", { account: entry.account }),
       detail: quotaDetail(entry, vendorName, translate),
-      badge: accountInitialOf(entry) || null,
+      mark: { kind: "account", initial: accountInitialOf(entry), fill },
       statusLabel: null,
       note: translate("palette.account.hot"),
       command: { kind: "account", session: current.name, profile: entry.account },
@@ -202,7 +331,7 @@ function actionEntries({
     group: "actions",
     label: translate(actionDeclarations[action].label),
     detail: "",
-    badge: null,
+    mark: null,
     statusLabel: null,
     note: null,
     shortcut: shortcutTextOf(action, shortcuts),
@@ -220,6 +349,7 @@ function sessionEntries({
   projects,
   badgeOf,
   now,
+  gatewayChecks,
   translate,
 }: PaletteSource): PaletteEntry[] {
   return sessions.map((session) => {
@@ -228,8 +358,11 @@ function sessionEntries({
       key: `session:${session.name}`,
       group: "sessions",
       label: titleOf(session),
-      detail: sessionDetailOf(session, now, translate),
-      badge: projectMonogram(projectMarkOf(session.project, projects)),
+      detail: sessionDetailOf(session, gatewayChecks, now, translate),
+      mark: {
+        kind: "project",
+        monogram: projectMonogram(projectMarkOf(session.project, projects)),
+      },
       statusLabel: status?.label ?? null,
       statusTone: status?.tone,
       note: null,
@@ -252,11 +385,16 @@ function sessionStatusOf(
   }
 }
 
-function sessionDetailOf(session: Session, now: number, translate: Translate): string {
+function sessionDetailOf(
+  session: Session,
+  checks: readonly GatewayCheck[],
+  now: number,
+  translate: Translate,
+): string {
   if (session.gateways.length === 0) {
     return "";
   }
-  const gateways = session.gateways.join(", ");
+  const gateways = session.gateways.map((name) => surfaceOf(name, checks)).join(", ");
   const startedAt = session.usage?.startedAt ?? null;
   if (startedAt === null) {
     return translate("palette.detail.followed", { gateways });
@@ -271,13 +409,98 @@ function verbEntries({ verbs }: PaletteSource): PaletteEntry[] {
     group: "commands",
     label: verbKey(verb),
     detail: verbUsage(verb),
-    badge: null,
+    mark: null,
     statusLabel: null,
     note: null,
     command: isSafeReadVerb(verb) ? { kind: "run", verb } : { kind: "usage", verb },
   }));
 }
 
-export function filterPaletteEntries(entries: PaletteEntry[], query: string): PaletteEntry[] {
-  return filterByFields(entries, query, (entry) => [entry.label, entry.detail]);
+export type PaletteScope = "all" | "actions" | "commands" | "skills" | "issues";
+
+export interface PaletteQuery {
+  scope: PaletteScope;
+  text: string;
+}
+
+export const scopePrefixes = { ">": "commands", "/": "skills", "#": "issues" } as const;
+
+function isScopePrefix(value: string): value is keyof typeof scopePrefixes {
+  return Object.hasOwn(scopePrefixes, value);
+}
+
+export function paletteQueryOf(typed: string, actionsOnly: boolean): PaletteQuery {
+  const prefix = typed.slice(0, 1);
+  if (isScopePrefix(prefix)) {
+    return { scope: scopePrefixes[prefix], text: typed.slice(1) };
+  }
+  return { scope: actionsOnly ? "actions" : "all", text: typed };
+}
+
+const scopeGroups: Record<PaletteScope, readonly PaletteGroup[]> = {
+  all: ["current", "accounts", "actions", "sessions", "settings", "commands", "plugins"],
+  actions: ["current", "accounts", "actions"],
+  commands: ["commands", "plugins"],
+  skills: ["skills"],
+  issues: ["issues"],
+};
+
+const sessionBlock: readonly PaletteGroup[] = ["current", "accounts"];
+
+interface RankedEntry {
+  entry: PaletteEntry;
+  score: number | null;
+}
+
+export function filterPaletteEntries(
+  entries: PaletteEntry[],
+  { scope, text }: PaletteQuery,
+): PaletteEntry[] {
+  const groups = scopeGroups[scope];
+  const offered = entries.filter(({ group }) => groups.includes(group));
+  const isPrecise = offered.some((entry) => startsAWord(entry, text));
+  const ranked = offered.map((entry) => ({
+    entry,
+    score: isPrecise && !startsAWord(entry, text) ? null : bestScore(text, fieldsOf(entry)),
+  }));
+  return blocksOf(ranked).flatMap((block) => block.map(({ entry }) => entry));
+}
+
+function fieldsOf({ label, detail }: PaletteEntry): string[] {
+  return [label, detail];
+}
+
+function startsAWord(entry: PaletteEntry, text: string): boolean {
+  return fieldsOf(entry).some((field) => startsWords(text, field));
+}
+
+function blocksOf(ranked: readonly RankedEntry[]): RankedEntry[][] {
+  const isSessionMatched = ranked.some(
+    ({ entry, score }) => sessionBlock.includes(entry.group) && score !== null,
+  );
+  const blocks = new Map<string, RankedEntry[]>();
+  for (const item of ranked) {
+    const inSessionBlock = sessionBlock.includes(item.entry.group);
+    if (item.score === null && !(inSessionBlock && isSessionMatched)) {
+      continue;
+    }
+    const key = inSessionBlock ? "session" : item.entry.group;
+    blocks.set(key, [...(blocks.get(key) ?? []), item]);
+  }
+  return [...blocks.values()]
+    .map((block) => ({ block: sortedBlock(block), best: bestOf(block) }))
+    .sort((left, right) => right.best - left.best)
+    .map(({ block }) => block);
+}
+
+function bestOf(block: readonly RankedEntry[]): number {
+  return Math.max(...block.map(({ score }) => score ?? 0));
+}
+
+function sortedBlock(block: readonly RankedEntry[]): RankedEntry[] {
+  return [...block].sort(
+    (left, right) =>
+      sessionBlock.indexOf(left.entry.group) - sessionBlock.indexOf(right.entry.group) ||
+      (right.score ?? 0) - (left.score ?? 0),
+  );
 }

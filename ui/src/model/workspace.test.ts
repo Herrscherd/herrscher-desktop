@@ -3055,6 +3055,30 @@ describe("Workspace settings of a running session", () => {
     });
   });
 
+  it("lists the sessions again only once the follow is accepted", async () => {
+    const telegram = {
+      name: "telegram",
+      displayName: "Telegram",
+      state: "ok",
+      follow: null,
+    } as const;
+    outcomes.follow = refusedWith("passerelle éteinte");
+    await workspace.follow(sessionName, telegram, "transfer");
+    expect(commandCalls("follow")[0]?.[0]).toEqual(
+      expect.arrayContaining([
+        `--name=${sessionName}`,
+        "--gateway=telegram",
+        "--mode=transfer",
+        "--level=all",
+      ]),
+    );
+    expect(listCalls()).toBe(0);
+    expect(workspace.sendNotices[sessionName]).toMatchObject({ reason: "passerelle éteinte" });
+    outcomes.follow = accepted;
+    await workspace.follow(sessionName, telegram, "transfer");
+    expect(listCalls()).toBe(1);
+  });
+
   it("lists the sessions again only once the move is accepted", async () => {
     outcomes.move = refusedWith("hôte injoignable");
     await workspace.moveSession(sessionName, "atelier");

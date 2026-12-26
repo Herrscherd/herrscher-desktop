@@ -68,7 +68,7 @@ let {
     flex: 1 1 auto;
     min-width: 0;
     height: 100%;
-    padding: 0;
+    padding: 0 0 var(--space-2);
     border: 0;
     outline: none;
     background: none;

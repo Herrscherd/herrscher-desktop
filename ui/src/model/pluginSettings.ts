@@ -205,6 +205,16 @@ const settingsGetVerb = settings.read("get", parseSettingsCurrent, {
   params: { plugin: text() },
 });
 
+export async function loadSettingLabels(
+  language: Language,
+  plugin: string,
+): Promise<readonly string[]> {
+  const spec = await read(settingsDescribeVerb, { plugin }, language);
+  return spec.ok
+    ? spec.value.settings.filter(({ advanced }) => !advanced).map(({ label, key }) => label || key)
+    : [];
+}
+
 export async function loadPluginSettings(
   language: Language,
   plugin: string,

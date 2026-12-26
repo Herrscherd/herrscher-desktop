@@ -78,6 +78,14 @@ function parseAccountLimits(value: unknown): AccountLimits | null {
 
 const keyAccountInitial = "K";
 
+const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"] as const;
+
+export type AccountFill = (typeof accountFills)[number];
+
+export function accountFillAt(index: number): AccountFill {
+  return accountFills[index % accountFills.length] ?? accountFills[0];
+}
+
 export function accountInitialOf(entry: AccountLimits): string {
   return entry.authMode === "key"
     ? keyAccountInitial

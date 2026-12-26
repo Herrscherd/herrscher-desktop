@@ -70,6 +70,15 @@
       "maxPixelsDiffering": 12
     },
     {
+      "name": "Palette",
+      "maquette": "design/maquettes/Palette.dc.html",
+      "route": "/?fixture=Palette",
+      "ready": "palette",
+      "maquetteReady": "div.pop[aria-label=\"Palette de commandes\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 24
+    },
+    {
       "name": "ReviewOpen",
       "maquette": "design/maquettes/Revue.dc.html",
       "route": "/?fixture=ReviewOpen",

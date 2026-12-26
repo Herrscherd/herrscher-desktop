@@ -493,7 +493,7 @@ export function pageReplies(basis: PageBasis): Replies {
     ...basis.replies,
     ...agentReplies(basis),
     "health --json": healthReply(basis, pageGateways(basis)),
-    "commands --json": JSON.stringify(verbs),
+    "commands --json": JSON.stringify(daemonVerbs),
     "mcp list --json": JSON.stringify(mcpServers),
     "host list --json": JSON.stringify(hosts),
     "skill list --json": JSON.stringify(skills),
@@ -535,7 +535,7 @@ export function pageReplies(basis: PageBasis): Replies {
   };
 }
 
-const verbs = [
+export const daemonVerbs = [
   verb(["agent", "list"], "lister les agents compagnons durables (--json pour le catalogue)"),
   verb(["approve", "list"], "lister les actions qui attendent une réponse"),
   verb(["drive", "list"], "lister les drives connectés"),
@@ -654,6 +654,5 @@ export function pageScreens(basis: PageBasis): Record<string, FixtureScreen> {
       ]),
     ),
     PremierLancement: { kind: "view", view: "firstRun", replies },
-    Palette: { kind: "view", view: "fleet", overlay: { palette: true }, replies },
   };
 }

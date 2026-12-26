@@ -8,7 +8,7 @@ export type SessionFormSeed = SessionForm & { branchQuery?: string };
 
 export interface FixtureOverlay {
   newSession?: boolean;
-  palette?: boolean;
+  palette?: { query: string };
   branch?: boolean;
   modelMenu?: boolean;
   agentMenu?: boolean;

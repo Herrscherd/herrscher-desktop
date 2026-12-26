@@ -1,7 +1,7 @@
 <script lang="ts">
-import Badge from "./Badge.svelte";
+import type { Snippet } from "svelte";
 import Icon from "./Icon.svelte";
-import { CircleDashed, type IconGlyph, Shield } from "./icons";
+import { CircleDashed, Shield } from "./icons";
 import Kbd from "./Kbd.svelte";
 import ListboxOption from "./ListboxOption.svelte";
 
@@ -10,8 +10,7 @@ interface Props {
   index: number;
   label: string;
   detail: string;
-  badge: string | null;
-  icon?: IconGlyph | null;
+  leading?: Snippet | undefined;
   statusLabel: string | null;
   statusTone?: "info" | "warn" | undefined;
   note: string | null;
@@ -24,8 +23,7 @@ let {
   index,
   label,
   detail,
-  badge,
-  icon = null,
+  leading = undefined,
   statusLabel,
   statusTone = "info",
   note,
@@ -37,21 +35,13 @@ const statusGlyph = $derived(statusTone === "warn" ? Shield : CircleDashed);
 </script>
 
 <ListboxOption {id} {index} selected={false} compact {onchoose}>
-  {#if badge !== null}
-    <Badge text={badge} size={16} />
-  {/if}
-  {#if icon !== null}
-    <Icon glyph={icon} size={14} tone="mu" />
-  {/if}
+  {@render leading?.()}
   <span class="text">
-    <span class="label">{label}</span>
-    {#if detail !== ""}
-      <span class="detail">{detail}</span>
-    {/if}
+    <span class="label">{label}</span>{#if detail !== ""}<span class="gap">{" "}</span><span class="detail">{detail}</span>{/if}
   </span>
   {#if statusLabel !== null}
     <span class="status" data-tone={statusTone}>
-      <Icon glyph={statusGlyph} size={12} tone={statusTone} />
+      <Icon glyph={statusGlyph} size={12} strokeWidth={2} tone={statusTone} />
       {statusLabel}
     </span>
   {/if}
@@ -76,6 +66,10 @@ const statusGlyph = $derived(statusTone === "warn" ? Shield : CircleDashed);
 
   .label {
     color: var(--tx);
+  }
+
+  .gap {
+    font-size: 0;
   }
 
   .detail {

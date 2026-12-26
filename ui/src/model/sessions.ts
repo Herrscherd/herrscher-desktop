@@ -249,6 +249,21 @@ export function titleOf(session: Session): string {
   return session.task === "" ? session.name : session.task;
 }
 
+const shortTitleLength = 24;
+
+export function shortTitleOf(session: Session): string {
+  const [first = "", ...words] = titleOf(session).split(" ");
+  let short = first;
+  for (const word of words) {
+    const next = `${short} ${word}`;
+    if (next.length > shortTitleLength) {
+      break;
+    }
+    short = next;
+  }
+  return short;
+}
+
 export function withTitles(sessions: Session[], titleOfName: (name: string) => string): Session[] {
   let titled: Session[] | null = null;
   for (let index = 0; index < sessions.length; index += 1) {

@@ -1,9 +1,13 @@
-export function fuzzyScore(query: string, candidate: string): number | null {
-  const terms = query
+function termsOf(query: string): string[] {
+  return query
     .trim()
     .toLocaleLowerCase()
     .split(/\s+/)
     .filter((term) => term !== "");
+}
+
+export function fuzzyScore(query: string, candidate: string): number | null {
+  const terms = termsOf(query);
   const haystack = Array.from(candidate.toLocaleLowerCase());
   let total = 0;
   for (const term of terms) {
@@ -14,6 +18,13 @@ export function fuzzyScore(query: string, candidate: string): number | null {
     total += score;
   }
   return total;
+}
+
+const wordBreak = /[^\p{L}\p{N}]+/u;
+
+export function startsWords(query: string, candidate: string): boolean {
+  const words = candidate.toLocaleLowerCase().split(wordBreak);
+  return termsOf(query).every((term) => words.some((word) => word.startsWith(term)));
 }
 
 function termScore(term: string, haystack: string[]): number | null {
@@ -52,7 +63,7 @@ export function filterByFields<T>(items: T[], query: string, fieldsOf: (item: T)
     .map((ranked) => ranked.item);
 }
 
-function bestScore(query: string, fields: string[]): number | null {
+export function bestScore(query: string, fields: string[]): number | null {
   let best: number | null = null;
   for (const field of fields) {
     const score = fuzzyScore(query, field);

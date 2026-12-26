@@ -72,7 +72,7 @@ let layout = $state<FocusState>({
 let newSessionOpen = $state(fixtureOverlay()?.newSession ?? false);
 let newSessionForm = $state.raw<SessionForm>({});
 let firstRunChecked = false;
-let paletteOpen = $state(fixtureOverlay()?.palette ?? false);
+let paletteOpen = $state(fixtureOverlay()?.palette !== undefined);
 let sessionSearch = $state<HTMLInputElement | null>(null);
 let pinned = $state<ReadonlySet<string>>(readNames(nameSetStorage(), pinnedStorageKey));
 let viewportWidth = $state(window.innerWidth);
@@ -279,6 +279,11 @@ function runAction(action: ActionId) {
   actionHandlers[action]();
 }
 
+function openDraft(form: SessionForm) {
+  newSessionForm = form;
+  openNewSession();
+}
+
 function choosePaletteCommand(choice: PaletteChoice) {
   paletteOpen = false;
   if (choice.kind === "select") {
@@ -291,6 +296,14 @@ function choosePaletteCommand(choice: PaletteChoice) {
   }
   if (choice.kind === "layout") {
     void registry.recallLayout(choice.name);
+    return;
+  }
+  if (choice.kind === "follow") {
+    void workspace.follow(choice.session, choice.row, choice.mode);
+    return;
+  }
+  if (choice.kind === "draft") {
+    openDraft(choice.form);
     return;
   }
   if (choice.kind === "account") {
@@ -560,6 +573,8 @@ onMount(() => {
       accounts={workspace.usageLimits}
       contributed={registry.contributedActions}
       layouts={registry.persistent ? registry.layouts.map((layout) => layout.name) : []}
+      gatewayChecks={workspace.gatewayChecks}
+      brandMark={(kind) => registry.brandMark(kind)}
       settings={registry.settings}
       view={registry.route.view}
       offered={screenActions.offered}

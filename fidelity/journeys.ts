@@ -147,7 +147,95 @@ async function launchesWith(page: Page, ...flags: string[]) {
   }
 }
 
+function palette(page: Page) {
+  return page.getByRole("dialog", { name: "Palette de commandes", exact: true });
+}
+
+function paletteField(page: Page) {
+  return palette(page).getByRole("combobox");
+}
+
+function paletteOption(page: Page, name: RegExp) {
+  return palette(page).getByRole("option", { name });
+}
+
+async function draftKeeps(page: Page, prompt: string) {
+  await palette(page).waitFor({ state: "detached" });
+  const field = page.locator("textarea").first();
+  await field.waitFor({ state: "visible" });
+  const written = await field.inputValue();
+  if (written !== prompt) {
+    throw new Error(`la consigne est « ${written} » au lieu de « ${prompt} »`);
+  }
+}
+
 const journeys: Journey[] = [
+  [
+    "la palette suit la session sur Telegram, ou la lui transfère",
+    async (page) => {
+      const command = ["session follow", "--name=hr-286", "--gateway=telegram"];
+      await open(page, "Palette");
+      await sends(
+        page,
+        () => paletteOption(page, /^Suivre sur Telegram/).click(),
+        ...command,
+        "--mode=mirror",
+        "--level=agreements",
+      );
+      await palette(page).waitFor({ state: "detached" });
+      await open(page, "Palette");
+      await sends(
+        page,
+        () => paletteOption(page, /^Transférer vers Telegram/).click(),
+        ...command,
+        "--mode=transfer",
+      );
+    },
+  ],
+  [
+    "la palette ouvre les réglages de la passerelle trouvée par ses mots",
+    async (page) => {
+      await open(page, "Palette");
+      await paletteOption(page, /^Passerelles, Telegram/).click();
+      await palette(page).waitFor({ state: "detached" });
+      await page
+        .getByRole("heading", { name: "Passerelles", exact: true })
+        .first()
+        .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "Tab limite la palette aux actions, un second Tab ramène tout",
+    async (page) => {
+      await open(page, "Palette");
+      const settings = paletteOption(page, /^Passerelles, Telegram/);
+      await settings.waitFor({ state: "visible" });
+      await paletteField(page).press("Tab");
+      await settings.waitFor({ state: "detached" });
+      await paletteOption(page, /^Suivre sur Telegram/).waitFor({ state: "visible" });
+      await paletteField(page).press("Tab");
+      await settings.waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "une skill choisie après / ouvre une session prête à l'appeler",
+    async (page) => {
+      await open(page, "Palette");
+      await paletteField(page).fill("/pr");
+      await paletteOption(page, /^pr-job/).click();
+      await draftKeeps(page, "/pr-job ");
+    },
+  ],
+  [
+    "une issue choisie après # ouvre une session qui la nomme, sur sa branche",
+    async (page) => {
+      await open(page, "Palette");
+      await paletteField(page).fill("#277");
+      await paletteOption(page, /Fin du legacy dans le fichier d’état/).click();
+      await draftKeeps(page, "#277 Fin du legacy dans le fichier d’état");
+      await launchesWith(page, "277-etat-legacy");
+    },
+  ],
   [
     "le fil d'un sous-agent mène à sa lignée, qui ramène dans la session",
     async (page) => {

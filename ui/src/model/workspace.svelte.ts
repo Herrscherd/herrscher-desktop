@@ -53,6 +53,7 @@ import {
   type Transcript,
 } from "./events";
 import { failureDetail } from "./failure";
+import { type FollowMode, followCall, type GatewayRow } from "./follow";
 import type { GatewayCheck } from "./gateways";
 import type { BadgeKind, SessionSignals } from "./groups";
 import { HealthSource } from "./health.svelte";
@@ -656,6 +657,15 @@ export class Workspace {
       return;
     }
     if (this.#applied(name, await reply(sessionSetAccount, { name, profile }, this.#language))) {
+      await this.refresh();
+    }
+  }
+
+  async follow(name: string, row: GatewayRow, mode: FollowMode) {
+    if (!this.online) {
+      return;
+    }
+    if (this.#applied(name, await sendCall(followCall(name, row, mode), this.#language))) {
       await this.refresh();
     }
   }

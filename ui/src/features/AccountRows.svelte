@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Button, Check, Icon, Monogram, SectionLabel, Stack, Text } from "../lib/ui";
 import { accountDetailOf } from "../model/newSession";
-import { type AccountLimits, accountInitialOf, maxUsedPercent } from "../model/providers";
+import { type AccountLimits, accountFillAt, accountInitialOf, maxUsedPercent } from "../model/providers";
 import { vendorNames } from "../model/vendors";
 
 interface Props {
@@ -12,8 +12,6 @@ interface Props {
 }
 
 let { accounts, selected, onselect }: Props = $props();
-
-const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"] as const;
 
 const { t } = useLocale();
 const vendorName = vendorNames();
@@ -42,7 +40,7 @@ function usedPercentOf(entry: AccountLimits): string {
       size="xs"
       tone="account"
       leading="1.45"
-      fill={accountFills[index % accountFills.length] ?? accountFills[0]}
+      fill={accountFillAt(index)}
     />
     <Stack direction="column" gap={0} grow>
       <Text tone="tx" size="md" dense truncate>{entry.account}</Text>

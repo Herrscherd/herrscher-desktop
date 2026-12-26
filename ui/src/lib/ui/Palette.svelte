@@ -58,6 +58,7 @@ onMount(() => {
 <div class="scrim" bind:this={scrim}>
   <div
     class="panel"
+    data-fid="palette"
     role="dialog"
     aria-modal="true"
     aria-label={label}

@@ -9,6 +9,7 @@ import {
   forgetSentSecrets,
   groupsOf,
   loadPluginSettings,
+  loadSettingLabels,
   multiValues,
   needsRestart,
   type PluginSettingsPage,
@@ -614,6 +615,24 @@ describe("saved state", () => {
     const sent = { values: { s: "" }, cleared: { s: true } };
     const drafts = { values: { s: "new" }, cleared: {} };
     expect(forgetSentSecrets(page, drafts, sent)).toEqual({ values: { s: "new" }, cleared: {} });
+  });
+});
+
+describe("loadSettingLabels", () => {
+  it("names the settings of a plugin without the advanced ones", async () => {
+    const text = JSON.stringify({
+      plugin: "telegram",
+      settings: [
+        { key: "chats", kind: "text", label: "allowed chats" },
+        { key: "token", kind: "text", label: "" },
+        { key: "proxy", kind: "text", label: "proxy", advanced: true },
+      ],
+    });
+    daemon.runCommand.mockResolvedValueOnce({
+      ok: true,
+      reply: { kind: "done", text, notice: null, output: null },
+    });
+    expect(await loadSettingLabels("en", "telegram")).toEqual(["allowed chats", "token"]);
   });
 });
 
