@@ -15,6 +15,7 @@ interface Props extends Fidable {
   row?: boolean;
   checkFirst?: boolean;
   detailed?: boolean;
+  slim?: boolean;
   inset?: 5 | 7 | undefined;
   disabled?: boolean;
   onchoose: () => void;
@@ -30,6 +31,7 @@ let {
   row = false,
   checkFirst = false,
   detailed = false,
+  slim = false,
   fid = undefined,
   inset = undefined,
   disabled = false,
@@ -84,12 +86,13 @@ $effect(() =>
   class:row
   class:checkFirst
   class:detailed
+  class:slim
   data-fid={fid}
   data-inset={inset}
   role="option"
   tabindex="-1"
   {disabled}
-  aria-selected={selected}
+  aria-selected={slim ? isActive : selected}
   onclick={choose}
   onpointermove={row ? undefined : () => listbox?.current.activate(id)}
 >
@@ -101,7 +104,7 @@ $effect(() =>
     </span>
   {/if}
   <span class="body">{@render children()}</span>
-  {#if selected && !row && !checkFirst}
+  {#if selected && !row && !slim && !checkFirst}
     <Icon glyph={Check} size={detailed ? 13 : 14} strokeWidth={detailed ? 2 : 1.75} tone={detailed ? "fg" : "tx"} />
   {/if}
 </button>
@@ -151,6 +154,13 @@ $effect(() =>
     height: 34px;
     padding: 0 var(--space-8);
     gap: var(--space-8);
+  }
+
+  .option.slim {
+    height: 32px;
+    padding: 0 var(--space-8);
+    gap: var(--space-8);
+    font-size: var(--fs-12-5);
   }
 
   .option[data-inset="5"] {

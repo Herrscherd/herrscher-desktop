@@ -1,5 +1,5 @@
 import type { Language, Translate } from "../i18n";
-import { type VerbCall, callOf, read } from "../verbs/call";
+import { callOf, read, type VerbCall } from "../verbs/call";
 import { sessionMove } from "../verbs/catalog";
 import { family, flag, text as textParam } from "../verbs/declare";
 import { weightText } from "./galleryText";
@@ -109,11 +109,7 @@ export function loadMoveForecast(
   host: string,
   language: Language,
 ): Promise<Reading<MoveForecast>> {
-  return read(
-    moveForecast,
-    { name, host: hostArgument(host), wait: true, check: true },
-    language,
-  );
+  return read(moveForecast, { name, host: hostArgument(host), wait: true, check: true }, language);
 }
 
 export function sessionMoveCall(name: string, host: string, wait = false): VerbCall {

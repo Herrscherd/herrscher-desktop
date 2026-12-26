@@ -1,12 +1,26 @@
+import {
+  SessionPullRequestChecksValues,
+  SessionPullRequestStateValues,
+} from "../protocol/constants";
 import { family, text as textParam } from "../verbs/declare";
+import { type ChecksState, knownValue, type PullRequestState } from "./pr";
 import type { Session } from "./sessions";
 import { decodeJson, isRow, text } from "./wire";
 
-export interface ForgeIssue {
+export type IssueState = "open" | "closed";
+
+interface ForgeItem {
   number: number;
   title: string;
+  updatedAt?: number | undefined;
+  assignedToYou?: boolean | undefined;
+  sentInFull?: boolean | undefined;
+}
+
+export interface ForgeIssue extends ForgeItem {
   branch: string;
   tasks: IssueTasks | null;
+  state?: IssueState | undefined;
 }
 
 export interface IssueTasks {
@@ -14,11 +28,12 @@ export interface IssueTasks {
   total: number;
 }
 
-export interface ForgePull {
-  number: number;
-  title: string;
+export interface ForgePull extends ForgeItem {
   head: string;
   author: string;
+  state?: PullRequestState | undefined;
+  draft?: boolean | undefined;
+  checks?: ChecksState | undefined;
 }
 
 type Row = Record<string, unknown>;
@@ -39,15 +54,28 @@ function parseRows<T>(json: string, key: string, parse: (row: Row) => T | null):
   return parsed;
 }
 
+function itemOf(row: Row, number: number): ForgeItem {
+  const updatedAt = Date.parse(text(row, "updatedAt"));
+  return {
+    number,
+    title: text(row, "title"),
+    updatedAt: Number.isNaN(updatedAt) ? undefined : updatedAt,
+    assignedToYou: row.assignedToYou === true || undefined,
+    sentInFull: row.sentInFull === true || undefined,
+  };
+}
+
+const issueStates = ["open", "closed"] as const;
+
 function parseIssue(row: Row): ForgeIssue | null {
   if (typeof row.number !== "number") {
     return null;
   }
   return {
-    number: row.number,
-    title: text(row, "title"),
+    ...itemOf(row, row.number),
     branch: text(row, "branch"),
     tasks: tasksOf(row.tasks),
+    state: knownValue(issueStates, text(row, "state")) ?? undefined,
   };
 }
 
@@ -62,7 +90,14 @@ function parsePull(row: Row): ForgePull | null {
   if (typeof row.number !== "number" || head === "") {
     return null;
   }
-  return { number: row.number, title: text(row, "title"), head, author: text(row, "author") };
+  return {
+    ...itemOf(row, row.number),
+    head,
+    author: text(row, "author"),
+    state: knownValue(SessionPullRequestStateValues, text(row, "state")) ?? undefined,
+    draft: row.draft === true || undefined,
+    checks: knownValue(SessionPullRequestChecksValues, text(row, "checks")) ?? undefined,
+  };
 }
 
 export function parseForgeIssues(json: string): ForgeIssue[] | null {
@@ -87,6 +122,10 @@ export function issueSession(
         session.issue?.number === issue.number,
     ) ?? null
   );
+}
+
+export function isOpenItem(item: { state?: PullRequestState | undefined }): boolean {
+  return item.state === undefined || item.state === "open";
 }
 
 const issueReference = /#(\d+)/g;

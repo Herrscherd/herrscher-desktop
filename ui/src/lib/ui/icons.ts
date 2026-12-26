@@ -97,7 +97,6 @@ export {
   GitFork,
   GitMerge,
   GitPullRequest,
-  GitPullRequestClosed,
   GitPullRequestDraft,
   Globe,
   HardDrive,
@@ -181,6 +180,7 @@ export {
 export { default as BookOpen } from "./BookOpenGlyph.svelte";
 export { default as CalendarClock } from "./CalendarClockGlyph.svelte";
 export { default as CircleCheck } from "./CircleCheckGlyph.svelte";
+export { default as GitPullRequestClosed } from "./GitPullRequestClosedGlyph.svelte";
 export { default as LinkGlyph } from "./LinkGlyph.svelte";
 export { default as MessageBubble } from "./MessageBubbleGlyph.svelte";
 export { default as PhoneGlyph } from "./PhoneGlyph.svelte";

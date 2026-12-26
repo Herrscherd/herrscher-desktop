@@ -11,6 +11,10 @@ export function secondsAgo(seconds: number): string {
   return new Date(fixtureNowMs - seconds * 1000).toISOString();
 }
 
+export function daysAgo(days: number): string {
+  return daysAhead(-days);
+}
+
 export function daysAhead(days: number): string {
   return new Date(fixtureNowMs + days * dayMs).toISOString();
 }

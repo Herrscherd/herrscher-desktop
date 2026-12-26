@@ -48,6 +48,8 @@ import DictateButton from "./DictateButton.svelte";
 import GatewayMark from "./GatewayMark.svelte";
 import { hostGlyph } from "./hostGlyph";
 import LineageBanner from "./LineageBanner.svelte";
+import MentionMenu from "./MentionMenu.svelte";
+import { MentionCompletion } from "./mentionCompletion.svelte";
 import RichRuns from "./RichRuns.svelte";
 import SendNoticeCard from "./SendNoticeCard.svelte";
 import SessionApprovals from "./SessionApprovals.svelte";
@@ -81,8 +83,22 @@ let {
   notices = undefined,
 }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
 const overlay = fixtureOverlay();
+let composer = $state<Composer | undefined>(undefined);
+const mentionListId = $props.id();
+const mentions = new MentionCompletion(mentionListId, language, {
+  get text() {
+    return workspace.draft;
+  },
+  get session() {
+    return session;
+  },
+  get projects() {
+    return workspace.projects;
+  },
+  write: (text, caret) => composer?.write(text, caret),
+});
 const transcript = $derived(workspace.transcript);
 const pendingApproval = $derived(workspace.approvalFor(session.name));
 const blocks = $derived(groupTranscript(withoutAwaitedTool(transcript.entries, pendingApproval)));
@@ -131,10 +147,33 @@ $effect(() => {
 $effect(() => workspace.showConversation(session.name));
 
 $effect(() => {
+  const places = mentions.neededPlaces;
+  if (workspace.online) {
+    untrack(() => mentions.load(places));
+  }
+});
+
+const shownSession = $derived(session.name);
+$effect.pre(() => {
+  void shownSession;
+  untrack(() => mentions.leave());
+});
+
+untrack(() => {
+  if (overlay?.mention !== undefined) {
+    workspace.draft = overlay.mention;
+  }
+});
+
+$effect(() => {
   void session.name;
   return () => dictation.cancel();
 });
 </script>
+
+{#snippet mentionMenu()}
+  <MentionMenu {workspace} {session} completion={mentions} />
+{/snippet}
 
 {#snippet guidance()}
   <RichRuns parts={inlineRuns(t("composer.placeholder"))} />
@@ -281,6 +320,10 @@ $effect(() => {
   {/if}
   <AttachedFiles attachments={workspace.attachments} disabled={composerBusy} />
   <Composer
+    bind:this={composer}
+    completion={mentions}
+    panel={mentions.open ? mentionMenu : undefined}
+    initiallyFocused={overlay?.mention !== undefined}
     bind:value={workspace.draft}
     label={t("composer.label")}
     placeholder={composerPlaceholder}

@@ -17,7 +17,7 @@ import ollamaMark from "./brands/ollama.svg?raw";
 import openrouterMark from "./brands/openrouter.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
-import { dayMs, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
+import { dayMs, daysAgo, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
 import {
   type FixtureFrame,
   mainSession,
@@ -1958,6 +1958,85 @@ function moveCheck(host: string): string {
   return `session move --name=${mainSession} --host=${host} --wait --check --json`;
 }
 
+const forgeRepo = "Herrscherd/herrscher";
+
+const mentionPulls = [
+  {
+    number: 286,
+    title: "Schéma neutre du protocole client",
+    head: "feat/protocol-schema",
+    state: "open",
+    draft: true,
+    checks: "pending",
+    updatedAt: minutesAgo(20),
+    sentInFull: true,
+  },
+  {
+    number: 284,
+    title: "Une session adoptée y est annoncée",
+    head: "feat/adopt-announce",
+    state: "merged",
+    checks: "passed",
+    updatedAt: daysAgo(1),
+    sentInFull: true,
+  },
+  {
+    number: 282,
+    title: "Passerelle Matrix en plugin",
+    head: "feat/matrix-plugin",
+    state: "closed",
+    checks: "failed",
+    updatedAt: daysAgo(4),
+    sentInFull: true,
+  },
+];
+
+const mentionIssues = [
+  {
+    number: 283,
+    title: "Notifications groupées par session",
+    state: "open",
+    assignedToYou: true,
+    updatedAt: daysAgo(2),
+  },
+  {
+    number: 281,
+    title: "Budget de jetons par session",
+    state: "closed",
+    updatedAt: daysAgo(6),
+  },
+  {
+    number: 128,
+    title: "Reprise d’une session après redémarrage",
+    state: "open",
+    tasks: { done: 3, total: 5 },
+    updatedAt: daysAgo(9),
+  },
+  {
+    number: 97,
+    title: "Reprise après une coupure du démon",
+    state: "closed",
+    updatedAt: daysAgo(30),
+  },
+].map((issue) => ({ ...issue, sentInFull: true }));
+
+const mentionReplies: Record<string, string> = {
+  ...mainReplies,
+  "project list --json": JSON.stringify(
+    protocolProjects.map((project) =>
+      project.name === "herrscher" ? { ...project, repos: [forgeRepo] } : project,
+    ),
+  ),
+  "forge pulls --project=herrscher --json": JSON.stringify({ pullRequests: mentionPulls }),
+  "forge issues --project=herrscher --json": JSON.stringify({ issues: mentionIssues }),
+  "forge pulls --project=neublox --json": JSON.stringify({ pullRequests: [] }),
+  "forge issues --project=neublox --json": JSON.stringify({
+    issues: [
+      { number: 12, title: "Synchronisation avec Studio", state: "open", updatedAt: daysAgo(3) },
+    ],
+  }),
+};
+
 const hostMoveReplies: Record<string, string> = {
   ...mainReplies,
   "host list --json": JSON.stringify(
@@ -2105,6 +2184,14 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { hostMove: true, visited: [fleetPlace] },
     events: mainTurns,
     replies: hostMoveReplies,
+  },
+  MainMention: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { mention: "#97 est terminé ou pas ? Et la PR #28", visited: [fleetPlace] },
+    events: mainTurns,
+    replies: mentionReplies,
   },
   SurfacePicker: {
     kind: "session",

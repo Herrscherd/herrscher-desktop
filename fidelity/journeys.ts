@@ -45,6 +45,26 @@ function followMenu(page: Page) {
   return page.locator('[data-fid="follow-menu"]');
 }
 
+function movePanel(page: Page) {
+  return page.locator('[data-fid="move-panel"]');
+}
+
+function mentionPanel(page: Page) {
+  return page.locator('[data-fid="mention-panel"]');
+}
+
+function message(page: Page) {
+  return page.locator("textarea[aria-autocomplete]");
+}
+
+async function holds(page: Page, expected: string) {
+  await page.waitForFunction(
+    (text) =>
+      document.querySelector<HTMLTextAreaElement>("textarea[aria-autocomplete]")?.value === text,
+    expected,
+  );
+}
+
 const newSessionParts = {
   menu: '[data-fid="branch-popover"]',
   "pied du menu": '[data-fid="branch-foot"]',
@@ -966,6 +986,114 @@ const journeys: Journey[] = [
       if (branch.x + branch.width > base.x) {
         throw new Error("la branche passe sous sa base");
       }
+    },
+  ],
+  [
+    "changer d'hôte vérifie d'abord, puis déplace vers l'hôte choisi",
+    async (page) => {
+      const sent: string[] = [];
+      page.on("console", (line) => sent.push(line.text()));
+      await open(page, "MainHote");
+      await seen(page, "Claude Code installé, compte Personnel disponible");
+      if (sent.some((line) => line.includes("session move") && !line.includes("--check"))) {
+        throw new Error("la session part avant la confirmation");
+      }
+      const confirm = movePanel(page).getByRole("button", { name: "Déplacer", exact: true });
+      await sends(page, () => confirm.click(), "session move", "--host=build1", "--wait");
+    },
+  ],
+  [
+    "le panneau de déplacement ouvert depuis la colonne de droite reste dans la fenêtre",
+    async (page) => {
+      await open(page, "MainHote");
+      const panel = movePanel(page);
+      await page.keyboard.press("Escape");
+      await panel.waitFor({ state: "detached" });
+      await page
+        .getByRole("button", { name: /^Changer d’hôte/ })
+        .last()
+        .click();
+      await panel.waitFor({ state: "visible" });
+      await seen(page, "Claude Code installé, compte Personnel disponible");
+      await animationsEnded(page);
+      const box = await panel.boundingBox();
+      if (box === null || box.x < 0 || box.y < 0) {
+        throw new Error("le panneau n'est pas entièrement visible");
+      }
+      if (box.x + box.width > 1440 || box.y + box.height > 900) {
+        throw new Error("le panneau sort de la fenêtre");
+      }
+    },
+  ],
+  [
+    "un hôte qui refuse la session dit pourquoi et ne laisse pas déplacer",
+    async (page) => {
+      await open(page, "MainHote");
+      const panel = movePanel(page);
+      await panel.getByRole("option", { name: /runner-eu/ }).click();
+      await seen(page, "Déplacer vers runner-eu");
+      await seen(page, "runner-eu ne répond pas.");
+      const confirm = panel.getByRole("button", { name: "Déplacer", exact: true });
+      if (await confirm.isEnabled()) {
+        throw new Error("un déplacement refusé reste possible");
+      }
+    },
+  ],
+  [
+    "une mention se choisit au clavier, sans envoyer le message",
+    async (page) => {
+      await open(page, "MainMention");
+      const panel = mentionPanel(page);
+      await page.locator('[data-fid="mention-286"][aria-selected="true"]').waitFor();
+      await page.keyboard.press("ArrowDown");
+      await page.locator('[data-fid="mention-284"][aria-selected="true"]').waitFor();
+      await page.keyboard.press("Enter");
+      await panel.waitFor({ state: "detached" });
+      await holds(page, "#97 est terminé ou pas ? Et la PR #284 ");
+      await page.keyboard.type("#zzz");
+      await seen(page, "Aucune issue ni pull request ne correspond.");
+      await page.keyboard.press("Escape");
+      await panel.waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "une mention se choisit à la souris et la saisie continue après elle",
+    async (page) => {
+      await open(page, "MainMention");
+      await page.locator('[data-fid="mention-283"]').hover();
+      await page
+        .locator('[data-fid="mention-title"]')
+        .getByText("Notifications groupées par session")
+        .waitFor();
+      await page.locator('[data-fid="mention-283"]').click();
+      await mentionPanel(page).waitFor({ state: "detached" });
+      await page.keyboard.type("merci");
+      await holds(page, "#97 est terminé ou pas ? Et la PR #283 merci");
+    },
+  ],
+  [
+    "une mention vise un autre dépôt, tapée ou atteinte par Tab",
+    async (page) => {
+      await open(page, "MainMention");
+      await message(page).fill("voir neublox#1");
+      await page.locator('[data-fid="mention-12"]').click();
+      await holds(page, "voir neublox#12 ");
+      await message(page).fill("#");
+      await page.locator('[data-fid="mention-286"]').waitFor();
+      await page.keyboard.press("Tab");
+      await holds(page, "neublox#");
+      await page.locator('[data-fid="mention-12"]').waitFor();
+    },
+  ],
+  [
+    "Échap referme les mentions sans toucher au message ni à l'accord en attente",
+    async (page) => {
+      await open(page, "MainMention");
+      await mentionPanel(page).waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await mentionPanel(page).waitFor({ state: "detached" });
+      await holds(page, "#97 est terminé ou pas ? Et la PR #28");
+      await button(page, "Refuser").waitFor({ state: "visible" });
     },
   ],
 ];

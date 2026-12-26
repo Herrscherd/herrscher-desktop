@@ -3,12 +3,7 @@ import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
-  Circle,
-  CircleAlert,
-  CircleCheck,
-  CircleDashed,
   CircleDot,
-  CirclePause,
   Code,
   Field,
   Fields,
@@ -23,11 +18,10 @@ import {
   Spacer,
   Stack,
   Text,
-  type Tone,
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
-import { type CheckMark, checkMarkOf, checkShownText } from "../model/checkLabel";
+import { checkMarkOf, checkShownText } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
 import { accountInUse } from "../model/health";
 import { launcherNameOf, launchText } from "../model/launcher";
@@ -41,6 +35,7 @@ import { canBeStopped, threadState } from "../model/threads";
 import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import BrandMark from "./BrandMark.svelte";
+import { checkGlyphs, checkTones } from "./checkMarks";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 import PreviousAgents from "./PreviousAgents.svelte";
 import PullRequestFields from "./PullRequestFields.svelte";
@@ -60,20 +55,6 @@ let { registry, workspace, session, onclose, overlay }: Props = $props();
 
 const { language, t } = useLocale();
 const vendorName = vendorNames();
-const checkGlyphs = {
-  passed: CircleCheck,
-  running: CircleDashed,
-  queued: CirclePause,
-  neutral: Circle,
-  failed: CircleAlert,
-} as const;
-const checkTones: Record<CheckMark, Tone> = {
-  passed: "sage",
-  running: "info",
-  queued: "di",
-  neutral: "di",
-  failed: "ci-failed",
-};
 const usage = $derived(session.usage);
 const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));

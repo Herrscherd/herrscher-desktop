@@ -121,6 +121,15 @@
       "maxPixelsDiffering": 6
     },
     {
+      "name": "MainMention",
+      "maquette": "design/maquettes/MainMention.dc.html",
+      "route": "/?fixture=MainMention",
+      "ready": "mention-panel",
+      "maquetteReady": "div[aria-label=\"Issues et pull requests\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 14
+    },
+    {
       "name": "SurfacePicker",
       "maquette": "design/maquettes/MainApps.dc.html",
       "route": "/?fixture=SurfacePicker",

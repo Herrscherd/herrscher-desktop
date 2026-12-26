@@ -7,6 +7,7 @@ import { whileBusy } from "../model/busy";
 import { loadHostRows, loadSessionRows, sessionHostsOf } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
+import { sessionMoveCall } from "../model/hostMove";
 import {
   allowAllProjectsCall,
   allowProjectsCall,
@@ -35,7 +36,6 @@ import {
   setMaxSessionsCall,
   setWhenFullCall,
 } from "../model/hosts";
-import { sessionMoveCall } from "../model/hostMove";
 import { draftsFor, mustReseed } from "../model/policyDrafts";
 import { skippedNoticeOf } from "../model/sessions";
 import { sendCall, type VerbCall } from "../verbs/call";
