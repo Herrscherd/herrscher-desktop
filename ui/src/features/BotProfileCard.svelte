@@ -55,7 +55,7 @@ const bannerSize = $derived(profile.banner === null ? t("agents.bots.bannerNone"
     </Stack>
   </BotField>
   <BotField term={t("agents.bots.about")}>
-    <TextField airy raised inset="var(--space-9)" bind:value={() => settings.about, (about) => onchange({ about })} label={t("agents.bots.about")} placeholder={t("agents.bots.aboutPlaceholder")} />
+    <TextField airy raised bleeding inset="var(--space-9)" bind:value={() => settings.about, (about) => onchange({ about })} label={t("agents.bots.about")} placeholder={t("agents.bots.aboutPlaceholder")} />
   </BotField>
   <BotField term={t("agents.bots.nickname")}>
     <TextField airy raised inset="var(--space-9)" width="var(--size-110)" bind:value={() => settings.nickname, (nickname) => onchange({ nickname })} label={t("agents.bots.nickname")} placeholder={values.name} />

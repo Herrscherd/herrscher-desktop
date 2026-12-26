@@ -19,7 +19,7 @@ const { t } = useLocale();
   {#snippet trail()}
     <Chip size="xs" tone={commands.registered ? "ok" : "warn"}>{t(commands.registered ? "agents.bots.registered" : "agents.bots.unregistered")}</Chip>
   {/snippet}
-  {#each commands.items as command, index (command.name)}
+  {#each commands.items as command, index (index)}
     <BotField first={index === 0} command term={command.name}>
       <Text size="sm" tone="mu" grow><BotText parts={command.description} /></Text>
     </BotField>

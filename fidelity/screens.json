@@ -178,7 +178,7 @@
       "ready": "agent-detail",
       "maquetteReady": "div.main",
       "status": "conforme",
-      "maxPixelsDiffering": 70
+      "maxPixelsDiffering": 12
     },
     {
       "name": "AgentProfil",

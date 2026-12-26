@@ -21,14 +21,14 @@ const unknown = $derived(unknownRules.find((rule) => rule === settings.unknown))
 
 <BotCard title={t("agents.bots.access")} glyph={UsersGlyph}>
   <BotField first term={t("agents.bots.roles")}>
-    {#each access.roles as role (role)}
+    {#each access.roles as role, index (index)}
       <Chip size="xs">{role}</Chip>
     {:else}
       <Text size="sm" tone="mu">{t("agents.bots.rolesNone")}</Text>
     {/each}
     <Text size="xs" tone="di" grow truncate>{access.rolesScope}</Text>
   </BotField>
-  {#each access.approvers as approver, index (approver.name)}
+  {#each access.approvers as approver, index (index)}
     <BotField term={index === 0 ? t("agents.bots.approves") : ""}>
       <Portrait letter={approver.name.slice(0, 1).toUpperCase()} fill="var(--on-image)" size={18} />
       <Text size="sm" tone="mu">{approver.name}</Text>

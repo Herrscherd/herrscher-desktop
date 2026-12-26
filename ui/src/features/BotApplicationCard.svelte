@@ -39,7 +39,7 @@ let replacing = $state(false);
   {#if application.intents.length > 0}
     <BotField term={t("agents.bots.intents")}>
       <Stack direction="row" wrap align="center" gapCss="var(--space-6) var(--space-12)" paddingCss="var(--space-6) 0">
-        {#each application.intents as intent (intent.name)}
+        {#each application.intents as intent, index (index)}
           <Chip size="xs" tone={intent.granted ? "ok" : "neutral"} title={t(intent.granted ? "agents.bots.intentGranted" : "agents.bots.intentMissing")}>{intent.name}</Chip>
         {/each}
       </Stack>

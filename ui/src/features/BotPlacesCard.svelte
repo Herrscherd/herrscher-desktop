@@ -83,7 +83,7 @@ async function add() {
     </Stack>
   {:else}
     <Stack direction="column" marginCss="var(--space-2) calc(var(--space-8) * -1) var(--space-4)">
-      <DataTable label={t("agents.bots.channels")} {columns} rows={places} rowKey={(row) => row.name} compactMaxWidth={0} rowHeight={34} tightRows head="slim">
+      <DataTable label={t("agents.bots.channels")} {columns} rows={places} rowKey={(row) => String(places.indexOf(row))} compactMaxWidth={0} rowHeight={34} tightRows head="slim">
         {#snippet cell(row: BotPlace, key: string)}
           <Text tone={row.answers ? (key === "name" ? "fg" : "mu") : "di"} size="md" truncate>{textOf(row, key)}</Text>
         {/snippet}

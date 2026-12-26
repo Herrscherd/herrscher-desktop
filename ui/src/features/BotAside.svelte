@@ -101,7 +101,7 @@ function eventTime(event: BotEvent): string {
 <SidePanel label={t("agents.bots.sideLabel")} flush {stacked} fid="agent-side" header={header} footer={foot}>
   {#if bot !== null && bot.permissions.length > 0}
     <PanelSection title={t("agents.bots.permissions", { server: bot.server })} first>
-      {#each bot.permissions as permission (permission.name)}
+      {#each bot.permissions as permission, index (index)}
         <Stack direction="row" align="center" gapCss="var(--space-8)" minHeight="var(--size-26)">
           <Icon glyph={permission.granted ? Check : TriangleAlert} size={13} tone={permission.granted ? "sage" : "warn"} />
           <Text size="sm" tone={permission.granted ? "mu" : "fg"} grow>{permission.name}</Text>
