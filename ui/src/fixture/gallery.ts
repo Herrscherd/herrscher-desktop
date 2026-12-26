@@ -11,8 +11,7 @@ import {
   showCall,
   wholeBank,
 } from "../model/galleryArgv";
-import { pluginArgv } from "../verbs/argv";
-import type { PluginCall } from "../verbs/call";
+import { lineOf, replyTo } from "./calls";
 import bank from "./gallery.json";
 
 const address: BankAddress = { family: "images", bank: "default" };
@@ -39,14 +38,6 @@ export const browseParams = {
   entry: String(bank.selected),
 };
 export const triageParams = { ...lot, triage: "open" };
-
-function lineOf(call: PluginCall): string {
-  return pluginArgv(call.path, call.params, call.json).join(" ");
-}
-
-function replyTo(call: PluginCall, value: unknown): Record<string, string> {
-  return { [lineOf(call)]: JSON.stringify(value) };
-}
 
 export const unreadMailReply: Record<string, string> = {
   "mail unread --json": JSON.stringify(bank.unread),

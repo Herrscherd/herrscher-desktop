@@ -4,7 +4,6 @@ import { useLocale } from "../i18n/context";
 import { Card, Chip, Select, type SelectOption, SettingRow, Stack, Text, TextArea, TextField } from "../lib/ui";
 import { type AgentEdit, type BotDrafts, botDraftsOf, engineEdit, followBotDrafts, personaToSave, refusalMessage, saveAgentEdits } from "../model/agentFields";
 import { type AgentProfile, replyLabel, replyRules } from "../model/agentProfile";
-import { saveSoul } from "../model/agentSoul";
 import type { AgentWrite } from "../model/agentWrite";
 import { linkedGateways } from "../model/bots";
 import { parseCapInput } from "../model/format";
@@ -67,7 +66,7 @@ async function commitPersona() {
     return;
   }
   refusal = null;
-  settle(await saveSoul(profile.name, persona, language));
+  settle(await saveAgentEdits(profile.name, [{ kind: "soul", soul: persona }], language));
 }
 </script>
 

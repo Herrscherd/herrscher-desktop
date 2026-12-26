@@ -36,7 +36,7 @@ const state = $derived(listingState(listing));
       mono
       onclick={() => onpick(skill)}
     >
-      {#snippet mark()}<LogoTile size="sm"><Text tone="agent-soft" mono fontSize="var(--fs-12)">/</Text></LogoTile>{/snippet}
+      {#snippet mark()}<LogoTile size={22}><Text tone="agent-soft" mono fontSize="var(--fs-12)">/</Text></LogoTile>{/snippet}
     </StartCard>
   {/each}
 </MenuCard>

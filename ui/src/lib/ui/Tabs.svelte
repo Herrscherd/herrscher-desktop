@@ -27,7 +27,7 @@ interface Props {
 
 let { id, label, tabs, active, onselect, variant = "stacked", wrap = false, airy = false, fill = false, lead, trail, children }: Props = $props();
 
-let buttons: (HTMLButtonElement | undefined)[] = [];
+const buttons = $state<(HTMLButtonElement | undefined)[]>([]);
 
 function moveFocus(event: KeyboardEvent, index: number) {
   const next = nextTabIndex(index, tabs.length, event.key);
@@ -225,6 +225,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
   }
 
   .list.underline.airy .tab {
+    padding-bottom: var(--space-1);
     line-height: var(--lh-18-125);
   }
 

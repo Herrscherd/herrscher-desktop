@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type Snippet, untrack } from "svelte";
+import { cssPixels } from "./cssProperty";
 import { trapTab } from "./dialogKeys";
 import { popoverEdgeGap as edgeGap, popoverAnchorGap, popoverTop } from "./popoverTop";
 import Text from "./Text.svelte";
@@ -80,10 +81,6 @@ function leftWithin(column: DOMRect, anchor: DOMRect): number {
   const aligned = (align === "start" ? anchor.left : anchor.right - width) + shift;
   const maxLeft = column.right - width - edgeGap;
   return Math.max(column.left + edgeGap, Math.min(aligned, maxLeft));
-}
-
-function cssPixels(name: string): number {
-  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
 }
 
 function besideTop(anchor: DOMRect): number {

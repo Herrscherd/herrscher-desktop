@@ -2,19 +2,17 @@
 import type { Snippet } from "svelte";
 
 interface Props {
-  size?: "sm" | "md";
+  size?: 22 | 26 | 28;
   children: Snippet;
 }
 
-let { size = "md", children }: Props = $props();
+let { size = 28, children }: Props = $props();
 </script>
 
-<span class="tile" data-size={size}>{@render children()}</span>
+<span class="tile" style:width={`${size}px`} style:height={`${size}px`}>{@render children()}</span>
 
 <style>
   .tile {
-    width: 28px;
-    height: 28px;
     flex: none;
     display: inline-flex;
     align-items: center;
@@ -22,10 +20,5 @@ let { size = "md", children }: Props = $props();
     border-radius: 7px;
     background: var(--logo-well);
     box-shadow: inset 0 0 0 1px var(--line);
-  }
-
-  .tile[data-size="sm"] {
-    width: var(--size-22);
-    height: var(--size-22);
   }
 </style>

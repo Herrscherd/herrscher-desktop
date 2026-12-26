@@ -39,3 +39,20 @@ export function positiveNumber(row: Row, key: string): number {
   const value = row[key];
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
 }
+
+export function optionalCount(row: Row, key: string): number | null {
+  const value = row[key];
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+export function flagsOf(row: Row, key: string): Record<string, boolean> {
+  const value = row[key];
+  if (!isRow(value)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
+    ),
+  );
+}

@@ -15,6 +15,8 @@ interface Props {
   inset?: string | undefined;
   airy?: boolean;
   prefix?: string | undefined;
+  mono?: boolean;
+  readonly?: boolean;
   onblur?: () => void;
 }
 
@@ -32,6 +34,8 @@ let {
   inset,
   airy = false,
   prefix,
+  mono = false,
+  readonly = false,
   onblur,
 }: Props = $props();
 
@@ -52,6 +56,8 @@ onMount(() => {
     class:invalid
     class:fixed={width !== undefined}
     class:airy
+    class:mono
+    {readonly}
     style:width
     style:--field-inset={inset}
     type={secret ? "password" : "text"}
@@ -66,11 +72,12 @@ onMount(() => {
     onblur={() => onblur?.()}
   />
 {:else}
-  <span class="text-field-group" class:invalid class:fixed={width !== undefined} style:width style:--field-inset={inset}>
+  <span class="text-field-group" class:mono class:invalid class:fixed={width !== undefined} style:width style:--field-inset={inset}>
     <span class="text-field-affix" aria-hidden="true">{prefix}</span>
     <input
       bind:this={input}
       class="text-field-bare"
+      {readonly}
       type={secret ? "password" : "text"}
       autocomplete={secret ? "new-password" : "off"}
       spellcheck="false"
@@ -100,6 +107,7 @@ onMount(() => {
 
   .text-field.airy {
     height: 28px;
+    padding-bottom: var(--space-1);
     border-radius: 7px;
     background: var(--field-tint, var(--field-fill));
     font-size: var(--fs-12-5);
@@ -120,6 +128,17 @@ onMount(() => {
     box-shadow: inset 0 0 0 1px var(--input);
     font: var(--fs-12-5) / 1 var(--font);
     color: var(--tx);
+  }
+
+  .text-field.mono,
+  .text-field-group.mono {
+    font-family: var(--mono);
+    font-size: var(--fs-12);
+  }
+
+  .text-field-group.mono {
+    gap: var(--space-8);
+    line-height: 1.45;
   }
 
   .text-field-group.fixed {
@@ -147,6 +166,11 @@ onMount(() => {
     flex: 0 0 auto;
     color: var(--mu);
     font-variant-numeric: tabular-nums;
+  }
+
+  .text-field-group.mono .text-field-affix {
+    color: var(--di);
+    font-variant-numeric: inherit;
   }
 
   .text-field-bare {

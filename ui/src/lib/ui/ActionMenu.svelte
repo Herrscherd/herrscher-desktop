@@ -17,17 +17,27 @@ import { Ellipsis } from "./icons";
 import Kbd from "./Kbd.svelte";
 import Popover from "./Popover.svelte";
 import Spacer from "./Spacer.svelte";
+import Text from "./Text.svelte";
 
 interface Props {
   label: string;
   actions: MenuAction[];
   size?: "sm" | "md";
+  glyphSize?: 14 | undefined;
   width?: number;
+  open?: boolean;
+  refusal?: string | null;
 }
 
-let { label, actions, size = "md", width = 200 }: Props = $props();
-
-let open = $state(false);
+let {
+  label,
+  actions,
+  size = "md",
+  glyphSize = undefined,
+  width = 200,
+  open = $bindable(false),
+  refusal = null,
+}: Props = $props();
 
 function select(action: MenuAction) {
   open = false;
@@ -37,7 +47,7 @@ function select(action: MenuAction) {
 
 <Popover {open} {label} {width} onclose={() => { open = false; }}>
   {#snippet trigger()}
-    <IconButton glyph={Ellipsis} {label} {size} expanded={open} onclick={() => { open = !open; }} />
+    <IconButton glyph={Ellipsis} {label} {size} {glyphSize} expanded={open} onclick={() => { open = !open; }} />
   {/snippet}
   {#each actions as action (action.label)}
     <Button variant="ghostText" size="row" icon={action.glyph} iconSize={14} disabled={action.disabled ?? false} onclick={() => select(action)}>
@@ -50,4 +60,7 @@ function select(action: MenuAction) {
       {/if}
     </Button>
   {/each}
+  {#if refusal !== null}
+    <Text as="p" role="alert" size="xs" tone="err" wrap="anywhere" paddingCss="var(--space-4) var(--space-8)">{refusal}</Text>
+  {/if}
 </Popover>

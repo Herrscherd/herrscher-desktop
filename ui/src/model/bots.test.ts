@@ -1,35 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { AgentProfile } from "./agentProfile";
+import { agentProfile } from "../../test/agents";
 import { botsOf, linkedGateways } from "./bots";
 
-function profile(
-  name: string,
-  tokens: Record<string, boolean>,
-  channels: string[] = [],
-): AgentProfile {
-  return {
-    name,
-    description: "",
-    color: "",
-    avatar: "",
-    language: "",
-    tags: [],
-    backend: "",
-    model: "sonnet",
-    host: "",
-    account: "",
-    accountFallback: "inherit",
-    fallbackVendor: "",
-    fallbackModel: "",
-    sessionCostBudget: 0,
-    isDefault: false,
-    soul: "",
-    reply: "mention",
-    channels,
-    tokens,
-    contextDelta: "inherit",
-    stablePrefix: "inherit",
-  };
+function profile(name: string, tokens: Record<string, boolean>, channels: string[] = []) {
+  return agentProfile({ name, tokens, channels, model: "sonnet" });
 }
 
 describe("botsOf", () => {

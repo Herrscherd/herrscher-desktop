@@ -4,6 +4,7 @@ import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
 import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
 import type { NoticeArg, SessionPreviousAgent, SessionRow, ToolAccess } from "../protocol/types";
+import { agentProfileScreen } from "./agentProfile";
 import { hiddenAppIds, pickerBundles } from "./apps";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
@@ -32,6 +33,7 @@ interface FixtureScreenBase {
   refused?: readonly string[];
   events?: Record<string, FixtureFrame[]>;
   overlay?: FixtureOverlay;
+  nowMs?: number;
   pinned?: readonly string[];
 }
 
@@ -1682,16 +1684,29 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     events: mainTurns,
     replies: mainReplies,
   },
-  AgentProfil: {
-    kind: "view",
-    view: "agents",
-    overlay: { agent: "Rin" },
-    replies: {
-      ...sessionReplies(maquetteProfile),
-      "agent list --json": JSON.stringify(agentChoices),
-      "agent show --name=Rin --json": JSON.stringify(rinProfile),
+  AgentProfil: agentProfileScreen({
+    sessionReplies: (rows) => sessionReplies(galleryRailProfile, rows),
+    sessionOf: (name, agent, pullRequest) => ({
+      ...(pullRequest === null
+        ? sessionRow(name, "", "paused", 0, "")
+        : reviewedRow(name, pullRequest)),
+      agent,
+    }),
+    profile: rinProfile,
+    color: fuchsia ?? "",
+    person: localPerson,
+    health: {
+      ...health,
+      checks: [
+        ...healthChecks,
+        gateway("discord", "Discord", "ok"),
+        gateway("telegram", "Telegram", "ok"),
+      ],
     },
-  },
+    approvals: mainApprovals,
+    contributions: [...fleetBrands, ...galleryBundles],
+    replies: unreadMailReply,
+  }),
   ReglagesProviders: {
     kind: "section",
     section: "providers",

@@ -4,19 +4,21 @@ import type { Fidable } from "./fid";
 
 interface Props extends Fidable {
   title?: string | undefined;
+  mark?: Snippet | undefined;
   spaced?: boolean;
   first?: boolean;
+  airy?: boolean;
   consent?: boolean;
   children: Snippet;
 }
 
-let { title, spaced = false, first = false, consent = false, children, fid = undefined }: Props = $props();
+let { title, mark = undefined, spaced = false, first = false, airy = false, consent = false, children, fid = undefined }: Props = $props();
 const titleId = $props.id();
 </script>
 
 <section class:first class:consent aria-labelledby={title === undefined ? undefined : titleId} data-fid={fid}>
   {#if title !== undefined}
-    <div class="title" class:spaced id={titleId}>{title}</div>
+    <div class="title" class:spaced class:airy id={titleId}>{@render mark?.()}{title}</div>
   {/if}
   {@render children()}
 </section>
@@ -40,6 +42,13 @@ const titleId = $props.id();
     font-size: var(--fs-11);
     font-weight: 500;
     color: var(--di);
+  }
+
+  .title.airy {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    margin: 0 0 var(--space-8);
   }
 
   .title.spaced {

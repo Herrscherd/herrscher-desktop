@@ -1,16 +1,19 @@
 import type { Language, MessageKey, Translate } from "../i18n";
-import type { Hue } from "../lib/ui/hue";
-import { callOf, type VerbCall } from "../verbs/call";
+import { callOf, type DaemonCall } from "../verbs/call";
 import {
   agentFieldVerbs,
   agentRename,
   agentSetBudget,
   agentSetDefault,
   agentSetReply,
+  agentSetSoul,
 } from "../verbs/catalog";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import type { AgentProfile, SwitchState } from "./agentProfile";
+import { avatarFrameCall, botIdentityCall, visibilityCall } from "./agentStudio";
 import { type AgentWrite, writeAgent } from "./agentWrite";
+import { type AvatarFrame, sameFrame, wholeFrame } from "./avatarFrame";
+import { rgbOf } from "./contrast";
 import { detailOrNoDetail, failureLead } from "./failure";
 import { parseCapInput } from "./format";
 
@@ -19,15 +22,21 @@ export type AgentField = keyof typeof agentFieldVerbs;
 export type AgentEdit =
   | { kind: "rename"; to: string }
   | { kind: "field"; field: AgentField; value: string }
+  | { kind: "frame"; frame: AvatarFrame }
+  | { kind: "visibility"; value: string }
   | { kind: "reply"; rule: string }
   | { kind: "budget"; sessionCost: number }
-  | { kind: "default"; on: boolean };
+  | { kind: "default"; on: boolean }
+  | { kind: "soul"; soul: string }
+  | { kind: "botPush"; gateway: string; on: boolean };
 
 export interface AgentValues {
   name: string;
   description: string;
   color: string;
   avatar: string;
+  avatarFrame: AvatarFrame | null;
+  visibility: string;
   language: string;
   tags: string;
   model: string;
@@ -38,7 +47,11 @@ export interface AgentValues {
   sessionCost: string;
   isDefault: boolean;
   reply: string;
+  soul: string;
+  botPushes: Readonly<Record<string, boolean>>;
 }
+
+export const descriptionLength = 80;
 
 const fieldKeys: readonly AgentField[] = Object.keys(agentFieldVerbs) as AgentField[];
 const lineBreak = /[\r\n]/;
@@ -61,6 +74,8 @@ export function valuesOf(profile: AgentProfile): AgentValues {
     description: profile.description,
     color: profile.color,
     avatar: profile.avatar,
+    avatarFrame: profile.avatarFrame,
+    visibility: profile.visibility,
     language: profile.language,
     tags: profile.tags.join(", "),
     model: profile.model,
@@ -71,6 +86,8 @@ export function valuesOf(profile: AgentProfile): AgentValues {
     sessionCost: budgetInput(profile),
     isDefault: profile.isDefault,
     reply: profile.reply,
+    soul: profile.soul,
+    botPushes: {},
   };
 }
 
@@ -108,16 +125,9 @@ export function personaToSave(profile: AgentProfile, draft: string): string | nu
   return persona === profile.soul.trim() ? null : persona;
 }
 
-export function engineValuesOf(profile: AgentProfile): Record<EngineField, string> {
-  return {
-    model: profile.model,
-    fallbackModel: profile.fallbackModel,
-    host: profile.host,
-    budget: budgetInput(profile),
-  };
-}
+export type EngineValue = "model" | "fallbackModel" | "host" | "sessionCost";
 
-export function engineVendorOf(profile: AgentProfile, field: EngineField): string {
+export function engineVendorOf(profile: AgentProfile, field: EngineValue): string {
   if (field === "model") {
     return profile.backend;
   }
@@ -141,6 +151,12 @@ export function agentEdits(profile: AgentProfile, values: AgentValues): AgentEdi
       edits.push({ kind: "field", field, value });
     }
   }
+  if (!sameFrame(values.avatarFrame, saved.avatarFrame)) {
+    edits.push({ kind: "frame", frame: values.avatarFrame ?? wholeFrame });
+  }
+  if (values.visibility !== saved.visibility) {
+    edits.push({ kind: "visibility", value: values.visibility });
+  }
   const sessionCost = parseCapInput(values.sessionCost);
   if (sessionCost !== null && sessionCost !== profile.sessionCostBudget) {
     edits.push({ kind: "budget", sessionCost });
@@ -150,6 +166,15 @@ export function agentEdits(profile: AgentProfile, values: AgentValues): AgentEdi
   }
   if (values.reply !== profile.reply) {
     edits.push({ kind: "reply", rule: values.reply });
+  }
+  if (values.soul !== profile.soul) {
+    edits.push({ kind: "soul", soul: values.soul });
+  }
+  for (const { gateway, push } of profile.botIdentities) {
+    const on = values.botPushes[gateway];
+    if (on !== undefined && on !== push) {
+      edits.push({ kind: "botPush", gateway, on });
+    }
   }
   const rename = renameOf(profile, values.name);
   if (rename !== null) {
@@ -179,7 +204,7 @@ export function valueProblems(values: AgentValues, otherNames: readonly string[]
   if (lineBreak.test(values.description)) {
     problems.push("agents.problem.description");
   }
-  if (values.color.trim() !== "" && agentHue(values.color.trim()) === undefined) {
+  if (values.color.trim() !== "" && rgbOf(values.color.trim()) === null) {
     problems.push("agents.problem.color");
   }
   if (whitespace.test(values.avatar.trim())) {
@@ -191,18 +216,7 @@ export function valueProblems(values: AgentValues, otherNames: readonly string[]
   return problems;
 }
 
-const presetHues = new Map<string, Hue>([
-  ["#fca5a5", "rose"],
-  ["#fdba74", "amber"],
-  ["#5eead4", "teal"],
-  ["#f0abfc", "fuchsia"],
-]);
-
-export const colorPresets: readonly string[] = [...presetHues.keys()];
-
-export function agentHue(color: string): Hue | undefined {
-  return presetHues.get(color.toLowerCase());
-}
+export const colorPresets: readonly string[] = ["#fca5a5", "#fdba74", "#5eead4", "#f0abfc"];
 
 export interface TakenColor {
   color: string;
@@ -235,9 +249,7 @@ export function colorChoices(taken: readonly TakenColor[], own = ""): string[] {
   );
 }
 
-export type EngineField = "model" | "fallbackModel" | "host" | "budget";
-
-export type EditableField = EngineField | "account";
+export type EditableField = "model" | "account" | "budget";
 
 export function engineEdit(
   profile: AgentProfile,
@@ -258,6 +270,53 @@ const fallbackClearingWords = ["", "inherit", "off", "0", "false", "no"];
 
 export function clearsFallbackModel(raw: string): boolean {
   return fallbackClearingWords.includes(raw.trim().toLocaleLowerCase("en"));
+}
+
+const editLabels: Record<Exclude<AgentEdit["kind"], "field">, MessageKey> = {
+  rename: "agents.change.name",
+  frame: "agents.change.avatar",
+  visibility: "agents.change.visibility",
+  reply: "agents.change.reply",
+  budget: "agents.change.budget",
+  default: "agents.change.default",
+  soul: "agents.change.soul",
+  botPush: "agents.change.botPush",
+};
+
+const fieldLabels: Record<AgentField, MessageKey> = {
+  avatar: "agents.change.avatar",
+  description: "agents.change.description",
+  color: "agents.change.color",
+  language: "agents.change.language",
+  tags: "agents.change.role",
+  model: "agents.change.model",
+  host: "agents.change.host",
+  account: "agents.change.account",
+  accountFallback: "agents.change.accountFallback",
+  fallbackModel: "agents.change.fallbackModel",
+};
+
+const editedValues: Record<Exclude<AgentEdit["kind"], "field">, keyof AgentValues> = {
+  rename: "name",
+  frame: "avatarFrame",
+  visibility: "visibility",
+  reply: "reply",
+  budget: "sessionCost",
+  default: "isDefault",
+  soul: "soul",
+  botPush: "botPushes",
+};
+
+export function valueKeyOf(edit: AgentEdit): keyof AgentValues {
+  return edit.kind === "field" ? edit.field : editedValues[edit.kind];
+}
+
+export function changeLabel(edit: AgentEdit): MessageKey {
+  return edit.kind === "field" ? fieldLabels[edit.field] : editLabels[edit.kind];
+}
+
+export function changedParts(edits: readonly AgentEdit[]): MessageKey[] {
+  return [...new Set(edits.map(changeLabel))];
 }
 
 export function colorEdits(color: string): AgentEdit[] {
@@ -282,9 +341,12 @@ export function copyEdits(source: AgentProfile): AgentEdit[] {
   ];
   for (const field of copied) {
     const value = valuesOf(source)[field];
-    if (value !== "" && (field !== "color" || agentHue(value) !== undefined)) {
+    if (value !== "" && (field !== "color" || rgbOf(value) !== null)) {
       copies.push({ kind: "field", field, value });
     }
+  }
+  if (!sameFrame(source.avatarFrame, wholeFrame)) {
+    copies.push({ kind: "frame", frame: source.avatarFrame ?? wholeFrame });
   }
   if (source.accountFallback === "on" || source.accountFallback === "off") {
     copies.push({ kind: "field", field: "accountFallback", value: source.accountFallback });
@@ -302,27 +364,35 @@ export async function saveAgentEdits(
   name: string,
   edits: readonly AgentEdit[],
   language: Language,
-): Promise<AgentWrite> {
-  for (const edit of edits) {
+): Promise<{ ok: true } | (AgentWriteFailure & { refusedAt: number })> {
+  for (const [index, edit] of edits.entries()) {
     const outcome = await writeAgent(editCall(name, edit), language);
     if (!outcome.ok) {
-      return outcome;
+      return { ...outcome, refusedAt: index };
     }
   }
   return { ok: true };
 }
 
-export function editCall(name: string, edit: AgentEdit): VerbCall {
+export function editCall(name: string, edit: AgentEdit): DaemonCall {
   switch (edit.kind) {
     case "rename":
       return callOf(agentRename, { name, "new-name": edit.to });
     case "field":
       return callOf(agentFieldVerbs[edit.field], { name, value: edit.value });
+    case "frame":
+      return avatarFrameCall(name, edit.frame);
+    case "visibility":
+      return visibilityCall(name, edit.value);
     case "reply":
       return callOf(agentSetReply, { name, rule: edit.rule });
     case "budget":
       return callOf(agentSetBudget, { name, "session-cost": edit.sessionCost });
     case "default":
       return callOf(agentSetDefault, edit.on ? { name } : {});
+    case "soul":
+      return callOf(agentSetSoul, { name, soul: edit.soul });
+    case "botPush":
+      return botIdentityCall(name, edit.gateway, edit.on);
   }
 }

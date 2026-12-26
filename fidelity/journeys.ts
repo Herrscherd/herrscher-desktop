@@ -333,6 +333,23 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "le refus du choix par défaut se lit dans le menu de l'agent et part à la réouverture",
+    async (page) => {
+      const menu = button(page, "Plus d’actions");
+      const refusal = page.getByRole("alert").getByText(/fixture: agent /);
+      await open(page, "AgentProfil");
+      await menu.click();
+      await button(page, "Choisir par défaut").click();
+      await refusal.waitFor({ state: "visible" });
+      await menu.click();
+      await menu.click();
+      await button(page, "Choisir par défaut").waitFor({ state: "visible" });
+      if ((await refusal.count()) > 0) {
+        throw new Error("le refus précédent est resté dans le menu");
+      }
+    },
+  ],
+  [
     "la barre latérale nomme le sous-agent qui attend un accord pendant que son parent travaille",
     async (page) => {
       await open(page, "Flotte");
