@@ -36,6 +36,7 @@ import type { SettingsPageProps } from "./settingsPageProps";
 import { settingsPresentationOf } from "./settingsSections";
 
 interface Props {
+  notices: SettingsPageProps["notices"];
   health: HealthSource;
   registry: Registry;
   version: string;
@@ -46,7 +47,7 @@ interface Props {
   navOpen?: boolean;
 }
 
-let { registry, version, daemonOnline, onclose, ondraft, onterminal, navOpen = $bindable(false), health }: Props = $props();
+let { notices, registry, version, daemonOnline, onclose, ondraft, onterminal, navOpen = $bindable(false), health }: Props = $props();
 
 const { language, label, t } = useLocale();
 const section = $derived(registry.route.params.section ?? "hosts");
@@ -171,7 +172,7 @@ onMount(() => {
   <Column width={layout.width} paddingCss={layout.padding}>
     {#if presentation !== null}
       {@const Page = presentation.page}
-      <Page {registry} {daemonOnline} {health} {ondraft} {onterminal} />
+      <Page {notices} {registry} {daemonOnline} {health} {ondraft} {onterminal} />
     {:else}
       <SettingsPage title={currentItem === undefined ? t("settings.label") : label(currentItem.text)}>
         <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />

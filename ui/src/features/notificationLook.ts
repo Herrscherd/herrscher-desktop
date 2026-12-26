@@ -1,6 +1,23 @@
-import { CircleCheck, CircleX, Cpu, GitMerge, Shield, Sparkles, TriangleAlert } from "../lib/ui";
+import {
+  BellRing,
+  CircleCheck,
+  CircleX,
+  Cpu,
+  GitMerge,
+  Shield,
+  Sparkles,
+  TriangleAlert,
+} from "../lib/ui";
 import type { NoticeLook } from "../lib/ui/noticeTone";
-import type { Notification } from "../model/notifications";
+import type { AlertTone, Notification } from "../model/notifications";
+
+const alertLooks: Record<AlertTone, NoticeLook> = {
+  info: { glyph: BellRing, tone: "neutral", ink: "agent" },
+  warn: { glyph: TriangleAlert, tone: "warn", ink: "warn" },
+  err: { glyph: TriangleAlert, tone: "err", ink: "ci-failed" },
+};
+
+const failedTurn: NoticeLook = { glyph: CircleX, tone: "err", ink: "ci-failed" };
 
 const looks: Record<Exclude<Notification["kind"], "alert">, NoticeLook> = {
   approval: { glyph: Shield, tone: "warn", ink: "warn" },
@@ -12,10 +29,8 @@ const looks: Record<Exclude<Notification["kind"], "alert">, NoticeLook> = {
 };
 
 export function notificationLook(item: Notification): NoticeLook {
-  if (item.kind !== "alert") {
-    return looks[item.kind];
+  if (item.kind === "alert") {
+    return alertLooks[item.tone];
   }
-  return item.tone === "err"
-    ? { glyph: TriangleAlert, tone: "err", ink: "ci-failed" }
-    : { glyph: TriangleAlert, tone: "warn", ink: "warn" };
+  return item.kind === "turnFinished" && item.failed ? failedTurn : looks[item.kind];
 }

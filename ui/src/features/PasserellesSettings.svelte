@@ -1,14 +1,29 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, Chip, Stack, Text } from "../lib/ui";
+import { Button, DashedNote, type MenuAction, Plus, RefreshCw, Settings, Stack } from "../lib/ui";
 import { daemonResource } from "../model/daemonResource.svelte";
-import { identityLabel, type Notice, noticeLook, stateChipTone, stateLook } from "../model/health";
+import { failureText } from "../model/failure";
+import {
+  allowChatCall,
+  askCall,
+  deviceAccessCall,
+  type GatewayCapability,
+  gatewayEnabledCall,
+  type InstallableGateway,
+  loadGatewayBoard,
+  placeFlowCall,
+  surfacesCall,
+} from "../model/gatewayBoard";
 import type { HealthSource } from "../model/health.svelte";
 import type { Registry } from "../model/registry.svelte";
-import BlockScreen from "./BlockScreen.svelte";
-import BrandMark from "./BrandMark.svelte";
+import { SettingsWrite } from "../model/settingsWrite.svelte";
+import { type PluginCall, pluginAct } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
-import PluginSettingsForm from "./PluginSettingsForm.svelte";
+import GatewayBuiltinCard from "./GatewayBuiltinCard.svelte";
+import GatewayCard from "./GatewayCard.svelte";
+import GatewayDefaultsCard from "./GatewayDefaultsCard.svelte";
+import GatewayInstallCard from "./GatewayInstallCard.svelte";
+import GatewayInstallDialog from "./GatewayInstallDialog.svelte";
 import SettingsPage from "./SettingsPage.svelte";
 
 interface Props {
@@ -17,67 +32,95 @@ interface Props {
   daemonOnline: boolean;
 }
 
+type WriteCapability = Exclude<GatewayCapability, "list">;
+
+const defaultsCard = "defaults card";
+const builtinCard = "builtin card";
+
 let { registry, daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
+const board = daemonResource(() => loadGatewayBoard(health, language), { online: () => daemonOnline });
+const write = new SettingsWrite(() => board.reload());
+let refused = $state<{ card: string; text: string } | null>(null);
+let installing = $state<{ gateway: InstallableGateway | null } | null>(null);
+const frozen = $derived(!daemonOnline || write.busy !== null);
 
-function noticeText(notice: Notice | null): string | null {
-  if (notice === null) {
-    return null;
-  }
-  const look = noticeLook(notice);
-  return t(look.key, look.params);
+function refusalOf(card: string): string | null {
+  return refused?.card === card ? refused.text : null;
 }
 
-const gateways = daemonResource(() => health.readGatewayChecks(language), { online: () => daemonOnline });
+async function send(card: string, capability: WriteCapability, call: PluginCall): Promise<boolean> {
+  refused = null;
+  if (board.value?.announced.has(capability) !== true) {
+    refused = { card, text: t(`gateways.unwritable.${capability}`) };
+    return false;
+  }
+  const done = await write.run(card, () => pluginAct(call, language));
+  if (write.failure !== null) {
+    refused = { card, text: failureText(write.failure, t) };
+  }
+  return done;
+}
+
+function actionsOf(name: string): MenuAction[] {
+  const screen = registry.gatewaySettings(name);
+  return [
+    ...(screen === null ? [] : [{ label: t("gateways.settings"), glyph: Settings, onselect: () => registry.open(screen.route) }]),
+    { label: t("gateways.refresh"), glyph: RefreshCw, onselect: () => void board.reload() },
+  ];
+}
+
+function redetect() {
+  installing = null;
+  void board.reload();
+}
 </script>
 
-<SettingsPage title={t("gateways.title")} description={t("gateways.intro")}>
-  <DaemonSection
-    resource={gateways}
-    loadingKey="gateways.loading"
-    offlineKey="gateways.offline"
-    staleKey="gateways.stale"
-    emptyKey="gateways.none"
-    isEmpty={(list) => list.length === 0}
-  >
-    {#snippet content(list)}
-      {#if list.length > 0}
-        <Card bare>
-          {#each list as gateway, index (gateway.name)}
-            {@const look = stateLook(gateway.state)}
-            {@const state = t(look.key)}
-            {@const detail = noticeText(gateway.detail)}
-            {@const screen = registry.gatewaySettings(gateway.name)}
-            <Stack direction="column" gap={0} divided={index > 0}>
-              <Stack direction="row" gap={3} align="center" paddingCss="var(--space-12) var(--space-14)">
-                <BrandMark name={gateway.name} size="md" letters={2} />
-                <Stack direction="column" gap={0} grow>
-                  <Stack direction="row" gap={2} align="center">
-                    <Text weight={500} tone="fg">{identityLabel(gateway)}</Text>
-                    <Chip tone={stateChipTone(look.tone)}>{state}</Chip>
-                  </Stack>
-                  {#if detail !== null && detail !== state}
-                    <Text size="xs" tone="di">{detail}</Text>
-                  {/if}
-                  {#if gateway.account !== ""}
-                    <Text size="xs" tone="di" mono>{gateway.account}</Text>
-                  {/if}
-                </Stack>
-                {#if screen !== null}
-                  <Button variant="outline" size="sm" onclick={() => registry.open(screen.route)}>{t("gateways.settings")}</Button>
-                {/if}
-              </Stack>
-              {#if screen !== null}
-                <Card label={t("gateways.settingsOf", { name: identityLabel(gateway) })} bare>
-                  <BlockScreen kind={screen.kind} root={screen.root} params={{}} {registry} />
-                  <PluginSettingsForm kind={screen.kind} keys={screen.settings} {daemonOnline} />
-                </Card>
-              {/if}
-            </Stack>
-          {/each}
-        </Card>
-      {/if}
+<SettingsPage title={t("gateways.title")} description={t("gateways.intro")} tight gapCss="var(--space-16)">
+  {#snippet actions()}
+    <Button variant="primary" size="sm" icon={Plus} iconSize={13} iconStrokeWidth={2} onclick={() => { installing = { gateway: null }; }}>{t("gateways.add")}</Button>
+  {/snippet}
+  <DaemonSection resource={board} loadingKey="gateways.loading" offlineKey="gateways.offline" staleKey="gateways.stale" lineSize="sm">
+    {#snippet content(loaded)}
+      <Stack direction="column" gapCss="var(--space-8)">
+        <GatewayDefaultsCard
+          defaults={loaded.defaults}
+          gateways={loaded.gateways}
+          {frozen}
+          refusal={refusalOf(defaultsCard)}
+          onsurfaces={(surfaces) => void send(defaultsCard, "defaults", surfacesCall(surfaces))}
+          onask={(ask) => void send(defaultsCard, "defaults", askCall(ask))}
+        />
+        {#each loaded.gateways as gateway (gateway.name)}
+          <GatewayCard
+            {gateway}
+            projects={loaded.projects}
+            actions={actionsOf(gateway.name)}
+            {frozen}
+            refusal={refusalOf(gateway.name)}
+            onenabled={(enabled) => void send(gateway.name, "set", gatewayEnabledCall(gateway.name, enabled))}
+            onflow={(project, flow, on) => void send(gateway.name, "place", placeFlowCall(gateway.name, project, flow, on))}
+            onallow={(chat) => send(gateway.name, "allow", allowChatCall(gateway.name, chat))}
+          />
+        {:else}
+          <DashedNote>{t("gateways.none")}</DashedNote>
+        {/each}
+        <GatewayBuiltinCard
+          access={loaded.access}
+          phones={loaded.phones}
+          {frozen}
+          refusal={refusalOf(builtinCard)}
+          onaccess={(enabled) => void send(builtinCard, "access", deviceAccessCall(enabled))}
+        />
+        {#if loaded.installable.length > 0}
+          <GatewayInstallCard gateways={loaded.installable} oninstall={(gateway) => { installing = { gateway }; }} />
+        {/if}
+      </Stack>
     {/snippet}
   </DaemonSection>
 </SettingsPage>
+
+{#if installing !== null}
+  <GatewayInstallDialog gateway={installing.gateway} onredetect={redetect} onclose={() => { installing = null; }} />
+{/if}

@@ -224,6 +224,22 @@
       "maxPixelsDiffering": 60
     },
     {
+      "name": "ReglagesPasserelles",
+      "maquette": "design/maquettes/ReglagesPasserelles.dc.html",
+      "route": "/?fixture=ReglagesPasserelles",
+      "ready": "gateway-install",
+      "status": "conforme",
+      "maxPixelsDiffering": 8
+    },
+    {
+      "name": "ReglagesNotifications",
+      "maquette": "design/maquettes/ReglagesNotifications.dc.html",
+      "route": "/?fixture=ReglagesNotifications",
+      "ready": "notice-preview",
+      "status": "conforme",
+      "maxPixelsDiffering": 6
+    },
+    {
       "name": "ReglagesWorktrees",
       "maquette": "design/maquettes/ReglagesWorktrees.dc.html",
       "route": "/?fixture=ReglagesWorktrees",

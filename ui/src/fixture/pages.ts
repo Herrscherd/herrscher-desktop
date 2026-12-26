@@ -562,7 +562,6 @@ export const daemonVerbs = [
 
 const settingsPages = {
   ReglagesGeneral: "general",
-  ReglagesNotifications: "notifications",
   ReglagesApparence: "appearance",
   ReglagesConversation: "conversation",
   ReglagesRaccourcis: "shortcuts",
@@ -575,7 +574,6 @@ const settingsPages = {
   ReglagesHotes: "hosts",
   ReglagesSurfaces: "surfaces",
   ReglagesPlanification: "schedules",
-  ReglagesPasserelles: "passerelles",
   ReglagesEditeurs: "editors",
   ReglagesForges: "forges",
   ReglagesDrives: "drives",

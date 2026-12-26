@@ -16,6 +16,7 @@ import {
   Switch,
   Text,
 } from "../lib/ui";
+import { failureLead } from "../model/failure";
 import {
   filteredNotifications,
   groupedByAge,
@@ -36,7 +37,9 @@ interface Props {
 
 let { workspace, registry }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
+const quiet = $derived(workspace.quiet);
+const quietProblem = $derived(quiet.refusal === null ? null : failureLead(quiet.refusal.failure, t));
 const drawerId = "notifications-drawer";
 const agePadding: Record<NotificationAge, string> = {
   now: "var(--space-6) var(--space-10) var(--space-2)",
@@ -125,11 +128,16 @@ function openSettings() {
     <Stack direction="row" align="center" gap={2} grow>
       <Icon glyph={Moon} size={14} tone="mu" />
       <Text size="sm" tone="mu" grow>{t("notifications.quiet.title")}</Text>
-      <Text size="xs" tone="di">{t("notifications.quiet.approvalsOnly")}</Text>
+      {#if quietProblem === null}
+        <Text size="xs" tone="di">{t("notifications.quiet.approvalsOnly")}</Text>
+      {:else}
+        <Text size="xs" tone="err" role="alert" truncate title={quietProblem}>{quietProblem}</Text>
+      {/if}
       <Switch
-        checked={registry.quietHours}
+        checked={quiet.settings !== null && quiet.settings.window !== null}
         label={t("notifications.quiet.title")}
-        onchange={(on) => registry.setQuietHours(on)}
+        disabled={quiet.settings === null || quiet.busy || !workspace.online}
+        onchange={(on) => void quiet.enable(on, language)}
       />
     </Stack>
   {/snippet}

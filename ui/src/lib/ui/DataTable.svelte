@@ -30,6 +30,7 @@ interface Props extends Fidable {
   head?: "plain" | "slim" | "tinted";
   selectedKey?: string | undefined;
   compactWrap?: boolean;
+  divided?: boolean;
 }
 
 let {
@@ -48,6 +49,7 @@ let {
   head = "plain",
   selectedKey = undefined,
   compactWrap = false,
+  divided = false,
 }: Props = $props();
 
 let scroller: HTMLDivElement | undefined = $state();
@@ -75,7 +77,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" data-fid={fid} bind:this={scroller}>
-  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:tight={tightRows && !compact} class:slim={head === "slim"} class:tinted={head === "tinted"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:tight={tightRows && !compact} class:slim={head === "slim"} class:tinted={head === "tinted"} class:divided style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -116,6 +118,10 @@ $effect(() => {
     border-collapse: collapse;
     table-layout: fixed;
     font-size: var(--fs-12-5);
+  }
+
+  table.divided {
+    border-top: 1px solid var(--line);
   }
 
   th {

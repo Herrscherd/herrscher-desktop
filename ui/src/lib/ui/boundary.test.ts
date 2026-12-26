@@ -185,6 +185,10 @@ const storedValueExceptions: readonly StoredValueException[] = [
     declaration: /const storedColors = \{\s*(?:\w+: "#[0-9a-f]{6}",\s*)*\};/,
   },
   {
+    file: join("fixture", "gateways.ts"),
+    declaration: /identity: "bot \w+#\d{4}, /,
+  },
+  {
     file: join("model", "profile.ts"),
     declaration: /export const accents = \[[^\]]*\] as const;/,
   },

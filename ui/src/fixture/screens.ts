@@ -2,6 +2,7 @@ import { colorPresets } from "../model/agentFields";
 import { reviewAxes } from "../model/agentReview";
 import { botListCall } from "../model/botList";
 import type { FixtureOverlay, SessionFormSeed } from "../model/fixtureOverlay";
+import { gatewayListCall } from "../model/gatewayPaths";
 import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
 import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
@@ -51,7 +52,9 @@ import {
   triageUnanswered,
   unreadMailReply,
 } from "./gallery";
+import { gatewayVerbs, settingsGatewayList } from "./gateways";
 import drivenPage from "./img/driven-page.png?inline";
+import { noticeReplies, noticeVerbs, quietOff, quietRead } from "./notices";
 import {
   daemonVerbs,
   healthReply,
@@ -189,8 +192,6 @@ function gateway(name: string, displayName: string, state: CheckRow["state"]): C
 const settingsGateways = [
   gateway("discord", "Discord", "ok"),
   gateway("telegram", "Telegram", "ok"),
-  gateway("terminal", "Terminal intégré", "ok"),
-  gateway("web", "Web et téléphone", "ok"),
 ];
 
 const settingsHealth = { ...health, checks: [...healthChecks, ...settingsGateways] };
@@ -500,6 +501,7 @@ const quietDaemon = {
   "approve list --json": "[]",
   "approve granted --json": JSON.stringify({ granted: 0 }),
   "approve defaults --json": JSON.stringify(executionDefaults),
+  [quietRead]: JSON.stringify(quietOff),
   "ui contributions --json": JSON.stringify(fleetBrands),
   "ui catalog --json": "[]",
   "ui apps list --json": "[]",
@@ -2509,6 +2511,44 @@ function botSettingsScreen(listed: object): FixtureScreen {
   };
 }
 
+function gatewaySettingsScreen(gateways: object[], listed: object | null): FixtureScreen {
+  return {
+    kind: "section",
+    section: "passerelles",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, gateways),
+      "commands --json": JSON.stringify(
+        listed === null ? daemonVerbs : [...daemonVerbs, ...gatewayVerbs],
+      ),
+      "ui contributions --json": JSON.stringify(fleetBrands),
+      "device list --json": JSON.stringify({ devices: pairedDevices }),
+      ...(listed === null ? {} : replyTo(gatewayListCall, listed)),
+    },
+  };
+}
+
+const daemonGone = { "session list --json": "" };
+
+function noticeSettingsScreen(
+  replies: Record<string, string>,
+  verbs: object[] = [],
+  { refused = [], gateways = settingsGateways }: { refused?: string[]; gateways?: object[] } = {},
+): FixtureScreen {
+  return {
+    kind: "section",
+    section: "notifications",
+    refused,
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, gateways),
+      "commands --json": JSON.stringify([...daemonVerbs, ...verbs]),
+      "ui contributions --json": JSON.stringify(fleetBrands),
+      ...replies,
+    },
+  };
+}
+
 function worktreesScreen(replies: Record<string, string>): FixtureScreen {
   return {
     kind: "section",
@@ -2724,6 +2764,29 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     ...botSettingsScreen(settingsBots),
     refused: [lineOf(botListCall)],
   },
+  ReglagesPasserelles: gatewaySettingsScreen(settingsGateways, settingsGatewayList),
+  ReglagesPasserellesVide: gatewaySettingsScreen([], { gateways: [] }),
+  ReglagesPasserellesSansCommande: gatewaySettingsScreen(settingsGateways, null),
+  ReglagesPasserellesRefuse: {
+    ...gatewaySettingsScreen(settingsGateways, settingsGatewayList),
+    refused: [lineOf(gatewayListCall)],
+  },
+  ReglagesPasserellesHorsLigne: {
+    ...gatewaySettingsScreen(settingsGateways, settingsGatewayList),
+    repliesOnceReleased: daemonGone,
+  },
+  ReglagesNotifications: noticeSettingsScreen(noticeReplies, noticeVerbs),
+  ReglagesNotificationsHorsLigne: {
+    ...noticeSettingsScreen(noticeReplies, noticeVerbs),
+    repliesOnceReleased: daemonGone,
+  },
+  ReglagesNotificationsSansCommande: noticeSettingsScreen({
+    [quietRead]: JSON.stringify(quietOff),
+  }),
+  ReglagesNotificationsVide: noticeSettingsScreen(noticeReplies, noticeVerbs, { gateways: [] }),
+  ReglagesNotificationsRefuse: noticeSettingsScreen(noticeReplies, noticeVerbs, {
+    refused: Object.keys(noticeReplies),
+  }),
   ReglagesWorktrees: worktreesScreen(worktreesReplies),
   ReglagesWorktreesVide: worktreesScreen({
     ...worktreesReplies,

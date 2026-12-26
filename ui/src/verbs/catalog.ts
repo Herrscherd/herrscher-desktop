@@ -71,6 +71,9 @@ export const approveDefaultsWrite = approve.act("defaults", {
     subscriptions: text(),
   },
 });
+export const approveQuietWrite = approve.act("quiet", {
+  params: { from: text(), to: text(), remind: text() },
+});
 
 const config = family("config");
 

@@ -15,6 +15,7 @@ interface Props {
   disabled?: boolean;
   marked?: boolean;
   variant?: "plain" | "send" | "stop";
+  tone?: "di" | "mu";
   type?: "button" | "submit";
   onclick?: () => void;
   element?: HTMLButtonElement | undefined;
@@ -33,6 +34,7 @@ let {
   disabled = false,
   marked = false,
   variant = "plain",
+  tone = "di",
   type = "button",
   onclick,
   element = $bindable(),
@@ -47,6 +49,7 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
   class:marked
   data-size={size}
   data-variant={variant}
+  data-tone={tone}
   aria-label={label}
   aria-pressed={active ? true : undefined}
   aria-expanded={expanded}
@@ -78,6 +81,10 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
       background-color var(--motion) ease-out,
       color var(--motion) ease-out;
   }
+  .icon-button[data-tone="mu"] {
+    color: var(--mu);
+  }
+
   .icon-button:disabled {
     opacity: 0.45;
     cursor: default;

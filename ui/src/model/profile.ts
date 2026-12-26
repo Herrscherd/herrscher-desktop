@@ -1,3 +1,4 @@
+import { type NoticeSound, noticeSounds } from "../lib/noticeSound";
 import { isShortcut } from "./shortcuts";
 import { maxPluginSvgLength } from "./svgPlain";
 import { isThemeChoice, type ThemeChoice } from "./theme";
@@ -50,7 +51,7 @@ export interface UIProfile {
   shortcuts: Record<string, string>;
   mutedNotices: string[];
   turnsOnlyWhenAway: boolean;
-  quietHours: boolean;
+  noticeSound: NoticeSound;
   widgets: WidgetPrefs;
   layouts: SavedLayout[];
 }
@@ -71,9 +72,9 @@ export const defaultProfile: UIProfile = {
   appearance: defaultAppearance,
   rail: { order: [], hidden: [], icons: {} },
   shortcuts: {},
-  mutedNotices: [],
+  mutedNotices: ["skill"],
   turnsOnlyWhenAway: true,
-  quietHours: false,
+  noticeSound: "soft",
   widgets: emptyWidgets,
   layouts: [],
 };
@@ -124,7 +125,7 @@ export function serializeProfile(profile: UIProfile): string {
     shortcuts: profile.shortcuts,
     mutedNotices: profile.mutedNotices,
     turnsOnlyWhenAway: profile.turnsOnlyWhenAway,
-    quietHours: profile.quietHours,
+    noticeSound: profile.noticeSound,
     widgets: profile.widgets,
     layouts: profile.layouts,
   });
@@ -178,8 +179,8 @@ export function withTurnsOnlyWhenAway(profile: UIProfile, on: boolean): UIProfil
   return { ...profile, turnsOnlyWhenAway: on };
 }
 
-export function withQuietHours(profile: UIProfile, on: boolean): UIProfile {
-  return { ...profile, quietHours: on };
+export function withNoticeSound(profile: UIProfile, noticeSound: NoticeSound): UIProfile {
+  return { ...profile, noticeSound };
 }
 
 export function withNoticeMuted(profile: UIProfile, key: string, muted: boolean): UIProfile {
@@ -261,9 +262,10 @@ function profileOf(row: Row): ProfileOf | null {
   }
   const shortcuts: ShortcutsOf | null =
     row.shortcuts === undefined ? { kept: {}, ignored: [] } : shortcutsOf(row.shortcuts);
-  const mutedNotices = row.mutedNotices === undefined ? [] : stringListOf(row.mutedNotices);
+  const mutedNotices =
+    row.mutedNotices === undefined ? defaultProfile.mutedNotices : stringListOf(row.mutedNotices);
   const turnsOnlyWhenAway = row.turnsOnlyWhenAway === undefined ? true : row.turnsOnlyWhenAway;
-  const quietHours = row.quietHours === undefined ? false : row.quietHours;
+  const noticeSound = row.noticeSound === undefined ? defaultProfile.noticeSound : row.noticeSound;
   const widgets = row.widgets === undefined ? emptyWidgets : arrangementOf(row.widgets);
   const layouts = row.layouts === undefined ? [] : layoutsOf(row.layouts);
   const appearance =
@@ -272,7 +274,7 @@ function profileOf(row: Row): ProfileOf | null {
     shortcuts === null ||
     mutedNotices === null ||
     typeof turnsOnlyWhenAway !== "boolean" ||
-    typeof quietHours !== "boolean" ||
+    !isNoticeSound(noticeSound) ||
     widgets === null ||
     layouts === null ||
     appearance === null
@@ -287,7 +289,7 @@ function profileOf(row: Row): ProfileOf | null {
       shortcuts: shortcuts.kept,
       mutedNotices,
       turnsOnlyWhenAway,
-      quietHours,
+      noticeSound,
       widgets,
       layouts,
     },
@@ -322,6 +324,10 @@ export function isDensity(value: unknown): value is Density {
 
 export function isAccent(value: unknown): value is Accent {
   return isOneOf(accents, value);
+}
+
+function isNoticeSound(value: unknown): value is NoticeSound {
+  return isOneOf(noticeSounds, value);
 }
 
 function appearanceOf(value: unknown): Appearance | null {

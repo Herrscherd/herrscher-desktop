@@ -18,7 +18,7 @@ import {
   withHidden,
   withIcon,
   withNoticeMuted,
-  withQuietHours,
+  withNoticeSound,
   withShortcut,
   withTheme,
   withTurnsOnlyWhenAway,
@@ -56,9 +56,9 @@ describe("readProfile", () => {
         appearance: { density: "comfortable", accent: "indigo" },
         rail: { order: ["a"], hidden: ["b"], icons: { a: "bot" } },
         shortcuts: {},
-        mutedNotices: [],
+        mutedNotices: ["skill"],
         turnsOnlyWhenAway: true,
-        quietHours: false,
+        noticeSound: "soft",
         widgets: { order: [], hidden: [] },
         layouts: [],
       },
@@ -204,12 +204,12 @@ describe("turns only when away", () => {
   });
 });
 
-describe("do not disturb", () => {
-  it("is off by default and survives a round trip with the setting on", () => {
-    expect(defaultProfile.quietHours).toBe(false);
-    const on = withQuietHours(defaultProfile, true);
-    expect(readProfile(serializeProfile(on)).profile.quietHours).toBe(true);
-    expect(readProfile(serializeProfile(withQuietHours(on, false))).profile.quietHours).toBe(false);
+describe("notice sound", () => {
+  it("is discreet by default, survives a round trip, and a value it does not know falls back", () => {
+    expect(defaultProfile.noticeSound).toBe("soft");
+    const silent = serializeProfile(withNoticeSound(defaultProfile, "none"));
+    expect(readProfile(silent).profile.noticeSound).toBe("none");
+    expect(readProfile(silent.replace('"none"', '"horn"')).profile.noticeSound).toBe("soft");
   });
 });
 
@@ -346,8 +346,8 @@ describe("interface preferences", () => {
     const shortcut = withShortcut(defaultProfile, "a", "Control+K");
     expect(withShortcut(shortcut, "a", null).shortcuts).toEqual({});
     const muted = withNoticeMuted(withNoticeMuted(defaultProfile, "k", true), "k", true);
-    expect(muted.mutedNotices).toEqual(["k"]);
-    expect(withNoticeMuted(muted, "k", false).mutedNotices).toEqual([]);
+    expect(muted.mutedNotices).toEqual(["skill", "k"]);
+    expect(withNoticeMuted(muted, "k", false).mutedNotices).toEqual(["skill"]);
     const hidden = withWidgetHidden(withWidgetHidden(defaultProfile, "w", true), "w", false);
     expect(hidden.widgets.hidden).toEqual([]);
   });

@@ -580,6 +580,7 @@ onMount(() => {
       version={workspace.version}
       daemonOnline={workspace.online}
       health={workspace.health}
+      notices={workspace}
       onclose={() => registry.open(sessionsRoute)}
       ondraft={openDraft}
       onterminal={showTerminal}
