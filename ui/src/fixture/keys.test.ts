@@ -13,23 +13,19 @@ const fixtureReplies = Object.values(fixtureScreens).flatMap((screen) =>
   Object.keys(screen.replies),
 );
 
-function requiredParamCount(verb: VerbShape): number {
-  return Object.values(verb.params).filter((param) => param.required).length;
-}
-
 function verbOf(tokens: readonly string[]): VerbShape | undefined {
   const flags = flagNamesOf(tokens);
-  return declaredVerbs()
+  const candidates = declaredVerbs()
     .filter((verb) => verb.kind === "read")
     .filter((verb) => verb.path.every((segment, index) => tokens[index] === segment))
     .filter((verb) =>
       Object.entries(verb.params).every(([name, param]) => !param.required || flags.includes(name)),
     )
-    .sort(
-      (left, right) =>
-        right.path.length - left.path.length ||
-        requiredParamCount(right) - requiredParamCount(left),
-    )[0];
+    .sort((left, right) => right.path.length - left.path.length);
+  const samePath = candidates.filter((verb) => verb.path.length === candidates[0]?.path.length);
+  return (
+    samePath.find((verb) => flags.every((flag) => Object.hasOwn(verb.params, flag))) ?? samePath[0]
+  );
 }
 
 function flagNamesOf(tokens: readonly string[]): string[] {

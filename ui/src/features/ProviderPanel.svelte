@@ -103,6 +103,7 @@ function actionsOf(account: AccountCard): MenuAction[] {
         size="sm"
         label={open ? t("providers.collapse") : t("providers.expand")}
         expanded={open}
+        expandedFill={false}
         onclick={ontoggle}
       />
     </Stack>
@@ -127,7 +128,7 @@ function actionsOf(account: AccountCard): MenuAction[] {
           <ProviderAccountRow {account} {index} {now} {registry} actions={actionsOf(account)} />
         {/each}
       </Stack>
-      <Stack direction="row" align="center" gapCss="var(--space-8)" paddingCss="var(--space-8) var(--space-14)" minHeight="var(--size-51-8)" wrap divided>
+      <Stack direction="row" align="center" gapCss="var(--space-8)" paddingCss="var(--space-8) var(--space-14)" narrowWrap divided>
         <Button variant="ghostText" size="sm" icon={Plus} iconSize={13} onclick={() => onopen({ kind: "account", card })}>{t("providers.account.add")}</Button>
         <Stack marginCss="0 0 0 var(--space-6)">
           <Text size="sm" tone="di">{t("providers.connections.lead")} <Button variant="plain" size="sm" onclick={openConnections}>{t("providers.connections.link")}</Button></Text>

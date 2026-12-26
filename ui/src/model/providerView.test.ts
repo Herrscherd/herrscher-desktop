@@ -73,6 +73,18 @@ describe("mise en route d’un provider", () => {
   it("dit s’il faut installer, se connecter ou donner une clé", () => {
     expect(providerSetup(expired)).toEqual({ kind: "login", command: "outil login" });
     expect(providerSetup(signedOut)).toEqual({ kind: "login", command: "outil login" });
+    expect(
+      providerSetup(
+        provider({
+          state: "off",
+          detail: { code: 40, args: [] },
+          remedy: run("outil login"),
+        }),
+      ),
+    ).toEqual({ kind: "login", command: "outil login" });
+    expect(
+      providerSetup(provider({ state: "off", signedOut: true, remedy: run("outil login") })),
+    ).toEqual({ kind: "login", command: "outil login" });
     expect(providerSetup(absent)).toEqual({ kind: "install", command: "curl outil.dev | sh" });
     expect(providerSetup(packaged)).toEqual({
       kind: "install",

@@ -32,7 +32,7 @@ function choose(value: string) {
 
 {#if options.length > 0}
   <Stack direction="column" gapCss="var(--space-6)">
-    <Stack direction="row" align="center" gapCss="var(--space-8)">
+    <Stack direction="row" align="center" gapCss="var(--space-24)">
       <Text size="sm" tone="di">{t("providers.effort")}</Text>
       {#if writable}
         <Segmented label={t("providers.effort")} {options} value={current} onselect={choose} />

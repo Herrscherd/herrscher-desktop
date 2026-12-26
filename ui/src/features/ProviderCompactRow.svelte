@@ -26,12 +26,12 @@ const summary = $derived(providerSummary(card, language, t));
 
 <Stack direction="row" align="center" gapCss="var(--space-12)" paddingCss="var(--space-9) var(--space-14)" {divided} fid={`provider-${card.name}`}>
   <LogoTile size={26}><BrandMark name={card.name} size="mini" /></LogoTile>
-  <Stack direction="row" align="baseline" grow wrap gapCss="0 var(--space-6)">
-    <Text size="md" weight={500} tone="fg">{identityLabel(card)}</Text>
+  <Text size="md" weight={500} tone="fg" grow>
+    {identityLabel(card)}
     {#if summary !== ""}
-      <Text size="md" tone="di">{summary}</Text>
+      <Text size="md" weight={400} tone="di" aside>{summary}</Text>
     {/if}
-  </Stack>
+  </Text>
   {#if chip !== null}
     <Chip tone={chip.tone}>{t(chip.key)}</Chip>
   {/if}

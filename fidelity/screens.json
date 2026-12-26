@@ -318,7 +318,7 @@
       "ready": "provider-fallback-select",
       "inside": [],
       "untruncated": ["provider-fallback-select"],
-      "oneLine": ["provider-fallback-label"]
+      "oneLine": []
     },
     {
       "name": "AgentApercu",

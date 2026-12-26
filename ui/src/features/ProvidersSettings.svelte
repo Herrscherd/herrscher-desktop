@@ -99,6 +99,7 @@ function makeDefault(card: ProviderCard, account: AccountCard) {
       tooltip
       fid="provider-fallback-select"
       width="200px"
+      shrinks
       bind:value={() => (fallbackRead.value === true ? "next" : "planned"), (next) => void write.run("fallback", () => setAccountFallback(next === "next", language))}
     />
   {/if}

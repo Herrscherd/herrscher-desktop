@@ -57,7 +57,7 @@ const initial = $derived(accountInitialOf(identity));
         <Text size="sm" tone="mu" numeric>{monthCost}</Text>
       {:else if weekly !== undefined}
         <Progress value={quotaRatio(weekly.usedPercent)} label={t("providers.quotaWeek")} fill="mu" grow fluid />
-        <Stack basisCss="var(--space-30)" justify="end">
+        <Stack direction="row" basisCss="var(--space-30)" justify="end">
           <Text size="xs" tone="di" numeric>{percentText(weekly.usedPercent, language)}</Text>
         </Stack>
       {:else}

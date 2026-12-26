@@ -27,7 +27,9 @@ export type HealthGroup = (typeof healthGroups)[number];
 const pluginsGroup: HealthGroup = "plugins";
 const textArgKind = 1;
 const remedyRunCode = 43;
+const notLoggedInCode = 38;
 const credentialsRefusedCode = 40;
+const loginMissingCodes: readonly number[] = [notLoggedInCode, credentialsRefusedCode];
 const envMissingCode = 42;
 const signedOutLogin = "signed_out";
 
@@ -436,7 +438,10 @@ function unknownNoticeLook(code: number): NoticeLook {
 }
 
 export function loginMissing(check: Pick<HealthCheck, "signedOut" | "detail">): boolean {
-  return check.signedOut === true || check.detail?.code === credentialsRefusedCode;
+  return (
+    check.signedOut === true ||
+    (check.detail != null && loginMissingCodes.includes(check.detail.code))
+  );
 }
 
 export function missingVariable(detail: Notice | null): string | null {

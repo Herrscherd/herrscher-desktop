@@ -156,6 +156,47 @@ async function sessionBarFits(page: Page, fixture: string) {
   }
 }
 
+const settingsNarrowWidths = [360, 520, 720, 900];
+
+async function providersPageFits(page: Page) {
+  for (const width of settingsNarrowWidths) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "ReglagesProviders");
+    await page.locator('[data-fid="provider-claude-models"]').waitFor({ state: "visible" });
+    const spilled = await page.evaluate(() => {
+      const root = document.documentElement;
+      const cards = [...document.querySelectorAll('[data-fid^="provider-"]')];
+      return [
+        ...(root.scrollWidth > root.clientWidth ? ["la page"] : []),
+        ...cards
+          .filter((card) => {
+            const box = card.getBoundingClientRect();
+            const clipped = card.scrollWidth > card.clientWidth + 1 && card.clientWidth > 0;
+            return clipped || box.right > root.clientWidth + 0.5;
+          })
+          .map((card) => card.getAttribute("data-fid")),
+      ];
+    });
+    if (spilled.length > 0) {
+      throw new Error(`à ${width} px de large, dépassent : ${spilled.join(", ")}`);
+    }
+  }
+}
+
+function dialog(page: Page) {
+  return page.getByRole("dialog");
+}
+
+async function redetectCloses(page: Page) {
+  await dialog(page).getByRole("button", { name: "Redétecter", exact: true }).click();
+  await dialog(page).waitFor({ state: "detached" });
+}
+
+async function chooseForAccount(page: Page, index: number, action: string) {
+  await button(page, "Actions du compte").nth(index).click();
+  await page.getByRole("menuitem", { name: action, exact: true }).click();
+}
+
 async function launchesWith(page: Page, ...flags: string[]) {
   await button(page, "Lancer la session").click();
   const refused = page.getByText(/fixture: session create/).first();
@@ -1096,6 +1137,120 @@ const journeys: Journey[] = [
       await button(page, "Refuser").waitFor({ state: "visible" });
     },
   ],
+  ["la page Providers tient dans une fenêtre étroite", providersPageFits],
+  [
+    "un provider s'éteint par le réglage du daemon, et l'interrupteur attend la mise en route",
+    async (page) => {
+      await open(page, "ReglagesProviders");
+      const grok = page.getByRole("switch", { name: "Activer Grok", exact: true });
+      await sends(page, () => grok.click(), "config set", "backends.grok.enabled", "false");
+      const gemini = page.getByRole("switch", { name: "Activer Gemini CLI", exact: true });
+      if ((await gemini.count()) > 0) {
+        throw new Error("Gemini CLI n'est pas installé et montre un interrupteur");
+      }
+    },
+  ],
+  [
+    "installer et connecter un provider donnent la commande du daemon à lancer",
+    async (page) => {
+      await open(page, "ReglagesProviders");
+      await button(page, "Installer, Gemini CLI").click();
+      await seen(page, "npm install -g @google/gemini-cli");
+      await redetectCloses(page);
+      await button(page, "Se connecter avec Google, Google Antigravity").click();
+      await seen(page, "antigravity login");
+      await redetectCloses(page);
+      await button(page, "Se reconnecter, Cursor Agent").click();
+      await seen(page, "cursor-agent login");
+    },
+  ],
+  [
+    "une clé s'enregistre dans la variable demandée par le provider",
+    async (page) => {
+      await open(page, "ReglagesProviders");
+      await button(page, "Ajouter une clé, OpenRouter").click();
+      const field = dialog(page).getByLabel("Clé API", { exact: true });
+      if ((await field.getAttribute("type")) !== "password") {
+        throw new Error("la clé se lit à l'écran pendant la saisie");
+      }
+      await field.fill("sk-or-demo");
+      await sends(
+        page,
+        () => button(page, "Enregistrer la clé").click(),
+        "env set",
+        "OPENROUTER_API_KEY",
+        "sk-or-demo",
+      );
+    },
+  ],
+  [
+    "un compte s'ajoute et se retire par une commande à lancer, et devient celui par défaut",
+    async (page) => {
+      await open(page, "ReglagesProviders");
+      await button(page, "Ajouter un compte").click();
+      await dialog(page).getByLabel("Nom du compte", { exact: true }).fill("travail");
+      await seen(page, "herrscher account add claude travail");
+      await redetectCloses(page);
+      await chooseForAccount(page, 1, "Retirer");
+      await seen(page, "herrscher account remove claude 'VSK Studio'");
+      await redetectCloses(page);
+      await sends(
+        page,
+        () => chooseForAccount(page, 1, "Utiliser par défaut"),
+        "connection default",
+        "claude:VSK Studio",
+      );
+    },
+  ],
+  [
+    "un modèle masqué et un effort choisi partent au daemon",
+    async (page) => {
+      await open(page, "ReglagesProviders");
+      const models = page.locator('[data-fid="provider-claude-models"]');
+      await sends(
+        page,
+        () => models.getByRole("button", { name: "Opus 5.5", exact: true }).click(),
+        "env set",
+        "HERRSCHER_MODELS_HIDDEN",
+        "claude-fable-5-2,claude-opus-5-5",
+      );
+      await sends(
+        page,
+        () => models.getByRole("radio", { name: "max", exact: true }).click(),
+        "settings set claude",
+        "effort",
+        "max",
+      );
+    },
+  ],
+  [
+    "ajouter un provider liste ceux qui attendent et compose la commande du plugin",
+    async (page) => {
+      await open(page, "ReglagesProviders");
+      await button(page, "Ajouter un provider").click();
+      await dialog(page).getByText("OpenRouter", { exact: true }).waitFor({ state: "visible" });
+      await dialog(page)
+        .getByLabel("Module Go du plugin", { exact: true })
+        .fill("github.com/exemple/herrscher-outil");
+      await seen(page, "herrscher plugin add --module=github.com/exemple/herrscher-outil");
+      await dialog(page).getByRole("button", { name: "Installer, Gemini CLI" }).click();
+      await seen(page, "Installer Gemini CLI");
+    },
+  ],
+  [
+    "une carte repliée se déplie et le pied mène à Mes connexions",
+    async (page) => {
+      await open(page, "ReglagesProviders");
+      await button(page, "Configurer, Codex").click();
+      await page
+        .locator('[data-fid="provider-codex-accounts"]')
+        .getByText("ChatGPT Plus", { exact: true })
+        .first()
+        .waitFor({ state: "visible" });
+      await button(page, "Mes connexions").first().click();
+      await page.getByRole("heading", { name: "Mes connexions" }).first().waitFor();
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {
@@ -1115,10 +1270,12 @@ async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | n
   }
 }
 
+const wanted = process.env.FIDELITY_JOURNEYS ?? "";
+const walked = journeys.filter(([name]) => name.includes(wanted));
 const browser = await chromium.launch();
 let failing = 0;
 try {
-  for (const [name, walk] of journeys) {
+  for (const [name, walk] of walked) {
     const failure = await failureOf(browser, walk);
     if (failure !== null) {
       failing += 1;
@@ -1128,5 +1285,5 @@ try {
 } finally {
   await browser.close();
 }
-console.log(`${journeys.length} parcours, ${failing} en échec`);
+console.log(`${walked.length} parcours, ${failing} en échec`);
 process.exitCode = failing === 0 ? 0 : 1;
