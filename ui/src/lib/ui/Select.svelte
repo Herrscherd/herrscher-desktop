@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import { ChevronDown, ChevronsUpDown } from "./icons";
@@ -43,6 +44,16 @@ let {
   fid = undefined,
 }: Props = $props();
 
+let element: HTMLSelectElement | undefined = $state();
+
+async function choose(next: string) {
+  value = next;
+  await tick();
+  if (element !== undefined) {
+    element.value = value;
+  }
+}
+
 const selectedLabel = $derived(
   groups.flatMap((group) => group.options).find((option) => option.value === value)?.label,
 );
@@ -58,7 +69,8 @@ const selectedLabel = $derived(
     title={tooltip ? selectedLabel : undefined}
     data-fid={fid}
     data-leading={leading === "body" ? leading : undefined}
-    bind:value
+    bind:this={element}
+    bind:value={() => value, (next) => void choose(next)}
   >
     {#each groups as group, index (index)}
       {#if group.label === null}

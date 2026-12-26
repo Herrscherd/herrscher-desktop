@@ -104,7 +104,8 @@ function onwindowpointerdown(event: PointerEvent) {
 }
 
 function onwindowfocusout(event: FocusEvent) {
-  if (open && within(event.target) && !within(event.relatedTarget)) {
+  const next = event.relatedTarget;
+  if (open && next !== null && within(event.target) && !within(next)) {
     close();
   }
 }
