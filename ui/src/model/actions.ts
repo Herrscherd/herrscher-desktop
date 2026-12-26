@@ -58,6 +58,18 @@ export const actionDeclarations = {
     palette: true,
     guard: "offered",
   },
+  reviewGit: {
+    label: "palette.action.reviewGit",
+    scope: "review",
+    palette: true,
+    guard: "offered",
+  },
+  reviewComment: {
+    label: "palette.action.reviewComment",
+    scope: "review",
+    palette: true,
+    guard: "offered",
+  },
   reviewExpand: {
     label: "palette.action.reviewExpand",
     scope: "review",

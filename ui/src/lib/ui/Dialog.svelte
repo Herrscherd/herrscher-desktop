@@ -51,7 +51,7 @@ $effect(() => {
 });
 
 onMount(() => {
-  if (panel !== undefined) {
+  if (panel !== undefined && !panel.contains(document.activeElement)) {
     focusOnOpen(panel, focusTargetsOf(panel), isFieldElement);
   }
 });

@@ -3,6 +3,7 @@ import type { Language } from "../i18n";
 import { act, read } from "../verbs/call";
 import {
   prApprove,
+  prCommentLine,
   prMerge,
   prOpen,
   prReply,
@@ -33,6 +34,16 @@ export function replyToThread(
   language: Language,
 ): Promise<Failure | null> {
   return act(prReply, { name, thread: threadId, body }, language);
+}
+
+export function commentLine(
+  name: string,
+  path: string,
+  line: number,
+  body: string,
+  language: Language,
+): Promise<Failure | null> {
+  return act(prCommentLine, { name, path, line, body }, language);
 }
 
 export function resolveThread(

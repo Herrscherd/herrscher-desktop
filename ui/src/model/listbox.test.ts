@@ -80,7 +80,12 @@ describe("listboxKeyAction", () => {
 });
 
 describe("reviewKeyAction", () => {
-  const context: ReviewKeyContext = { count: 3, dialogOpen: false, canOpenPullRequest: true };
+  const context: ReviewKeyContext = {
+    count: 3,
+    dialogOpen: false,
+    canOpenPullRequest: true,
+    canComment: true,
+  };
 
   it("moves to the next file on j and to the previous one on k", () => {
     expect(reviewKeyAction(press("j"), context)).toBe(1);
@@ -142,6 +147,19 @@ describe("reviewKeyAction", () => {
     expect(reviewKeyAction(press("k", { inField: true }), context)).toBeNull();
   });
 
+  it("comments the shown file on c", () => {
+    expect(reviewKeyAction(press("c"), context)).toBe("comment");
+  });
+
+  it.each([
+    ["in a text field", press("c", { inField: true }), context],
+    ["with a modifier held", press("c", { modified: true }), context],
+    ["while a dialog is open", press("c"), { ...context, dialogOpen: true }],
+    ["when the diff has no line to comment", press("c"), { ...context, canComment: false }],
+  ])("ignores c %s", (_label, pressed, shown) => {
+    expect(reviewKeyAction(pressed, shown)).toBeNull();
+  });
+
   it("ignores j and k with a modifier held", () => {
     expect(reviewKeyAction(press("j", { modified: true }), context)).toBeNull();
     expect(reviewKeyAction(press("k", { modified: true }), context)).toBeNull();
@@ -152,18 +170,12 @@ describe("reviewKeyAction", () => {
   });
 
   it("ignores j and k while a dialog is open over the review", () => {
-    expect(
-      reviewKeyAction(press("j"), { count: 3, dialogOpen: true, canOpenPullRequest: true }),
-    ).toBeNull();
+    expect(reviewKeyAction(press("j"), { ...context, dialogOpen: true })).toBeNull();
   });
 
   it("ignores j and k when the file list is empty", () => {
-    expect(
-      reviewKeyAction(press("j"), { count: 0, dialogOpen: false, canOpenPullRequest: true }),
-    ).toBeNull();
-    expect(
-      reviewKeyAction(press("k"), { count: 0, dialogOpen: false, canOpenPullRequest: true }),
-    ).toBeNull();
+    expect(reviewKeyAction(press("j"), { ...context, count: 0 })).toBeNull();
+    expect(reviewKeyAction(press("k"), { ...context, count: 0 })).toBeNull();
   });
 
   it("ignores every other key", () => {

@@ -9,6 +9,7 @@ import {
   gatewaySettingsOf,
   isNativeSettingId,
   railRouteOf,
+  reviewRoute,
   sameScreen,
   sessionsRoute,
   settingsRoute,
@@ -222,6 +223,8 @@ describe("sameScreen", () => {
 describe("railRouteOf", () => {
   it("lights Sessions while a thread of a session is open, and nothing else changes", () => {
     expect(railRouteOf(subagentsRoute("lead", "tui", "fil"))).toEqual(sessionsRoute);
+    expect(railRouteOf(reviewRoute("changes"))).toEqual(sessionsRoute);
+    expect(railRouteOf(reviewRoute("revue"))).toEqual(reviewRoute("revue"));
     expect(railRouteOf(settingsRoute("hosts"))).toEqual(settingsRoute("hosts"));
   });
 });

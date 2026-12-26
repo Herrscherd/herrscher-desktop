@@ -41,12 +41,12 @@
       "maxPixelsDiffering": 20
     },
     {
-      "name": "ReviewFooter",
+      "name": "Changements",
       "maquette": "design/maquettes/Revue.dc.html",
-      "route": "/?fixture=ReviewFooter",
+      "route": "/?fixture=Changements",
       "ready": "review-footer",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 6
     },
     {
       "name": "Flotte",
@@ -71,14 +71,6 @@
       "ready": "palette",
       "status": "conforme",
       "maxPixelsDiffering": 24
-    },
-    {
-      "name": "ReviewOpen",
-      "maquette": "design/maquettes/Revue.dc.html",
-      "route": "/?fixture=ReviewOpen",
-      "ready": "review-counters",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
     },
     {
       "name": "ModeRevue",
@@ -236,8 +228,8 @@
       "oneLine": ["review-thread-resolve"]
     },
     {
-      "name": "ReviewOpenMarqueurs",
-      "route": "/?fixture=ReviewOpen",
+      "name": "ChangementsMarqueurs",
+      "route": "/?fixture=Changements",
       "ready": "review-counters",
       "inside": [],
       "untruncated": [],

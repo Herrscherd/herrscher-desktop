@@ -8,12 +8,13 @@ interface Props extends Fidable {
   children: Snippet;
   minHeight?: string;
   paddingX?: Gap;
+  paddingY?: Gap;
 }
 
-let { fid = undefined, children, minHeight = "var(--size-48)", paddingX = 2 }: Props = $props();
+let { fid = undefined, children, minHeight = "var(--size-48)", paddingX = 2, paddingY = 0 }: Props = $props();
 </script>
 
-<div class="footer" data-fid={fid} style:min-height={minHeight} style:padding={`0 ${densitySpace(paddingX)}`} style:gap={densitySpace(2)}>{@render children()}</div>
+<div class="footer" data-fid={fid} style:min-height={minHeight} style:padding={`${densitySpace(paddingY)} ${densitySpace(paddingX)}`} style:gap={densitySpace(2)}>{@render children()}</div>
 <style>
   .footer {
     border-top: 1px solid var(--line);

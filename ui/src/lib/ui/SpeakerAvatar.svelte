@@ -5,7 +5,7 @@ interface Props {
   letter: string;
   fill: string;
   mark?: string | null;
-  size?: 14 | 16 | 20 | 28 | 32;
+  size?: 14 | 16 | 18 | 20 | 28 | 32;
   letterSize?: string | undefined;
 }
 
@@ -45,6 +45,12 @@ const markSize = $derived(size === 32 ? 16 : size === 28 ? 14 : 10);
   .avatar[data-size="20"] {
     width: 20px;
     height: 20px;
+    font-size: var(--fs-9-5);
+  }
+
+  .avatar[data-size="18"] {
+    width: 18px;
+    height: 18px;
     font-size: var(--fs-9-5);
   }
 

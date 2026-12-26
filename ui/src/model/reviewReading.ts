@@ -27,7 +27,6 @@ export interface Review {
   approval: PullRequestApproval | null;
   checks: PullRequestCheck[];
   git: SessionGit | null;
-  gitFailure: Failure | null;
   commits: SessionCommits | null;
   commitsFailure: Failure | null;
 }
@@ -85,7 +84,6 @@ export async function readReview(
       approval: approval.value,
       checks: checks.value,
       git: git.ok ? git.value : null,
-      gitFailure: git.ok ? null : git.failure,
       commits: commits.ok ? commits.value : null,
       commitsFailure: commits.ok ? null : commits.failure,
     },

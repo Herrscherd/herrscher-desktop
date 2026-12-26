@@ -3,6 +3,7 @@ import { read } from "../verbs/call";
 import { flag } from "../verbs/declare";
 import { session } from "../verbs/families";
 import type { Reading } from "./listing";
+import { type LineNote, lineNotesOf, type PreReview, preReviewOf } from "./preReview";
 import type { SessionGit } from "./sessionGit";
 import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
@@ -33,6 +34,8 @@ export interface ReviewChanges {
   files: ChangedFile[];
   totals: ReviewTotals;
   truncated: boolean;
+  notes: LineNote[];
+  preReview: PreReview | null;
 }
 
 export type PatchLineKind = "added" | "removed" | "hunk" | "meta" | "context";
@@ -105,6 +108,8 @@ export function parseChanges(json: string): ReviewChanges | null {
     }),
     totals,
     truncated: decoded.truncated === true,
+    notes: lineNotesOf(decoded.notes),
+    preReview: preReviewOf(decoded.preReview),
   };
 }
 
@@ -122,6 +127,16 @@ export function loadChangesSummary(
   language: Language,
 ): Promise<Reading<ReviewChanges>> {
   return read(sessionChangesVerb, { name, summary: true }, language);
+}
+
+export function firstChangedNewLine(lines: readonly PatchLine[]): number | null {
+  const added = lines.find((line) => line.kind === "added");
+  return added?.newLine ?? lines.find((line) => line.newLine !== null)?.newLine ?? null;
+}
+
+export function commentableLine(entered: string, lines: readonly PatchLine[]): number | null {
+  const wanted = entered.trim();
+  return lines.find((line) => String(line.newLine) === wanted)?.newLine ?? null;
 }
 
 const hunkHeader = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;

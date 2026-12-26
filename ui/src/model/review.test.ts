@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   baseNameOf,
   type ChangedFile,
+  commentableLine,
   fileCountKey,
   fileStatusLetter,
   filterFiles,
+  firstChangedNewLine,
   foldUnchanged,
   groupByFolder,
   parseChanges,
@@ -90,6 +92,8 @@ describe("parseChanges", () => {
       ],
       totals: { files: 2, added: 4, removed: 1 },
       truncated: false,
+      notes: [],
+      preReview: null,
     });
   });
 
@@ -212,6 +216,28 @@ describe("patchLines", () => {
 
   it("returns no lines for an empty patch", () => {
     expect(patchLines("")).toEqual([]);
+  });
+});
+
+describe("firstChangedNewLine", () => {
+  it.each([
+    ["the first added line", "@@ -4,2 +4,3 @@\n a\n-b\n+c\n+d", 5],
+    ["the first kept line when nothing is added", "@@ -4,2 +4,1 @@\n-b\n a", 4],
+    ["nothing when the file is gone", "@@ -1,2 +0,0 @@\n-a\n-b", null],
+  ])("gives %s", (_label, patch, line) => {
+    expect(firstChangedNewLine(patchLines(patch))).toBe(line);
+  });
+});
+
+describe("commentableLine", () => {
+  const lines = patchLines("@@ -41,2 +51,2 @@\n a\n-b\n+c");
+
+  it("accepts a line of the new side of the diff", () => {
+    expect(commentableLine(" 52 ", lines)).toBe(52);
+  });
+
+  it.each(["41", "53", "", "null", "52.5"])("refuses %j", (entered) => {
+    expect(commentableLine(entered, lines)).toBeNull();
   });
 });
 

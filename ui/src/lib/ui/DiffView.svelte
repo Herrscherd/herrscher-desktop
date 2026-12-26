@@ -4,6 +4,11 @@ import { type DiffSide, lineColours } from "../../model/diffColours";
 import { type FoldItem, foldUnchanged, type PatchLine, type SplitItem, splitLines } from "../../model/review";
 import Sliced from "./Sliced.svelte";
 
+interface LinePick {
+  label: (line: number) => string;
+  onpick: (line: number) => void;
+}
+
 interface Props {
   lines: PatchLine[];
   path?: string;
@@ -11,9 +16,10 @@ interface Props {
   folded?: boolean;
   split?: boolean;
   afterLine?: Snippet<[PatchLine]>;
+  linePick?: LinePick | undefined;
 }
 
-let { lines, path = "", variant = "plain", folded = false, split = false, afterLine }: Props = $props();
+let { lines, path = "", variant = "plain", folded = false, split = false, afterLine, linePick }: Props = $props();
 
 const signs: Partial<Record<PatchLine["kind"], string>> = { added: "+", removed: "−" };
 
@@ -30,9 +36,17 @@ const pairs = $derived(splitLines(lines));
   {#each colours(line, side) as run, index (index)}{#if run.kind === "plain"}{run.text}{:else}<span class={run.kind}>{run.text}</span>{/if}{/each}
 {/snippet}
 
+{#snippet newGutter(number: number | null)}
+  {#if number === null || linePick === undefined}
+    <span class="gutter">{number ?? ""}</span>
+  {:else}
+    <button type="button" class="gutter pick" tabindex="-1" aria-label={linePick.label(number)} title={linePick.label(number)} onclick={() => linePick.onpick(number)}>{number}</button>
+  {/if}
+{/snippet}
+
 {#snippet half(line: PatchLine | null, side: DiffSide, number: number | null)}
   <span class="cell {line?.kind ?? 'empty'}">
-    <span class="gutter">{number ?? ""}</span>
+    {#if side === "new"}{@render newGutter(number)}{:else}<span class="gutter">{number ?? ""}</span>{/if}
     <span class="sign">{line === null ? "" : signOf(line)}</span>
     <span class="text">{#if line !== null}{@render code(line, side)}{/if}</span>
   </span>
@@ -63,7 +77,7 @@ const pairs = $derived(splitLines(lines));
     <div class="row">
       <span class="line {item.line.kind}">
         <span class="gutter">{item.line.oldLine ?? ""}</span>
-        <span class="gutter">{item.line.newLine ?? ""}</span>
+        {@render newGutter(item.line.newLine)}
         <span class="sign">{signOf(item.line)}</span>
         <span class="text">{@render code(item.line, item.line.kind === "removed" ? "old" : "new")}</span>
       </span>
@@ -171,6 +185,20 @@ const pairs = $derived(splitLines(lines));
     text-align: right;
     color: var(--diff-gutter);
     user-select: none;
+  }
+
+  .review .pick {
+    border: 0;
+    padding-block: 0;
+    padding-left: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .review .pick:hover,
+  .review .pick:focus-visible {
+    color: var(--fg);
   }
 
   .review .sign {

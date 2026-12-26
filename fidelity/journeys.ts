@@ -206,6 +206,16 @@ function dialog(page: Page) {
   return page.getByRole("dialog");
 }
 
+function sendsComment(page: Page) {
+  return dialog(page).getByRole("button", { name: "Commenter", exact: true });
+}
+
+async function runsFromPalette(page: Page, words: string) {
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type(words);
+  await page.keyboard.press("Enter");
+}
+
 async function redetectCloses(page: Page) {
   await dialog(page).getByRole("button", { name: "Redétecter", exact: true }).click();
   await dialog(page).waitFor({ state: "detached" });
@@ -980,11 +990,192 @@ const journeys: Journey[] = [
     async (page) => {
       await open(page, "ModeRevue");
       await page.locator('[data-fid="review-merge"]').waitFor({ state: "visible" });
-      await button(page, "Committer tout").waitFor({ state: "detached" });
-      await page.keyboard.press("Control+k");
-      await page.keyboard.type("fichiers modifiés");
-      await page.keyboard.press("Enter");
-      await button(page, "Committer tout").waitFor({ state: "visible" });
+      const files = page.getByRole("listbox", { name: "Fichiers modifiés", exact: true });
+      await files.waitFor({ state: "detached" });
+      await runsFromPalette(page, "fichiers modifiés");
+      await files.waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "C commente la première ligne ajoutée, et un refus du démon garde le texte",
+    async (page) => {
+      await open(page, "Changements");
+      await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
+      await page.keyboard.press("c");
+      const body = dialog(page).getByRole("textbox", { name: "Commentaire", exact: true });
+      await page.keyboard.type("Garde le sentinel");
+      await sends(
+        page,
+        () => sendsComment(page).click(),
+        "session pr comment-line --name=hr-286",
+        "--path=core/contracts/schema.go",
+        "--line=44",
+        "--body=Garde le sentinel",
+      );
+      await dialog(page)
+        .getByText(/session pr comment-line/)
+        .waitFor({ state: "visible" });
+      const kept = await body.inputValue();
+      if (kept !== "Garde le sentinel") {
+        throw new Error(`le commentaire gardé est « ${kept} »`);
+      }
+    },
+  ],
+  [
+    "le numéro d'une ligne ouvre son commentaire, et une ligne hors du diff ne part pas",
+    async (page) => {
+      await open(page, "Changements");
+      await button(page, "Commenter la ligne 97").click();
+      const line = dialog(page).getByRole("textbox", { name: "Ligne", exact: true });
+      const opened = await line.inputValue();
+      if (opened !== "97") {
+        throw new Error(`le commentaire s'ouvre sur la ligne « ${opened} »`);
+      }
+      await dialog(page).getByRole("textbox", { name: "Commentaire", exact: true }).fill("Ici");
+      await sendsComment(page).and(page.locator(":enabled")).waitFor({ state: "visible" });
+      await line.fill("4000");
+      await seen(page, "Cette ligne n’est pas dans le diff affiché.");
+      await sendsComment(page).and(page.locator(":disabled")).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "en fenêtre étroite, la liste des fichiers prend la place du diff puis la lui rend",
+    async (page) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await open(page, "Changements");
+      await button(page, "Afficher les fichiers").click();
+      await button(page, "Vu").waitFor({ state: "detached" });
+      await page.getByRole("option", { name: /session\.go/ }).click();
+      await page
+        .getByText("core/contracts/session.go", { exact: true })
+        .waitFor({ state: "visible" });
+      await button(page, "Vu").waitFor({ state: "visible" });
+      await page.getByRole("option").first().waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "J et K changent de fichier, et Vu marque celui qui est affiché",
+    async (page) => {
+      await open(page, "Changements");
+      const shown = (path: string) => page.getByText(path, { exact: true });
+      await shown("core/contracts/schema.go").waitFor({ state: "visible" });
+      await page.keyboard.press("j");
+      await shown("core/contracts/schema_test.go").waitFor({ state: "visible" });
+      await button(page, "Vu").click();
+      await page
+        .getByRole("option", { name: /schema_test\.go/ })
+        .getByRole("img", { name: "Vu" })
+        .waitFor({ state: "visible" });
+      await page.keyboard.press("k");
+      await shown("core/contracts/schema.go").waitFor({ state: "visible" });
+      await button(page, "Vu").and(page.locator('[aria-pressed="false"]')).waitFor();
+    },
+  ],
+  [
+    "les deux vues du diff et « Tout déplier » changent ce qui est affiché",
+    async (page) => {
+      await open(page, "Changements");
+      const pressed = (name: string) => button(page, name).and(page.locator("[aria-pressed=true]"));
+      await pressed("Vue unifiée").waitFor({ state: "visible" });
+      await button(page, "Vue côte à côte").click();
+      await pressed("Vue côte à côte").waitFor({ state: "visible" });
+      await button(page, "Tout déplier").click();
+      await button(page, "Replier").waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "« Ouvrir » demande au démon la place du fichier affiché",
+    async (page) => {
+      await open(page, "Changements");
+      await sends(
+        page,
+        () => button(page, "Ouvrir").click(),
+        "session pr file --name=hr-286",
+        "--path=core/contracts/schema.go",
+      );
+    },
+  ],
+  [
+    "Répondre et Résoudre partent sur le fil affiché dans le diff",
+    async (page) => {
+      await open(page, "Changements");
+      await button(page, "Répondre").click();
+      await page.getByRole("textbox", { name: "Réponse", exact: true }).fill("Fait");
+      await sends(page, () => button(page, "Envoyer").click(), "session pr reply", "--body=Fait");
+      await sends(page, () => button(page, "Résoudre").click(), "session pr resolve", "--thread=");
+    },
+  ],
+  [
+    "annuler un fichier demande confirmation avant de partir",
+    async (page) => {
+      const sent: string[] = [];
+      page.on("console", (line) => sent.push(line.text()));
+      await open(page, "Changements");
+      await button(page, "Annuler un fichier").click();
+      await button(page, "Garder").click();
+      await button(page, "Annuler un fichier").click();
+      if (sent.some((line) => line.includes("session revert"))) {
+        throw new Error("le fichier est annulé avant la confirmation");
+      }
+      await sends(
+        page,
+        () => button(page, "Annuler définitivement").click(),
+        "session revert --name=hr-286",
+        "--path=core/contracts/schema.go",
+      );
+    },
+  ],
+  [
+    "Renvoyer à l'agent envoie la remarque ouverte et sa place",
+    async (page) => {
+      await open(page, "Changements");
+      await sends(
+        page,
+        () => page.locator('[data-fid="review-send-agent"]').click(),
+        "core/contracts/schema.go:52",
+        "Garde le sentinel derrière",
+      );
+    },
+  ],
+  [
+    "Ctrl+Entrée ouvre la PR sous le titre donné",
+    async (page) => {
+      await open(page, "Changements");
+      await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
+      await page.keyboard.press("Control+Enter");
+      await dialog(page).getByRole("textbox").fill("Inventaire du protocole");
+      await sends(
+        page,
+        () => dialog(page).getByRole("button", { name: "Ouvrir la PR", exact: true }).click(),
+        "session pr open --name=hr-286",
+        "--title=Inventaire du protocole",
+      );
+    },
+  ],
+  [
+    "la palette committe et pousse la session depuis ses changements",
+    async (page) => {
+      await open(page, "Changements");
+      await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
+      await runsFromPalette(page, "committer et pousser");
+      await button(page, "Commit").click();
+      await dialog(page).getByRole("textbox").fill("feat: inventaire");
+      await sends(
+        page,
+        () => button(page, "Committer tout").click(),
+        "session commit --name=hr-286",
+        "--message=feat: inventaire",
+      );
+    },
+  ],
+  [
+    "Revue dans le rail mène aux PR, et Sessions reste le mode des changements",
+    async (page) => {
+      await open(page, "Changements");
+      const rail = page.getByRole("navigation").first();
+      await rail.locator('[aria-current="page"][aria-label^="Sessions"]').waitFor();
+      await rail.getByRole("button", { name: /^Revue/ }).click();
+      await page.locator('[data-fid="review-inbox"]').waitFor({ state: "visible" });
     },
   ],
   [
@@ -1029,11 +1220,9 @@ const journeys: Journey[] = [
   [
     "la palette ouvre les commits d'une revue de session, qui n'a pas d'onglet pour eux",
     async (page) => {
-      await open(page, "ReviewOpen");
+      await open(page, "Changements");
       await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
-      await page.keyboard.press("Control+k");
-      await page.keyboard.type("voir les commits");
-      await page.keyboard.press("Enter");
+      await runsFromPalette(page, "voir les commits");
       await page.locator('[data-fid="review-footer"]').waitFor({ state: "detached" });
       await seen(page, "docs(protocole): décrire les champs obligatoires");
       await page.getByRole("radio", { name: /^Changements/ }).check({ force: true });

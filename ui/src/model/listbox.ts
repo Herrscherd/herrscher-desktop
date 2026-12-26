@@ -12,12 +12,13 @@ export interface ListboxKeyPress {
   readonly launch: boolean;
 }
 
-export type ReviewKeyAction = ListboxMoveAction | "launch";
+export type ReviewKeyAction = ListboxMoveAction | "launch" | "comment";
 
 export interface ReviewKeyContext {
   readonly count: number;
   readonly dialogOpen: boolean;
   readonly canOpenPullRequest: boolean;
+  readonly canComment: boolean;
 }
 
 const alwaysKeyActions = new Map<string, ListboxKeyAction>([
@@ -72,6 +73,9 @@ export function reviewKeyAction(
   }
   if (context.dialogOpen || context.count === 0) {
     return null;
+  }
+  if (press.key === viewKeys.reviewComment.toLowerCase()) {
+    return context.canComment ? "comment" : null;
   }
   return letterKeyActions.get(press.key) ?? null;
 }

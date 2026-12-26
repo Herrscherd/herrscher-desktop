@@ -27,6 +27,7 @@ export const viewKeys = {
   launch: "Enter",
   reviewNext: "J",
   reviewPrevious: "K",
+  reviewComment: "C",
 } as const;
 
 export function isBuiltinShortcutId(id: string | undefined): id is BuiltinShortcutId {

@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { type PatchLine, renderedNewLines } from "./review";
 import {
-  fileLevelThreads,
+  anchoredAt,
+  anchoredToFile,
   messageCount,
   openThreadCount,
   parseThreads,
   type ReviewThread,
-  threadCountByPath,
   threadPlace,
-  threadsAt,
 } from "./reviewThreads";
 
 const threadsJson = JSON.stringify([
@@ -44,9 +43,21 @@ describe("parseThreads", () => {
       resolved: false,
       axis: "bugs",
       comments: [
-        { author: "Claude", body: "note", createdAt: "2026-12-13T09:00:00Z", byReviewer: true },
+        {
+          author: "Claude",
+          body: "note",
+          createdAt: "2026-12-13T09:00:00Z",
+          byReviewer: true,
+          mine: false,
+        },
       ],
     });
+  });
+
+  it("tells the comments of the person from the others", () => {
+    const comments = [{ author: "shan", mine: true }, { author: "ana" }];
+    const read = parseThreads(JSON.stringify([{ id: "t", path: "a.go", comments }]));
+    expect(read?.[0]?.comments.map((comment) => comment.mine)).toEqual([true, false]);
   });
 
   it("keeps a thread that has no line as a file-level thread", () => {
@@ -63,31 +74,30 @@ describe("thread selection", () => {
   const threads = parseThreads(threadsJson) as ReviewThread[];
 
   it("finds the threads anchored on a new-side line of a file", () => {
-    expect(threadsAt(threads, "core/contracts/schema.go", 46).map((thread) => thread.id)).toEqual([
+    expect(anchoredAt(threads, "core/contracts/schema.go", 46).map((thread) => thread.id)).toEqual([
       "t1",
     ]);
-    expect(threadsAt(threads, "core/contracts/schema.go", 47)).toEqual([]);
-    expect(threadsAt(threads, "other.go", 46)).toEqual([]);
+    expect(anchoredAt(threads, "core/contracts/schema.go", 47)).toEqual([]);
+    expect(anchoredAt(threads, "other.go", 46)).toEqual([]);
   });
 
   it("finds nothing on a removed line that has no new-side number", () => {
-    expect(threadsAt(threads, "core/contracts/schema.go", null)).toEqual([]);
+    expect(anchoredAt(threads, "core/contracts/schema.go", null)).toEqual([]);
   });
 
   it("compte chaque message d'une conversation, réponses comprises", () => {
     const [first, second] = threads as [ReviewThread, ReviewThread];
-    const answer = { author: "ana", body: "vu", createdAt: "", byReviewer: false };
+    const answer = { author: "ana", body: "vu", createdAt: "", byReviewer: false, mine: false };
     const answered = { ...first, comments: [...first.comments, answer, answer] };
     expect(messageCount([answered, second])).toBe(3);
   });
 
-  it("counts the open threads and the threads per file", () => {
+  it("counts the open threads", () => {
     expect(openThreadCount(threads)).toBe(1);
-    expect(threadCountByPath(threads).get("core/contracts/schema.go")).toBe(2);
   });
 });
 
-describe("fileLevelThreads", () => {
+describe("anchoredToFile", () => {
   it("keeps threads whose line is absent from the diff or unknown", () => {
     const threads = [
       { id: "a", path: "x.go", line: 3, resolved: false, axis: null, comments: [] },
@@ -95,12 +105,12 @@ describe("fileLevelThreads", () => {
       { id: "c", path: "x.go", line: null, resolved: false, axis: null, comments: [] },
       { id: "d", path: "y.go", line: 40, resolved: false, axis: null, comments: [] },
     ];
-    const found = fileLevelThreads(threads, "x.go", new Set([3, 4]));
+    const found = anchoredToFile(threads, "x.go", new Set([3, 4]));
     expect(found.map((thread) => thread.id)).toEqual(["b", "c"]);
   });
 });
 
-describe("fileLevelThreads on a folded diff", () => {
+describe("anchoredToFile on a folded diff", () => {
   const unchanged: PatchLine[] = Array.from({ length: 12 }, (_, index) => ({
     kind: "context",
     text: "x",
@@ -118,19 +128,19 @@ describe("fileLevelThreads on a folded diff", () => {
     line,
     resolved: false,
     axis: null,
-    comments: [{ author: "ana", body: "b", createdAt: "", byReviewer: false }],
+    comments: [{ author: "ana", body: "b", createdAt: "", byReviewer: false, mine: false }],
   });
 
   it("keeps a thread on a folded context line at file level", () => {
     const threads = [threadAt(4), threadAt(11)];
     const visible = renderedNewLines(lines, true, false);
-    expect(fileLevelThreads(threads, "a.go", visible).map((thread) => thread.id)).toEqual(["t4"]);
+    expect(anchoredToFile(threads, "a.go", visible).map((thread) => thread.id)).toEqual(["t4"]);
   });
 
   it("keeps every thread out of the file level when the diff is not folded", () => {
     const threads = [threadAt(4), threadAt(11)];
     const visible = renderedNewLines(lines, false, false);
-    expect(fileLevelThreads(threads, "a.go", visible)).toEqual([]);
+    expect(anchoredToFile(threads, "a.go", visible)).toEqual([]);
   });
 });
 
