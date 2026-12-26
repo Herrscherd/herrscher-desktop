@@ -68,6 +68,7 @@ export type FixtureScreen = FixtureScreenBase & FixtureNavigation;
 
 const connectedCode = 36;
 const notLoggedInCode = 38;
+const envMissingCode = 42;
 const remedyRunCode = 43;
 const interfaceCatalogCode = 111;
 const textArgKind = 1;
@@ -134,7 +135,7 @@ const healthChecks: CheckRow[] = [
   backend("claude", "", "ok", notice(connectedCode)),
   backend("claude", "Personnel", "ok", notice(connectedCode), noDetail, true),
   backend("claude", "VSK Studio", "ok", notice(connectedCode)),
-  backend("claude", "Clé API facturée", "ok", notice(connectedCode)),
+  backend("claude", "key", "ok", notice(connectedCode)),
   backend("codex", "", "ok", notice(connectedCode)),
   backend("codex", "ChatGPT Plus", "ok", notice(connectedCode), noDetail, true),
   backend("codex", "API", "ok", notice(connectedCode)),
@@ -226,6 +227,32 @@ function usage(account: string, plan: string, usedPercent: number, projectCount?
     ...(projectCount === undefined ? {} : { projectCount }),
   };
 }
+
+const claudeKeyFacts = { label: "Clé API facturée", authMode: "key" };
+
+const accountRows = [
+  {
+    vendor: "claude",
+    name: "Personnel",
+    default: true,
+    state: "connected",
+    login: "sam@example.com",
+  },
+  { vendor: "claude", name: "VSK Studio", default: false, state: "connected", login: "" },
+  { vendor: "claude", name: "key", default: false, state: "connected", login: "" },
+];
+
+const accountConnections = [
+  {
+    id: "claude:key",
+    type: "claude",
+    owner: "owner",
+    source: "account",
+    default: false,
+    keyHint: "sk-ant…4f2a",
+    keyStore: "vault",
+  },
+];
 
 const usageLimits = {
   limits: [usage("Personnel", "Claude Max 20x", 62), usage("VSK Studio", "Claude Team", 18, 2)],
@@ -399,6 +426,13 @@ const fleetBrands = [
   brandBundle("telegram", telegramMark),
 ];
 
+const providerBrands = [
+  ...fleetBrands,
+  brandBundle("gemini", geminiMark),
+  brandBundle("ollama", ollamaMark),
+  brandBundle("openrouter", openrouterMark),
+];
+
 const [rose, amber, teal, fuchsia] = colorPresets;
 
 const agentChoices = [
@@ -436,6 +470,8 @@ const quietDaemon = {
   "whoami --json": JSON.stringify(localPerson),
   "config get --key=accounts.fallback": "true",
   "health --json": JSON.stringify(health),
+  "account list --json": JSON.stringify(accountRows),
+  "connection list --json": JSON.stringify(accountConnections),
   "usage --json": JSON.stringify(usageLimits),
   "usage --range=24h --json": JSON.stringify(fleetUsage),
   "models list --json": JSON.stringify(modelList),
@@ -805,16 +841,13 @@ const modelMenuReplies: Record<string, string> = {
   "usage --range=24h --json": JSON.stringify({
     ...fleetUsage,
     limits: [
-      { ...usage("Personnel", "Claude Max", 62), authMode: "subscription", initial: "S" },
+      { ...usage("Personnel", "Claude Max", 62), authMode: "subscription" },
       {
         ...usage("VSK Studio", "Claude Team", 18, 2),
         authMode: "subscription",
         seat: "développeur",
       },
-      claudeAccount("Clé API facturée", {
-        authMode: "key",
-        keyHint: "sk-ant…4f2a",
-      }),
+      claudeAccount("key", claudeKeyFacts),
       { ...usage("ChatGPT", "Plus", 12), vendor: "codex", authMode: "subscription" },
     ],
   }),
@@ -836,13 +869,159 @@ const modelMenuReplies: Record<string, string> = {
       },
     ],
   }),
-  "ui contributions --json": JSON.stringify([
-    ...fleetBrands,
-    ...galleryBundles,
-    brandBundle("gemini", geminiMark),
-    brandBundle("ollama", ollamaMark),
-    brandBundle("openrouter", openrouterMark),
-  ]),
+  "ui contributions --json": JSON.stringify([...providerBrands, ...galleryBundles]),
+};
+
+interface CliFacts {
+  command: string;
+  version: string;
+  path?: string;
+  channel?: string;
+  install?: string[];
+}
+
+interface ProviderFacts {
+  display_name?: string;
+  maker?: string;
+  access?: "local" | "key";
+  cli?: CliFacts;
+  enabled?: boolean;
+  login?: "connected" | "signed_out";
+  waiting_session?: string;
+}
+
+function detected(
+  check: CheckRow,
+  { cli, enabled, login, waiting_session, ...announced }: ProviderFacts,
+) {
+  return {
+    ...check,
+    ...announced,
+    backend: {
+      ...(cli === undefined ? {} : { cli: { path: "", origin: "default", install: [], ...cli } }),
+      enabled: enabled ?? true,
+      ...(login === undefined ? {} : { login }),
+      ...(waiting_session === undefined ? {} : { waiting_session }),
+    },
+  };
+}
+
+const providerChecks = [
+  detected(backend("claude", "", "ok", notice(connectedCode)), {
+    cli: { command: "claude", version: "2.4.1", path: "/home/sam/.local/bin/claude" },
+    login: "connected",
+  }),
+  backend("claude", "Personnel", "ok", notice(connectedCode), noDetail, true),
+  backend("claude", "VSK Studio", "ok", notice(connectedCode)),
+  backend("claude", "key", "ok", notice(connectedCode)),
+  detected(backend("codex", "", "ok", notice(connectedCode)), {
+    cli: { command: "codex", version: "0.98.0", channel: "npm global" },
+    login: "connected",
+  }),
+  backend("codex", "ChatGPT Plus", "ok", notice(connectedCode), noDetail, true),
+  backend("codex", "API", "ok", notice(connectedCode)),
+  detected(
+    backend("cursor", "", "degraded", notice(notLoggedInCode), commandRemedy("cursor-agent login")),
+    {
+      display_name: "Cursor Agent",
+      cli: { command: "cursor-agent", version: "2026.11.3" },
+      login: "signed_out",
+      waiting_session: "karamon",
+    },
+  ),
+  detected(backend("ollama", "", "ok", notice(connectedCode)), { access: "local" }),
+  detected(
+    backend("antigravity", "", "off", notice(notLoggedInCode), commandRemedy("antigravity login")),
+    { display_name: "Google Antigravity", maker: "Google", login: "signed_out" },
+  ),
+  detected(backend("grok", "", "ok", notice(connectedCode)), { maker: "xAI", access: "key" }),
+  detected(backend("gemini", "", "off", noDetail), {
+    display_name: "Gemini CLI",
+    cli: {
+      command: "gemini",
+      version: "",
+      install: ["npm", "install", "-g", "@google/gemini-cli"],
+    },
+  }),
+  detected(
+    backend(
+      "openrouter",
+      "",
+      "off",
+      notice(envMissingCode, [{ kind: textArgKind, name: "Name", value: "OPENROUTER_API_KEY" }]),
+    ),
+    { access: "key" },
+  ),
+];
+
+const providerModels = [
+  ...modelList.models.map((row) =>
+    row.id === "claude-fable-5-2" ? { ...row, hidden: true, hiddenBy: "user" } : row,
+  ),
+  { ...model("qwen3-coder", "qwen3-coder"), vendor: "ollama", default: true },
+  { ...model("devstral", "devstral"), vendor: "ollama" },
+  { ...model("gpt-oss-120b", "gpt-oss-120b"), vendor: "ollama" },
+  { ...model("grok-4", "Grok 4"), vendor: "grok" },
+  { ...model("grok-code-fast", "grok-code-fast"), vendor: "grok" },
+  ...Array.from({ length: 300 }, (_, index) => ({
+    ...model(`openrouter/${index + 1}`, `Modèle ${index + 1}`),
+    vendor: "openrouter",
+  })),
+];
+
+const providerLimits = [
+  {
+    ...usage("Personnel", "Claude Max 20x", 62),
+    authMode: "subscription",
+    issuer: "claude.ai",
+    renewedAt: daysAgo(2),
+  },
+  {
+    ...usage("VSK Studio", "Claude Team", 18, 2),
+    authMode: "subscription",
+    seat: "développeur",
+    projects: ["karamon", "neublox"],
+  },
+  claudeAccount("key", { ...claudeKeyFacts, issuer: "Console" }),
+  { ...usage("ChatGPT Plus", "ChatGPT Plus", 12), vendor: "codex", authMode: "subscription" },
+  { ...claudeAccount("API", { authMode: "key" }), vendor: "codex" },
+];
+
+const effortSettings = {
+  plugin: "claude",
+  settings: [
+    {
+      key: "effort",
+      kind: "choice",
+      label: "Effort",
+      default: "medium",
+      choices: ["low", "medium", "high", "max"].map((value) => ({ value, label: value })),
+    },
+  ],
+};
+
+const providersReplies: Record<string, string> = {
+  ...settingsReplies,
+  "health --json": JSON.stringify({
+    ...health,
+    checks: [...providerChecks, ...settingsGateways],
+  }),
+  "usage --json": JSON.stringify({ limits: providerLimits }),
+  "usage --range=month --json": JSON.stringify({
+    spend: {
+      cost: 41.2,
+      unpriced: [],
+      accounts: [{ vendor: "claude", account: "key", cost: 41.2, tokens: 0 }],
+    },
+  }),
+  "models list --all --json": JSON.stringify({ models: providerModels }),
+  "env get --key=HERRSCHER_BACKEND": "HERRSCHER_BACKEND=claude",
+  "env get --key=HERRSCHER_MODELS_HIDDEN": "HERRSCHER_MODELS_HIDDEN=claude-fable-5-2",
+  "settings describe --plugin=claude --json": JSON.stringify(effortSettings),
+  "settings get --plugin=claude --json": JSON.stringify({
+    settings: [{ key: "effort", secret: false, set: true, value: "high" }],
+  }),
+  "ui contributions --json": JSON.stringify(providerBrands),
 };
 
 const rinProfile = {
@@ -2394,7 +2573,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesProviders: {
     kind: "section",
     section: "providers",
-    replies: settingsReplies,
+    replies: providersReplies,
   },
   ReglagesExecution: {
     kind: "section",

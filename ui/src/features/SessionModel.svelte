@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Bot, Field, Fields, Icon, Listbox, ListboxOption, Picker, SectionLabel, Stack, SvgMark, Text } from "../lib/ui";
 import { accountDetailOf } from "../model/newSession";
-import type { AccountLimits } from "../model/providers";
+import { type AccountLimits, accountTitle, accountTitleOf } from "../model/providers";
 import { vendorNames } from "../model/vendors";
 
 interface Props {
@@ -30,7 +30,7 @@ const facts = $derived(
   [
     { term: t("subagents.detail.model"), value: model },
     { term: t("composer.model.effort"), value: effort },
-    { term: t("composer.model.account"), value: account },
+    { term: t("composer.model.account"), value: accountTitle(accounts, agent, account) },
     {
       term: t("subagents.detail.context"),
       value: contextPercent === null ? "" : t("composer.model.contextShare", { percent: contextPercent }),
@@ -83,7 +83,7 @@ const facts = $derived(
                 }}
               >
                 <Stack>
-                  <Text tone="fg" size="md" truncate>{entry.account}</Text>
+                  <Text tone="fg" size="md" truncate>{accountTitleOf(entry)}</Text>
                   <Text tone="di" size="caption" truncate>{accountDetailOf(entry, vendorName, t)}</Text>
                 </Stack>
               </ListboxOption>

@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { Language } from "../i18n";
 import { accountLimits } from "./accountLimits.testing";
 import type { HealthCheck, HealthSnapshot } from "./health";
-import { modelOption } from "./modelOption.testing";
-import type { ModelOption } from "./models";
+import { catalogModel } from "./modelOption.testing";
+import type { CatalogModel } from "./models";
 import {
   type AccountLimits,
   accountInitialOf,
+  accountTitle,
   buildProviderCards,
   limitsView,
+  type ProviderReadings,
+  type ProviderSources,
   parseUsageLimits,
   percentText,
   providerPage,
@@ -33,8 +36,8 @@ function snapshot(checks: HealthCheck[]): HealthSnapshot {
   return { daemon: { pid: 1, version: "0.130.1", socket: "" }, checks, selfTools: null };
 }
 
-function model(vendor: string, label: string): ModelOption {
-  return modelOption({ id: label.toLowerCase(), label, vendor });
+function model(vendor: string, label: string): CatalogModel {
+  return catalogModel({ id: label.toLowerCase(), label, vendor });
 }
 
 function usageJson(accounts: unknown[]): string {
@@ -96,14 +99,16 @@ describe("parseUsageLimits", () => {
           status: "ready",
           authMode: "subscription",
           seat: "dev",
-          initial: "S",
+          label: "Studio",
+          issuer: "claude.ai",
+          renewedAt: "2026-12-05T10:00:00Z",
+          projects: ["karamon", "neublox"],
         },
         {
           vendor: "claude",
           account: "b",
           status: "ready",
           authMode: "key",
-          keyHint: "sk…2a",
         },
         { vendor: "claude", account: "c", status: "ready", authMode: "fax" },
       ]),
@@ -114,31 +119,30 @@ describe("parseUsageLimits", () => {
         account: "a",
         authMode: "subscription",
         seat: "dev",
-        initial: "S",
+        label: "Studio",
+        issuer: "claude.ai",
+        renewedAt: Date.parse("2026-12-05T10:00:00Z"),
+        projects: ["karamon", "neublox"],
       }),
       accountLimits({
         vendor: "claude",
         account: "b",
         authMode: "key",
-        keyHint: "sk…2a",
       }),
       accountLimits({ vendor: "claude", account: "c" }),
     ]);
   });
 
-  it("marks a key account with K and any other by the first letter of its name", () => {
-    const initials = [
-      accountLimits({
-        vendor: "claude",
-        account: "Clé API facturée",
-        authMode: "key",
-        initial: "S",
-      }),
-      accountLimits({ vendor: "claude", account: "VSK Studio", authMode: "subscription" }),
-      accountLimits({ vendor: "claude", account: "personnel" }),
-      accountLimits({ vendor: "claude", account: "Personnel", initial: "S" }),
-    ].map(accountInitialOf);
-    expect(initials).toEqual(["K", "V", "P", "S"]);
+  it("prend l’initiale de l’identifiant connecté, et à défaut celle du compte", () => {
+    expect(accountInitialOf({ account: "personnel", login: "sam@example.com" })).toBe("S");
+    expect(accountInitialOf({ account: "vsk-studio" })).toBe("V");
+  });
+
+  it("nomme un compte par son libellé, et à défaut par son nom technique", () => {
+    const accounts = [accountLimits({ vendor: "claude", account: "key", label: "Clé API" })];
+    expect(accountTitle(accounts, "claude", "key")).toBe("Clé API");
+    expect(accountTitle(accounts, "claude", "studio")).toBe("studio");
+    expect(accountTitle(accounts, "codex", "key")).toBe("key");
   });
 
   it("keeps an account whose reading failed, with no limit", () => {
@@ -197,7 +201,29 @@ describe("parseUsageLimits", () => {
   });
 });
 
+const noSources: ProviderSources = { models: [], limits: [], spend: [] };
+
 describe("buildProviderCards", () => {
+  it("rattache à un compte sa dépense du mois, par provider et par nom", () => {
+    const [card] = buildProviderCards(
+      snapshot([check({ name: "claude" }), check({ name: "claude", account: "API" })]),
+      {
+        ...noSources,
+        spend: [
+          { vendor: "codex", account: "API", cost: 3 },
+          { vendor: "claude", account: "API", cost: 41.2 },
+        ],
+      },
+    );
+    expect(card?.accounts[0]?.monthCost).toBe(41.2);
+  });
+
+  it("garde ce que le daemon dit de la CLI d’un provider", () => {
+    const cli = { command: "codex", version: "0.98.0", path: "/usr/bin/codex", install: ["npm"] };
+    const [card] = buildProviderCards(snapshot([check({ name: "codex", cli })]), noSources);
+    expect(card?.cli).toEqual(cli);
+  });
+
   it("makes one card per provider, from its account-less check", () => {
     const cards = buildProviderCards(
       snapshot([
@@ -205,8 +231,7 @@ describe("buildProviderCards", () => {
         check({ name: "claude", account: "personal", state: "down" }),
         check({ name: "ollama", state: "off" }),
       ]),
-      [],
-      [],
+      noSources,
     );
     expect(cards.map((card) => [card.name, card.state])).toEqual([
       ["claude", "ok"],
@@ -221,8 +246,7 @@ describe("buildProviderCards", () => {
         check({ name: "claude", account: "personal", isDefault: true, state: "ok" }),
         check({ name: "claude", account: "team", state: "off" }),
       ]),
-      [],
-      [],
+      noSources,
     );
     expect(
       card?.accounts.map((account) => [account.name, account.isDefault, account.state]),
@@ -235,37 +259,52 @@ describe("buildProviderCards", () => {
   it("shows the CLI's own login as the only account when none is named", () => {
     const [card] = buildProviderCards(
       snapshot([check({ name: "codex", state: "down", remedy: null })]),
-      [],
-      [],
+      noSources,
     );
     expect(card?.accounts).toEqual([
-      { name: "", isDefault: false, state: "down", detail: null, remedy: null, limits: null },
+      {
+        name: "",
+        isDefault: false,
+        state: "down",
+        detail: null,
+        remedy: null,
+        limits: null,
+        monthCost: null,
+      },
     ]);
   });
 
   it("ignores accounts whose provider has no account-less check", () => {
-    const cards = buildProviderCards(snapshot([check({ name: "grok", account: "work" })]), [], []);
+    const cards = buildProviderCards(
+      snapshot([check({ name: "grok", account: "work" })]),
+      noSources,
+    );
     expect(cards).toEqual([]);
   });
 
   it("ignores checks outside the backends group", () => {
-    const cards = buildProviderCards(snapshot([check({ group: "core", name: "claude" })]), [], []);
+    const cards = buildProviderCards(
+      snapshot([check({ group: "core", name: "claude" })]),
+      noSources,
+    );
     expect(cards).toEqual([]);
   });
 
   it("lists the models of the provider's own vendor only", () => {
-    const [card] = buildProviderCards(
-      snapshot([check({ name: "claude" })]),
-      [model("claude", "Opus 5.5"), model("codex", "GPT"), model("claude", "Haiku 5.5")],
-      [],
-    );
+    const [card] = buildProviderCards(snapshot([check({ name: "claude" })]), {
+      ...noSources,
+      models: [model("claude", "Opus 5.5"), model("codex", "GPT"), model("claude", "Haiku 5.5")],
+    });
     expect(card?.models.map((item) => item.label)).toEqual(["Opus 5.5", "Haiku 5.5"]);
   });
 
   it("keeps two models of the same label apart, by identifier and route", () => {
     const native = { ...model("claude", "Fable 5.1"), id: "claude-fable-5-1" };
     const gateway = { ...model("claude", "Fable 5.1"), id: "gw-claude-fable-5-1", gateway: true };
-    const [card] = buildProviderCards(snapshot([check({ name: "claude" })]), [native, gateway], []);
+    const [card] = buildProviderCards(snapshot([check({ name: "claude" })]), {
+      ...noSources,
+      models: [native, gateway],
+    });
     expect(card?.models).toEqual([native, gateway]);
     expect(card?.models.map((item) => item.id)).toEqual([
       "claude-fable-5-1",
@@ -280,8 +319,7 @@ describe("buildProviderCards", () => {
     ];
     const [card] = buildProviderCards(
       snapshot([check({ name: "claude" }), check({ name: "claude", account: "personal" })]),
-      [],
-      limits,
+      { ...noSources, limits },
     );
     expect(card?.accounts.map((account) => account.name)).toEqual(["personal"]);
     expect(card?.accounts[0]?.limits).toEqual(limits[1]);
@@ -290,8 +328,7 @@ describe("buildProviderCards", () => {
   it("leaves an account without a matching reading with no limits", () => {
     const [card] = buildProviderCards(
       snapshot([check({ name: "claude" }), check({ name: "claude", account: "team" })]),
-      [],
-      [accountLimits({ vendor: "claude", account: "personal" })],
+      { ...noSources, limits: [accountLimits({ vendor: "claude", account: "personal" })] },
     );
     expect(card?.accounts.map((account) => account.limits)).toEqual([null]);
   });
@@ -300,8 +337,7 @@ describe("buildProviderCards", () => {
     const notice = { code: 43, args: [{ name: "Command", value: "claude login" }] };
     const [card] = buildProviderCards(
       snapshot([check({ name: "claude", state: "off", remedy: notice })]),
-      [],
-      [],
+      noSources,
     );
     expect(card?.remedy).toEqual(notice);
   });
@@ -311,27 +347,52 @@ describe("providerPage", () => {
   const healthy = { ok: true as const, value: snapshot([check({ name: "claude" })]) };
   const quota = { ok: true as const, value: [] };
   const offered = { ok: true as const, items: [model("claude", "Opus 5.5")] };
+  const failure = { code: "command_refused" as const, detail: "refused" };
+  const readings: ProviderReadings = {
+    health: healthy,
+    usage: quota,
+    models: offered,
+    monthSpend: { ok: false, failure },
+    defaultProvider: { ok: false, failure },
+  };
+
+  it("garde les providers quand les lectures d’appoint sont refusées", () => {
+    const page = providerPage(readings);
+    expect(page).toMatchObject({ ok: true, defaultProvider: null });
+    expect(page.ok && page.cards.map((card) => card.name)).toEqual(["claude"]);
+  });
+
+  it("donne le provider par défaut", () => {
+    const page = providerPage({
+      ...readings,
+      defaultProvider: { ok: true, value: "codex" },
+    });
+    expect(page).toMatchObject({ defaultProvider: "codex" });
+  });
 
   it("fails with the health failure when the providers cannot be read", () => {
     const failure = { code: "daemon_unreachable" as const, detail: "socket" };
-    expect(providerPage({ ok: false, failure }, quota, offered)).toEqual({ ok: false, failure });
+    expect(providerPage({ ...readings, health: { ok: false, failure } })).toEqual({
+      ok: false,
+      failure,
+    });
   });
 
   it("keeps the providers and reports the failure when the quota cannot be read", () => {
     const failure = { code: "service_refused" as const, detail: "usage refused" };
-    const page = providerPage(healthy, { ok: false, failure }, offered);
+    const page = providerPage({ ...readings, usage: { ok: false, failure } });
     expect(page).toMatchObject({ ok: true, limitsFailure: failure });
     expect(page.ok && page.cards.map((card) => card.name)).toEqual(["claude"]);
   });
 
   it("shows the providers without models when the model list cannot be read", () => {
     const failure = { code: "reply_unreadable" as const, detail: "models list" };
-    const page = providerPage(healthy, quota, { ok: false, failure });
+    const page = providerPage({ ...readings, models: { ok: false, failure } });
     expect(page.ok && page.cards[0]?.models).toEqual([]);
   });
 
   it("reports no quota failure when every reading succeeded", () => {
-    expect(providerPage(healthy, quota, offered)).toMatchObject({
+    expect(providerPage(readings)).toMatchObject({
       ok: true,
       limitsFailure: null,
     });

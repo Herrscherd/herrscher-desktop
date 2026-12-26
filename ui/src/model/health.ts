@@ -6,7 +6,7 @@ import { validateNotice, validateNoticeArg } from "../protocol/validators";
 import { type DaemonLanguage, daemonLanguageOf } from "./daemonLanguage";
 import { type SelfToolsCheck, selfToolsCheckOf } from "./mcp";
 import { vendorHealthGroup } from "./vendors";
-import { decodeJson, isRow, type Row, text } from "./wire";
+import { decodeJson, isRow, type Row, text, textList } from "./wire";
 
 export const healthStates = ["ok", "degraded", "down", "off"] as const;
 export type HealthState = (typeof healthStates)[number];
@@ -27,6 +27,11 @@ export type HealthGroup = (typeof healthGroups)[number];
 const pluginsGroup: HealthGroup = "plugins";
 const textArgKind = 1;
 const remedyRunCode = 43;
+const notLoggedInCode = 38;
+const credentialsRefusedCode = 40;
+const loginMissingCodes: readonly number[] = [notLoggedInCode, credentialsRefusedCode];
+const envMissingCode = 42;
+const signedOutLogin = "signed_out";
 
 export type NoticeArg = Pick<Wire.NoticeArg, "name"> & { value: string };
 
@@ -35,14 +40,29 @@ export type Notice = Pick<Wire.Notice, "code"> & { args: NoticeArg[] };
 const providerAccesses = ["api", "local", "key"] as const;
 export type ProviderAccess = (typeof providerAccesses)[number];
 
-export interface HealthCheck {
+export interface BackendCli {
+  command: string;
+  version: string;
+  path: string;
+  install: string[];
+  channel?: string;
+}
+
+export interface BackendFacts {
+  maker?: string;
+  access?: ProviderAccess;
+  cli?: BackendCli;
+  enabled?: boolean;
+  signedOut?: true;
+  waitingSession?: string;
+}
+
+export interface HealthCheck extends BackendFacts {
   group: HealthGroup;
   name: string;
   displayName: string;
   shortName?: string;
   threadPerAgent?: boolean;
-  maker?: string;
-  access?: ProviderAccess;
   account: string;
   isDefault: boolean;
   state: HealthState;
@@ -120,17 +140,44 @@ function textArgOf(arg: unknown): NoticeArg[] {
   return [{ name, value: arg.value }];
 }
 
-function announcedOf(
-  value: Row,
-): Pick<HealthCheck, "shortName" | "threadPerAgent" | "maker" | "access"> {
+function announcedOf(value: Row): Pick<HealthCheck, "shortName" | "threadPerAgent"> {
   const shortName = text(value, "short_name");
-  const maker = text(value, "maker");
-  const access = oneOf(text(value, "access"), providerAccesses);
   return {
     ...(shortName === "" ? {} : { shortName }),
     ...(value.thread_per_agent === true ? { threadPerAgent: true } : {}),
+  };
+}
+
+function cliOf(value: unknown): BackendCli | null {
+  if (!isRow(value)) {
+    return null;
+  }
+  const command = text(value, "command");
+  const channel = text(value, "channel");
+  return command === ""
+    ? null
+    : {
+        command,
+        version: text(value, "version"),
+        path: text(value, "path"),
+        install: textList(value, "install"),
+        ...(channel === "" ? {} : { channel }),
+      };
+}
+
+function backendFactsOf(value: Row): BackendFacts {
+  const maker = text(value, "maker");
+  const access = oneOf(text(value, "access"), providerAccesses);
+  const backend = isRow(value.backend) ? value.backend : {};
+  const cli = cliOf(backend.cli);
+  const waitingSession = text(backend, "waiting_session");
+  return {
     ...(maker === "" ? {} : { maker }),
     ...(access === null ? {} : { access }),
+    ...(cli === null ? {} : { cli }),
+    ...(typeof backend.enabled === "boolean" ? { enabled: backend.enabled } : {}),
+    ...(text(backend, "login") === signedOutLogin ? { signedOut: true } : {}),
+    ...(waitingSession === "" ? {} : { waitingSession }),
   };
 }
 
@@ -149,6 +196,7 @@ function parseCheck(value: unknown): HealthCheck | null {
     name,
     displayName: text(value, "display_name"),
     ...announcedOf(value),
+    ...backendFactsOf(value),
     account: text(value, "account"),
     isDefault: value.default === true,
     state,
@@ -387,6 +435,20 @@ export function noticeLook(notice: Notice): NoticeLook {
 
 function unknownNoticeLook(code: number): NoticeLook {
   return { key: "health.notice.unknown", params: { code } };
+}
+
+export function loginMissing(check: Pick<HealthCheck, "signedOut" | "detail">): boolean {
+  return (
+    check.signedOut === true ||
+    (check.detail != null && loginMissingCodes.includes(check.detail.code))
+  );
+}
+
+export function missingVariable(detail: Notice | null): string | null {
+  if (detail?.code !== envMissingCode) {
+    return null;
+  }
+  return detail.args.find((arg) => arg.name === "Name")?.value ?? null;
 }
 
 export function remedyCommand(remedy: Notice): string | null {

@@ -194,6 +194,34 @@ describe("what a provider announces", () => {
   });
 });
 
+describe("what the daemon knows of a provider's command line tool", () => {
+  function factsOf(backend: string) {
+    return parseHealth(
+      snapshotJson(`{"group":"backends","name":"codex","state":"ok","backend":${backend}}`),
+    )?.checks[0];
+  }
+
+  it("reads the tool, its switch, its missing login and the session that waits", () => {
+    expect(
+      factsOf(
+        '{"cli":{"command":"codex","path":"/usr/bin/codex","origin":"env","version":"0.98.0","install":["npm","i"]},"enabled":false,"login":"signed_out","waiting_session":"karamon"}',
+      ),
+    ).toMatchObject({
+      cli: { command: "codex", path: "/usr/bin/codex", version: "0.98.0", install: ["npm", "i"] },
+      enabled: false,
+      signedOut: true,
+      waitingSession: "karamon",
+    });
+  });
+
+  it("says nothing of what the daemon left out", () => {
+    const check = factsOf('{"login":"connected"}');
+    for (const fact of ["cli", "enabled", "signedOut", "waitingSession"]) {
+      expect(check).not.toHaveProperty(fact);
+    }
+  });
+});
+
 describe("shortVendorNameOf", () => {
   const snapshot = parseHealth(
     snapshotJson(

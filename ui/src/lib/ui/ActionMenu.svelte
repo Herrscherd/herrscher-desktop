@@ -27,6 +27,7 @@ interface Props {
   width?: number;
   open?: boolean;
   refusal?: string | null;
+  fixed?: boolean;
 }
 
 let {
@@ -37,6 +38,7 @@ let {
   width = 200,
   open = $bindable(false),
   refusal = null,
+  fixed = false,
 }: Props = $props();
 
 function select(action: MenuAction) {
@@ -45,7 +47,7 @@ function select(action: MenuAction) {
 }
 </script>
 
-<Popover {open} {label} {width} onclose={() => { open = false; }}>
+<Popover {open} {label} {width} {fixed} onclose={() => { open = false; }}>
   {#snippet trigger()}
     <IconButton glyph={Ellipsis} {label} {size} {glyphSize} expanded={open} onclick={() => { open = !open; }} />
   {/snippet}

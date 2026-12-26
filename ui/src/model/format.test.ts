@@ -8,6 +8,7 @@ import {
   formatPercent,
   formatRatio,
   formatSeconds,
+  homePath,
   parseAmountInput,
   parseCapInput,
 } from "./format";
@@ -157,5 +158,16 @@ describe("the figures of the image card", () => {
   it("keeps one decimal of a contrast ratio", () => {
     expect(formatRatio("fr", 11.254)).toBe("11,3");
     expect(formatRatio("en", 21)).toBe("21");
+  });
+});
+
+describe("homePath", () => {
+  it.each([
+    ["/home/sam/.local/bin/claude", "~/.local/bin/claude"],
+    ["/Users/sam/bin/codex", "~/bin/codex"],
+    ["/usr/bin/codex", "/usr/bin/codex"],
+    ["/srv/home/sam/codex", "/srv/home/sam/codex"],
+  ])("shortens the home folder of %s only", (path, shown) => {
+    expect(homePath(path)).toBe(shown);
   });
 });

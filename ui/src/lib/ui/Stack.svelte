@@ -11,6 +11,7 @@ interface BaseProps extends Fidable {
   align?: "start" | "center" | "end" | "stretch" | "baseline";
   justify?: "start" | "center" | "end" | "between";
   wrap?: boolean;
+  block?: boolean;
   padding?: Gap;
   paddingX?: Gap;
   paddingCss?: string | undefined;
@@ -63,6 +64,7 @@ let {
   grow = false,
   wrap = false,
   narrowWrap = false,
+  block = false,
   padding = 0,
   paddingX,
   paddingCss,
@@ -104,6 +106,7 @@ function revealFocused(event: FocusEvent) {
   class:grow
   class:wrap
   class:narrowWrap
+  class:block
   class:sunk
   class:highlight
   class:rounded
@@ -159,6 +162,10 @@ function revealFocused(event: FocusEvent) {
 
   .wrap {
     flex-wrap: wrap;
+  }
+
+  .block {
+    display: block;
   }
 
   .reflow {

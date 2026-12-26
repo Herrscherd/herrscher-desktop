@@ -27,6 +27,7 @@ import {
   type AccountLimits,
   accountFillAt,
   accountInitialOf,
+  accountTitleOf,
   maxUsedPercent,
 } from "./providers";
 import type { SettingsGroup, Text } from "./registry";
@@ -301,7 +302,7 @@ function accountEntries({
     .map(({ entry, fill }) => ({
       key: `account:${entry.vendor}:${entry.account}`,
       group: "accounts",
-      label: translate("palette.account.continue", { account: entry.account }),
+      label: translate("palette.account.continue", { account: accountTitleOf(entry) }),
       detail: quotaDetail(entry, vendorName, translate),
       mark: { kind: "account", initial: accountInitialOf(entry), fill },
       statusLabel: null,

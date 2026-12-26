@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Button, Check, Icon, Monogram, SectionLabel, Stack, Text } from "../lib/ui";
 import { accountDetailOf } from "../model/newSession";
-import { type AccountLimits, accountFillAt, accountInitialOf, maxUsedPercent } from "../model/providers";
+import { type AccountLimits, accountFillAt, accountInitialOf, accountTitleOf, maxUsedPercent } from "../model/providers";
 import { vendorNames } from "../model/vendors";
 
 interface Props {
@@ -43,7 +43,7 @@ function usedPercentOf(entry: AccountLimits): string {
       fill={accountFillAt(index)}
     />
     <Stack direction="column" gap={0} grow>
-      <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
+      <Text tone="tx" size="md" dense truncate>{accountTitleOf(entry)}</Text>
       <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry, vendorName, t)}</Text>
     </Stack>
     {#if entry.authMode === "key"}

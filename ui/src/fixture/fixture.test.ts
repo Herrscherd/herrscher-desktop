@@ -9,7 +9,7 @@ import { parseHealth } from "../model/health";
 import { parseModelList } from "../model/models";
 import { readProfile } from "../model/profile";
 import { parseRevisionRead } from "../model/profileSync";
-import { parseUsageLimits } from "../model/providers";
+import { accountTitleOf, parseUsageLimits } from "../model/providers";
 import { buildSettings } from "../model/registry";
 import { parseInbox } from "../model/reviewInbox";
 import { parseDailySpend, spendSince } from "../model/spend";
@@ -216,9 +216,10 @@ describe("réponses de la fixture ReglagesProviders", () => {
     expect(profile.appearance).toEqual({ density: "comfortable", accent: "indigo" });
   });
 
-  it("donne deux comptes Claude avec leur quota", () => {
+  it("donne les trois comptes Claude de la maquette", () => {
     const limits = parseUsageLimits(replyOf("usage --json"));
-    expect(limits?.map((limit) => limit.account)).toEqual(["Personnel", "VSK Studio"]);
+    const claude = limits?.filter((limit) => limit.vendor === "claude") ?? [];
+    expect(claude.map(accountTitleOf)).toEqual(["Personnel", "VSK Studio", "Clé API facturée"]);
   });
 
   it("donne les quatre modèles Claude de la maquette", () => {

@@ -24,6 +24,7 @@ interface Props extends Fidable {
   leading?: "default" | "body";
   tooltip?: boolean;
   unfolds?: boolean;
+  shrinks?: boolean;
 }
 
 let {
@@ -36,6 +37,7 @@ let {
   leading = "default",
   tooltip = false,
   unfolds = false,
+  shrinks = false,
   fid = undefined,
 }: Props = $props();
 
@@ -44,7 +46,7 @@ const selectedLabel = $derived(
 );
 </script>
 
-<span class="shell" class:framed style:width>
+<span class="shell" class:framed class:shrinks style:width>
   <select
     class="select"
     class:framed
@@ -122,6 +124,16 @@ const selectedLabel = $derived(
 
   .shell.framed {
     max-width: none;
+  }
+
+  .shell.shrinks {
+    flex: 0 1 auto;
+  }
+
+  .shell.shrinks .select {
+    flex: 1 0 auto;
+    width: auto;
+    field-sizing: content;
   }
 
   .chevron {

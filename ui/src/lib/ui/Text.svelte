@@ -23,6 +23,7 @@ interface Props extends Fidable {
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap" | "words" | "anywhere";
   loose?: boolean;
+  aside?: boolean;
   fontSize?: string | undefined;
   lineHeight?: string | undefined;
   leading?: "default" | "body" | "tight";
@@ -54,6 +55,7 @@ let {
   title,
   wrap = "normal",
   loose = false,
+  aside = false,
   fontSize = undefined,
   lineHeight = undefined,
   leading = "default",
@@ -90,6 +92,7 @@ let {
   class:dense
   class:grow
   class:loose
+  class:aside
   data-size={size}
   data-tone={tone}
   data-weight={weight}
@@ -118,6 +121,10 @@ let {
 
   .text.loose {
     line-height: 1.55;
+  }
+
+  .text.aside {
+    margin-left: var(--space-6);
   }
 
   .text[data-size="caption"] {
