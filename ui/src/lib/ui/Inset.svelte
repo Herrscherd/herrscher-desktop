@@ -1,15 +1,16 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { Fidable } from "./fid";
 
-interface Props {
-  tone: "field" | "card";
+interface Props extends Fidable {
+  tone: "field" | "card" | "path";
   children: Snippet;
 }
 
-let { tone, children }: Props = $props();
+let { tone, fid = undefined, children }: Props = $props();
 </script>
 
-<div class="inset" data-tone={tone}>{@render children()}</div>
+<div class="inset" data-tone={tone} data-fid={fid}>{@render children()}</div>
 
 <style>
   .inset {
@@ -30,6 +31,14 @@ let { tone, children }: Props = $props();
     align-items: flex-start;
     gap: var(--space-10);
     background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .inset[data-tone="path"] {
+    align-items: center;
+    gap: var(--space-8);
+    background: var(--search);
+    font-size: var(--fs-12);
     box-shadow: inset 0 0 0 1px var(--line);
   }
 </style>

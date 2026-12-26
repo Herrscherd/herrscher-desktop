@@ -33,6 +33,7 @@ import { accountInUse } from "../model/health";
 import { launcherNameOf, launchText } from "../model/launcher";
 import { injectedMemoryText } from "../model/memory";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
+import { settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { listedChecksOf, type Session } from "../model/sessions";
 import { lineageOf, parentChain, runningCountOf, subagentThread } from "../model/subagents";
@@ -164,8 +165,10 @@ function dateTimeText(instant: number): string {
             <Icon glyph={Laptop} size={12} />
             <Text size="sm" tone="tx" truncate>{hostText}</Text>
             <Spacer />
-            <SessionHostMove {session} hosts={workspace.hostRows} disabled={!workspace.online} align="end">
-              {t("panel.changeHost")}
+            <SessionHostMove {session} hosts={workspace.hostRows} sessionHosts={workspace.sessions.map((row) => row.host)} disabled={!workspace.online} onmoved={() => workspace.refresh()} onaddhost={() => registry.open(settingsRoute("hosts"))}>
+              {#snippet content()}
+                {t("panel.changeHost")}
+              {/snippet}
             </SessionHostMove>
           </Stack>
         </Field>

@@ -78,6 +78,7 @@ function onkeydown(event: KeyboardEvent) {
 
 <form
   class="composer"
+  data-popover-lane
   class:disabled
   bind:clientWidth={width}
   onsubmit={(event) => {
@@ -133,7 +134,7 @@ function onkeydown(event: KeyboardEvent) {
     transition: box-shadow var(--motion) ease-out;
   }
 
-  .composer:focus-within {
+  .composer:has(.field:focus) {
     box-shadow: inset 0 0 0 1px var(--line3);
   }
 

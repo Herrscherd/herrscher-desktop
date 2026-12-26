@@ -30,12 +30,12 @@ import {
   memoryUsageText,
   memoryUsedPercent,
   remoteHostsOf,
-  sessionMoveCall,
   sessionsLabel,
   sessionsOnHost,
   setMaxSessionsCall,
   setWhenFullCall,
 } from "../model/hosts";
+import { sessionMoveCall } from "../model/hostMove";
 import { draftsFor, mustReseed } from "../model/policyDrafts";
 import { skippedNoticeOf } from "../model/sessions";
 import { sendCall, type VerbCall } from "../verbs/call";

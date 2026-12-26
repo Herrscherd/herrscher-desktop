@@ -1,11 +1,12 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { getContext } from "svelte";
+import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import { Check } from "./icons";
 import { type ListboxContext, listboxKey } from "./listboxContext";
 
-interface Props {
+interface Props extends Fidable {
   id: string;
   index: number;
   selected: boolean;
@@ -13,6 +14,7 @@ interface Props {
   compact?: boolean;
   row?: boolean;
   checkFirst?: boolean;
+  detailed?: boolean;
   inset?: 5 | 7 | undefined;
   disabled?: boolean;
   onchoose: () => void;
@@ -27,6 +29,8 @@ let {
   compact = false,
   row = false,
   checkFirst = false,
+  detailed = false,
+  fid = undefined,
   inset = undefined,
   disabled = false,
   onchoose,
@@ -79,6 +83,8 @@ $effect(() =>
   class:compact
   class:row
   class:checkFirst
+  class:detailed
+  data-fid={fid}
   data-inset={inset}
   role="option"
   tabindex="-1"
@@ -96,7 +102,7 @@ $effect(() =>
   {/if}
   <span class="body">{@render children()}</span>
   {#if selected && !row && !checkFirst}
-    <Icon glyph={Check} size={14} tone="tx" />
+    <Icon glyph={Check} size={detailed ? 13 : 14} strokeWidth={detailed ? 2 : 1.75} tone={detailed ? "fg" : "tx"} />
   {/if}
 </button>
 
@@ -125,6 +131,13 @@ $effect(() =>
 
   .option.checkFirst {
     align-items: flex-start;
+    gap: var(--space-8);
+  }
+
+  .option.detailed {
+    min-height: var(--size-40);
+    font-size: var(--fs-12-5);
+    padding: var(--space-5) var(--space-8);
     gap: var(--space-8);
   }
 

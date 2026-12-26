@@ -14,6 +14,7 @@ export interface FixtureOverlay {
   agentMenu?: boolean;
   form?: SessionFormSeed;
   follow?: boolean;
+  hostMove?: boolean;
   surfaces?: boolean;
   agent?: string;
   agentTab?: AgentTab;

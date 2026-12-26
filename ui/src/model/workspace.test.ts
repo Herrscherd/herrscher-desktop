@@ -3095,16 +3095,6 @@ describe("Workspace settings of a running session", () => {
     await workspace.follow(sessionName, telegram, "transfer");
     expect(listCalls()).toBe(1);
   });
-
-  it("lists the sessions again only once the move is accepted", async () => {
-    outcomes.move = refusedWith("hôte injoignable");
-    await workspace.moveSession(sessionName, "atelier");
-    expect(listCalls()).toBe(0);
-    expect(workspace.sendNotices[sessionName]).toMatchObject({ reason: "hôte injoignable" });
-    outcomes.move = accepted;
-    await workspace.moveSession(sessionName, "atelier");
-    expect(listCalls()).toBe(1);
-  });
 });
 
 describe("Workspace after dispose", () => {

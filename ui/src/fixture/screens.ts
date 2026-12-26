@@ -1937,6 +1937,44 @@ const mainReplies: Record<string, string> = {
   ...pendingPullRequestReplies,
 };
 
+const movableHostDetails: Record<string, object> = {
+  local: { maxsessions: 6 },
+  build1: { maxsessions: 4 },
+  "runner-eu": { startseconds: 40 },
+};
+
+const moveForecast = {
+  session: mainSession,
+  possible: true,
+  afterTurn: true,
+  uncommitted: { files: 3, bytes: 14 * 1024 },
+  pendingApproval: true,
+  agent: { name: "claude", installed: true, account: "Personnel", accountAvailable: true },
+  awaited: { session: "inventaire-tui", seconds: 60 },
+  resumesConversation: true,
+};
+
+function moveCheck(host: string): string {
+  return `session move --name=${mainSession} --host=${host} --wait --check --json`;
+}
+
+const hostMoveReplies: Record<string, string> = {
+  ...mainReplies,
+  "host list --json": JSON.stringify(
+    protocolHosts.map((host) => ({ ...host, ...movableHostDetails[host.name] })),
+  ),
+  [moveCheck("build1")]: JSON.stringify({ ...moveForecast, host: "build1" }),
+  [moveCheck("runner-eu")]: JSON.stringify({
+    session: mainSession,
+    host: "runner-eu",
+    possible: false,
+    afterTurn: false,
+    reason: "host.unreachable",
+    message: "runner-eu ne répond pas.",
+    uncommitted: moveForecast.uncommitted,
+  }),
+};
+
 const pickerReplies: Record<string, string> = {
   ...mainReplies,
   "ui contributions --json": JSON.stringify([
@@ -2059,6 +2097,14 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "health --json": JSON.stringify(followHealth),
       "device list --json": JSON.stringify({ devices: pairedDevices, linkSeconds: dayMs / 1000 }),
     },
+  },
+  MainHote: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { hostMove: true, visited: [fleetPlace] },
+    events: mainTurns,
+    replies: hostMoveReplies,
   },
   SurfacePicker: {
     kind: "session",

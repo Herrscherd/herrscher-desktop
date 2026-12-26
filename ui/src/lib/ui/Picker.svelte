@@ -4,6 +4,7 @@ import { tick } from "svelte";
 import Button from "./Button.svelte";
 import { ChevronDown, ChevronUp } from "./icons";
 import Popover from "./Popover.svelte";
+import type { PopoverAlign } from "./popoverLeft";
 import type { Tone } from "./tone";
 
 type Close = () => void;
@@ -24,7 +25,7 @@ interface Props {
   triggerGap?: 4 | 5 | 6 | undefined;
   popoverGap?: number | undefined;
   popoverShift?: number | undefined;
-  align?: "start" | "center" | "end";
+  align?: PopoverAlign;
   headless?: boolean;
   footFid?: string | undefined;
   onopen?: () => void;
