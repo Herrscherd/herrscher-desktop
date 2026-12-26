@@ -5,10 +5,8 @@ import {
   Button,
   Card,
   CircleAlert,
-  Cloud,
   Dot,
   Icon,
-  Laptop,
   LiveStatus,
   Plus,
   Power,
@@ -36,6 +34,7 @@ import {
 import { percentText } from "../model/providers";
 import type { Workspace } from "../model/workspace.svelte";
 import { sendCall } from "../verbs/call";
+import { hostGlyph } from "./hostGlyph";
 
 interface Props {
   workspace: Workspace;
@@ -74,13 +73,6 @@ function kindKeyOf(host: HostRow) {
   return host.ephemeral ? "fleet.hosts.ephemeral" : "fleet.hosts.ssh";
 }
 
-function glyphOf(host: HostRow) {
-  if (host.local) {
-    return Laptop;
-  }
-  return host.ephemeral ? Cloud : Server;
-}
-
 async function start(host: HostRow) {
   startNotice = null;
   await whileBusy(
@@ -106,7 +98,7 @@ async function start(host: HostRow) {
   {#each hosts as { host, standing, sessions, kind, price, meters } (host.name)}
     <Stack direction="column" paddingCss="var(--space-10) var(--space-12)" divided>
       <Stack direction="row" gap={2} align="center">
-        <Icon glyph={glyphOf(host)} size={14} tone="title" />
+        <Icon glyph={hostGlyph(host)} size={14} tone="title" />
         <Text size="md" weight={500} tone="fg" truncate>{host.name}</Text>
         <Dot tone={standing.tone} label={t(standing.key)} />
         <Text size="xs" tone="di" truncate title={measuredAgoText(host.reachableAt, clock, t) ?? undefined}>{kind}</Text>

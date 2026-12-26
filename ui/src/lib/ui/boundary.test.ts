@@ -166,7 +166,7 @@ const colourName = `(?:${forbiddenColourNames.join("|")})`;
 
 const functionalColourPattern =
   /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch|color-mix|color)\(/gi;
-const colourToken = new RegExp(String.raw`(?<![\w.$-])${colourName}(?![\w.:$-])`, "gi");
+const colourToken = new RegExp(String.raw`(?<![\p{L}\w.$-])${colourName}(?![\p{L}\w.:$-])`, "giu");
 type SourceKind = "markup" | "script" | "sheet";
 
 interface StoredValueException {
@@ -445,6 +445,11 @@ describe("app code outside lib/ui", () => {
   it("finds a named colour in any attribute of a component", () => {
     expect(rawColours('<Badge bg="white">x</Badge>', "markup")).toEqual(["white"]);
     expect(rawColours("<Badge bg='white'>x</Badge>", "markup")).toEqual(["white"]);
+  });
+
+  it("tells a colour from the start of an accented word", () => {
+    expect(rawColours('const title = "Reprise après redémarrage";', "script")).toEqual([]);
+    expect(rawColours('const colour = "red";', "script")).toEqual(["red"]);
   });
 
   it("scans each file by its kind", () => {

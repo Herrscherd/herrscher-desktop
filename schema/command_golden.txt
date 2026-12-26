@@ -174,7 +174,7 @@ node	session lang	read_only=false	access=session/écrire	reach=all=false own=tru
 node	session list	read_only=true	access=-	reach=all=true own=true other=true	params=
 node	session log	read_only=true	access=-	reach=all=false own=true other=false	params=name*,limit
 node	session merge	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=worker*
-node	session move	read_only=false	access=session/administrer	reach=all=false own=true other=false	params=name*,host*,wait
+node	session move	read_only=false	access=session/administrer	reach=all=false own=true other=false	params=name*,host*,wait,check
 node	session open-project	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,project*,repo,base
 node	session overview	read_only=true	access=-	reach=all=true own=true other=true	params=
 node	session pick	read_only=false	access=session/administrer	reach=all=false own=true other=false	params=name*,value*

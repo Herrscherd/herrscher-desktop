@@ -57,7 +57,7 @@ import { type FollowMode, followCall, type GatewayRow } from "./follow";
 import type { GatewayCheck } from "./gateways";
 import type { BadgeKind, SessionSignals } from "./groups";
 import { HealthSource } from "./health.svelte";
-import { type HostRow, hostRowsVerb, parseHostRows, sessionMoveCall } from "./hosts";
+import { type HostRow, hostRowsVerb, parseHostRows } from "./hosts";
 import { type Reading, readingOutcome } from "./listing";
 import { followedStorageKey, nameSetStorage, readNames, toggleName, writeNames } from "./nameSets";
 import { type SessionDraft, sessionCreation, sessionNameFor } from "./newSession";
@@ -689,15 +689,6 @@ export class Workspace {
       return;
     }
     if (this.#applied(name, await sendCall(followCall(name, row, mode), this.#language))) {
-      await this.refresh();
-    }
-  }
-
-  async moveSession(name: string, host: string) {
-    if (!this.online) {
-      return;
-    }
-    if (this.#applied(name, await sendCall(sessionMoveCall(name, host), this.#language))) {
       await this.refresh();
     }
   }

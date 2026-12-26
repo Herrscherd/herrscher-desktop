@@ -36,7 +36,7 @@ export function shortHash(hash: string): string {
 
 const kibibyte = 1024;
 
-export function imageWeight(bytes: number, language: Language, t: Translate): string {
+export function weightText(bytes: number, language: Language, t: Translate): string {
   const kilobytes = bytes / kibibyte;
   const megabytes = kilobytes / kibibyte;
   const amount = (value: number) =>
@@ -51,7 +51,7 @@ export function imageWeight(bytes: number, language: Language, t: Translate): st
 
 export function imageFacts(entry: BankEntry, language: Language, t: Translate): string {
   const { format, width, height, bytes } = entry.image;
-  return `${format}, ${width} × ${height}, ${imageWeight(bytes, language, t)}`;
+  return `${format}, ${width} × ${height}, ${weightText(bytes, language, t)}`;
 }
 
 export function entryDescription(

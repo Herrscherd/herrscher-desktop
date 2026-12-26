@@ -8,12 +8,11 @@ import {
   hostSet,
   hostStart,
   hostTrust,
-  sessionMove,
 } from "../verbs/catalog";
 import { family } from "../verbs/declare";
 import { formatDollars, formatMemory, formatMemoryFigure } from "./format";
 import { elapsedSince, elapsedText } from "./time";
-import { decodeJson, instant, isRow, type Row, text, textList } from "./wire";
+import { decodeJson, instant, isRow, optionalCount, type Row, text, textList } from "./wire";
 
 export const localHostName = "local";
 
@@ -40,6 +39,7 @@ export interface HostRow {
   hourlyPrice: HostPrice | null;
   startAt: number | null;
   startable: boolean;
+  startSeconds: number | null;
 }
 
 export interface HostPrice {
@@ -126,6 +126,7 @@ function parseHost(value: unknown): HostRow | null {
     hourlyPrice: hourlyPrice(value),
     startAt: instant(value, "startat"),
     startable: value.startable === true,
+    startSeconds: optionalCount(value, "startseconds"),
   };
 }
 
@@ -172,6 +173,7 @@ export function localHost(): HostRow {
     hourlyPrice: null,
     startAt: null,
     startable: false,
+    startSeconds: null,
   };
 }
 
@@ -404,10 +406,6 @@ export function hostStartCall(name: string): VerbCall {
 
 export function hostRemoveCall(name: string): VerbCall {
   return callOf(hostRemove, { name });
-}
-
-export function sessionMoveCall(name: string, host: string): VerbCall {
-  return callOf(sessionMove, { name, host: host === "" ? localHostName : host });
 }
 
 export const hostRowsVerb = family("host").read("list", parseHostRows, { json: true });

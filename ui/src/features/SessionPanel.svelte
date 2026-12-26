@@ -3,12 +3,7 @@ import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
-  Circle,
-  CircleAlert,
-  CircleCheck,
-  CircleDashed,
   CircleDot,
-  CirclePause,
   Code,
   Field,
   Fields,
@@ -23,16 +18,16 @@ import {
   Spacer,
   Stack,
   Text,
-  type Tone,
   X,
 } from "../lib/ui";
 import { pausedReasonLabel } from "../model/cap";
-import { type CheckMark, checkMarkOf, checkShownText } from "../model/checkLabel";
+import { checkMarkOf, checkShownText } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
 import { accountInUse } from "../model/health";
 import { launcherNameOf, launchText } from "../model/launcher";
 import { injectedMemoryText } from "../model/memory";
 import { checksTone, type PanelTab, pullRequestWatchTarget } from "../model/pr";
+import { settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { listedChecksOf, type Session } from "../model/sessions";
 import { lineageOf, parentChain, runningCountOf, subagentThread } from "../model/subagents";
@@ -40,6 +35,7 @@ import { canBeStopped, threadState } from "../model/threads";
 import { vendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import BrandMark from "./BrandMark.svelte";
+import { checkGlyphs, checkTones } from "./checkMarks";
 import ObjectSurfaces from "./ObjectSurfaces.svelte";
 import PreviousAgents from "./PreviousAgents.svelte";
 import PullRequestFields from "./PullRequestFields.svelte";
@@ -59,20 +55,6 @@ let { registry, workspace, session, onclose, overlay }: Props = $props();
 
 const { language, t } = useLocale();
 const vendorName = vendorNames();
-const checkGlyphs = {
-  passed: CircleCheck,
-  running: CircleDashed,
-  queued: CirclePause,
-  neutral: Circle,
-  failed: CircleAlert,
-} as const;
-const checkTones: Record<CheckMark, Tone> = {
-  passed: "sage",
-  running: "info",
-  queued: "di",
-  neutral: "di",
-  failed: "ci-failed",
-};
 const usage = $derived(session.usage);
 const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));
@@ -164,8 +146,10 @@ function dateTimeText(instant: number): string {
             <Icon glyph={Laptop} size={12} />
             <Text size="sm" tone="tx" truncate>{hostText}</Text>
             <Spacer />
-            <SessionHostMove {session} hosts={workspace.hostRows} disabled={!workspace.online} align="end">
-              {t("panel.changeHost")}
+            <SessionHostMove {session} hosts={workspace.hostRows} sessionHosts={workspace.sessions.map((row) => row.host)} disabled={!workspace.online} onmoved={() => workspace.refresh()} onaddhost={() => registry.open(settingsRoute("hosts"))}>
+              {#snippet content()}
+                {t("panel.changeHost")}
+              {/snippet}
             </SessionHostMove>
           </Stack>
         </Field>

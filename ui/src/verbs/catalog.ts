@@ -161,7 +161,9 @@ export const sessionFollow = session.act("follow", {
 export const sessionUnfollow = session.act("unfollow", {
   params: { gateway: text(true) },
 });
-export const sessionMove = session.act("move", { params: { host: text(true) } });
+export const sessionMove = session.act("move", {
+  params: { host: text(true), wait: flag() },
+});
 export const sessionResume = session.act("resume");
 export const sessionArchive = session.act("archive");
 export const sessionInterrupt = session.act("interrupt");

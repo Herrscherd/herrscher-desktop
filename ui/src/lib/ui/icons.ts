@@ -44,6 +44,7 @@ export {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowRightLeft,
   ArrowUp,
   ArrowUpRight,
   Bell,
@@ -60,6 +61,7 @@ export {
   ChevronUp,
   Circle,
   CircleAlert,
+  CircleCheckBig,
   CircleDashed,
   CircleDot,
   CirclePause,
@@ -95,6 +97,7 @@ export {
   GitFork,
   GitMerge,
   GitPullRequest,
+  GitPullRequestDraft,
   Globe,
   HardDrive,
   Hash,
@@ -177,6 +180,7 @@ export {
 export { default as BookOpen } from "./BookOpenGlyph.svelte";
 export { default as CalendarClock } from "./CalendarClockGlyph.svelte";
 export { default as CircleCheck } from "./CircleCheckGlyph.svelte";
+export { default as GitPullRequestClosed } from "./GitPullRequestClosedGlyph.svelte";
 export { default as LinkGlyph } from "./LinkGlyph.svelte";
 export { default as MessageBubble } from "./MessageBubbleGlyph.svelte";
 export { default as PhoneGlyph } from "./PhoneGlyph.svelte";

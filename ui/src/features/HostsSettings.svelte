@@ -7,6 +7,7 @@ import { whileBusy } from "../model/busy";
 import { loadHostRows, loadSessionRows, sessionHostsOf } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
+import { sessionMoveCall } from "../model/hostMove";
 import {
   allowAllProjectsCall,
   allowProjectsCall,
@@ -30,7 +31,6 @@ import {
   memoryUsageText,
   memoryUsedPercent,
   remoteHostsOf,
-  sessionMoveCall,
   sessionsLabel,
   sessionsOnHost,
   setMaxSessionsCall,

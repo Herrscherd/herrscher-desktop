@@ -2,6 +2,7 @@
 import { type Snippet, untrack } from "svelte";
 import { cssPixels } from "./cssProperty";
 import { trapTab } from "./dialogKeys";
+import { laneSpan, type PopoverAlign, popoverLeft } from "./popoverLeft";
 import { popoverEdgeGap as edgeGap, popoverAnchorGap, popoverTop } from "./popoverTop";
 import Text from "./Text.svelte";
 import { useLayer } from "./useLayer.svelte";
@@ -13,7 +14,7 @@ interface Props {
   fid?: string | undefined;
   wrapper?: HTMLDivElement | undefined;
   width?: number | undefined;
-  align?: "start" | "center" | "end" | undefined;
+  align?: PopoverAlign | undefined;
   gap?: number | undefined;
   shift?: number | undefined;
   fixed?: boolean | undefined;
@@ -83,17 +84,8 @@ function columnOf(host: HTMLDivElement): HTMLElement {
   return host.closest<HTMLElement>("[data-popover-column]") ?? document.documentElement;
 }
 
-function alignedLeft(column: DOMRect, anchor: DOMRect): number {
-  if (align === "center") {
-    return column.left + (column.width - width) / 2;
-  }
-  return align === "start" ? anchor.left : anchor.right - width;
-}
-
-function leftWithin(column: DOMRect, anchor: DOMRect): number {
-  const aligned = alignedLeft(column, anchor) + shift;
-  const maxLeft = column.right - width - edgeGap;
-  return Math.max(column.left + edgeGap, Math.min(aligned, maxLeft));
+function laneOf(host: HTMLDivElement): DOMRect {
+  return (host.closest("[data-popover-lane]") ?? host).getBoundingClientRect();
 }
 
 function besideTop(anchor: DOMRect): number {
@@ -129,9 +121,20 @@ function place() {
     }
     return;
   }
-  const anchored = popoverTop(anchor, pop?.offsetHeight ?? 0, window.innerHeight, gap);
+  const lane = laneOf(wrapper);
+  const anchored = popoverTop(align === "lane" ? laneSpan(lane) : anchor, pop?.getBoundingClientRect().height ?? 0, window.innerHeight, gap);
   const top = snapped ? Math.round(anchored) : anchored;
-  const left = Math.round(leftWithin(columnOf(wrapper).getBoundingClientRect(), anchor));
+  const left = Math.round(
+    popoverLeft({
+      align,
+      width,
+      shift,
+      anchor,
+      lane: lane.left,
+      column: columnOf(wrapper).getBoundingClientRect(),
+      window: { left: 0, right: window.innerWidth },
+    }),
+  );
   if (top !== current.top || left !== current.left) {
     placement = { top, left };
   }
@@ -310,6 +313,10 @@ $effect(() => {
 
   .pop.compact {
     padding: var(--space-4);
+  }
+
+  .pop.fixed {
+    max-width: calc(100vw - var(--space-16));
   }
 
   .pop:focus {

@@ -25,6 +25,7 @@ const host: HostRow = {
   hourlyPrice: null,
   startAt: null,
   startable: false,
+  startSeconds: null,
 };
 
 describe("draftsFor", () => {

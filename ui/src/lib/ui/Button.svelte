@@ -263,6 +263,11 @@ const descriptionId = `${uid}-description`;
     font-weight: 400;
   }
 
+  .button[data-variant="ghost"][aria-haspopup][aria-expanded="true"] {
+    color: var(--fg);
+    background: var(--active);
+  }
+
   .button[data-variant="ghostText"] {
     color: var(--tx);
     font-weight: 400;

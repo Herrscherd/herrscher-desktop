@@ -1,24 +1,21 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Icon, Picker, Text } from "../lib/ui";
-import { type IconGlyph, Server } from "../lib/ui/icons";
+import { Icon, Picker, Server, Text } from "../lib/ui";
 import { type HostRow, isHostMissing } from "../model/hosts";
 import HostOptions from "./HostOptions.svelte";
 
 interface Props {
   value?: string;
   hosts: HostRow[];
-  glyph?: IconGlyph;
-  localName?: string | undefined;
 }
 
-let { value = $bindable(""), hosts, glyph = Server, localName = undefined }: Props = $props();
+let { value = $bindable(""), hosts }: Props = $props();
 
 const { t } = useLocale();
 let open = $state(false);
 
 const missing = $derived(isHostMissing(value, hosts));
-const triggerLabel = $derived(value === "" ? (localName ?? t("newSession.hostLocal")) : value);
+const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
 </script>
 
 <Picker
@@ -32,7 +29,7 @@ const triggerLabel = $derived(value === "" ? (localName ?? t("newSession.hostLoc
   align="start"
 >
   {#snippet content()}
-    <Icon {glyph} size={13} />
+    <Icon glyph={Server} size={13} />
     <Text tone={missing ? "err" : "mu"} size="sm" truncate>{triggerLabel}</Text>
     {#if missing}
       <Text tone="err" size="xs">{t("newSession.hostUnavailable")}</Text>

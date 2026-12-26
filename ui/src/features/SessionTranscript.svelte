@@ -10,8 +10,8 @@ import {
   DashedNote,
   Dock,
   EmptyState,
+  Icon,
   Kbd,
-  Laptop,
   LoaderCircle,
   MessageSquare,
   QueuedLine,
@@ -26,10 +26,14 @@ import { agentPaints } from "../model/channel";
 import { Dictation, speechRecognizerOf, withHeard } from "../model/dictation.svelte";
 import { isTurnRunning } from "../model/events";
 import { failureLead } from "../model/failure";
+import { fixtureOverlay } from "../model/fixtureOverlay";
+import { hostValueOf } from "../model/hostMove";
+import { isHostMissing } from "../model/hosts";
 import { launcherNameOf } from "../model/launcher";
 import { inlineRuns } from "../model/markdown";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
+import { settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { type Session, titleOf } from "../model/sessions";
 import { parentChain } from "../model/subagents";
@@ -42,11 +46,14 @@ import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
 import DictateButton from "./DictateButton.svelte";
 import GatewayMark from "./GatewayMark.svelte";
-import HostPicker from "./HostPicker.svelte";
+import { hostGlyph } from "./hostGlyph";
 import LineageBanner from "./LineageBanner.svelte";
+import MentionMenu from "./MentionMenu.svelte";
+import { MentionCompletion } from "./mentionCompletion.svelte";
 import RichRuns from "./RichRuns.svelte";
 import SendNoticeCard from "./SendNoticeCard.svelte";
 import SessionApprovals from "./SessionApprovals.svelte";
+import SessionHostMove from "./SessionHostMove.svelte";
 import SessionModel from "./SessionModel.svelte";
 import { capComposerLabel } from "./status";
 import ThreadCards from "./ThreadCards.svelte";
@@ -76,7 +83,22 @@ let {
   notices = undefined,
 }: Props = $props();
 
-const { t } = useLocale();
+const { language, t } = useLocale();
+const overlay = fixtureOverlay();
+let composer = $state<Composer | undefined>(undefined);
+const mentionListId = $props.id();
+const mentions = new MentionCompletion(mentionListId, language, {
+  get text() {
+    return workspace.draft;
+  },
+  get session() {
+    return session;
+  },
+  get projects() {
+    return workspace.projects;
+  },
+  write: (text, caret) => composer?.write(text, caret),
+});
 const transcript = $derived(workspace.transcript);
 const pendingApproval = $derived(workspace.approvalFor(session.name));
 const blocks = $derived(groupTranscript(withoutAwaitedTool(transcript.entries, pendingApproval)));
@@ -95,6 +117,8 @@ const lastBlock = $derived(blocks.at(-1));
 const agentStreaming = $derived(lastBlock !== undefined && lastBlock.kind !== "user");
 const capKind = $derived(capKindOf(session));
 const capSpend = $derived(capKind === "cost" ? spendOf(session) : null);
+const hostMissing = $derived(isHostMissing(session.host, workspace.hostRows));
+const sessionHost = $derived(workspace.hostRows.find((host) => hostValueOf(host) === session.host));
 const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
 const brand = $derived(registry.brandMark(session.agent));
 const composerPlaceholder = $derived.by(() => {
@@ -123,10 +147,33 @@ $effect(() => {
 $effect(() => workspace.showConversation(session.name));
 
 $effect(() => {
+  const places = mentions.neededPlaces;
+  if (workspace.online) {
+    untrack(() => mentions.load(places));
+  }
+});
+
+const shownSession = $derived(session.name);
+$effect.pre(() => {
+  void shownSession;
+  untrack(() => mentions.leave());
+});
+
+untrack(() => {
+  if (overlay?.mention !== undefined) {
+    workspace.draft = overlay.mention;
+  }
+});
+
+$effect(() => {
   void session.name;
   return () => dictation.cancel();
 });
 </script>
+
+{#snippet mentionMenu()}
+  <MentionMenu {workspace} {session} completion={mentions} />
+{/snippet}
 
 {#snippet guidance()}
   <RichRuns parts={inlineRuns(t("composer.placeholder"))} />
@@ -273,6 +320,10 @@ $effect(() => {
   {/if}
   <AttachedFiles attachments={workspace.attachments} disabled={composerBusy} />
   <Composer
+    bind:this={composer}
+    completion={mentions}
+    panel={mentions.open ? mentionMenu : undefined}
+    initiallyFocused={overlay?.mention !== undefined}
     bind:value={workspace.draft}
     label={t("composer.label")}
     placeholder={composerPlaceholder}
@@ -304,16 +355,25 @@ $effect(() => {
       {#if approvalMode !== undefined}
         <SessionApprovals mode={approvalMode} onchange={(mode) => void workspace.setSessionMode(session.name, mode)} />
       {/if}
-      <HostPicker
-        bind:value={() => session.host, (host) => {
-          if (host !== session.host) {
-            void workspace.moveSession(session.name, host);
-          }
-        }}
+      <SessionHostMove
+        {session}
         hosts={workspace.hostRows}
-        glyph={Laptop}
-        localName={t("composer.hostLocal")}
-      />
+        sessionHosts={workspace.sessions.map((row) => row.host)}
+        disabled={offline}
+        align="lane"
+        chevron
+        initiallyOpen={overlay?.hostMove ?? false}
+        onmoved={() => workspace.refresh()}
+        onaddhost={() => registry.open(settingsRoute("hosts"))}
+      >
+        {#snippet content({ open })}
+          <Icon glyph={hostGlyph(sessionHost)} size={13} />
+          <Text tone={hostMissing ? "err" : open ? "fg" : "mu"} size="sm" truncate>{session.host === "" ? t("composer.hostLocal") : session.host}</Text>
+          {#if hostMissing}
+            <Text tone="err" size="xs">{t("newSession.hostUnavailable")}</Text>
+          {/if}
+        {/snippet}
+      </SessionHostMove>
     {/snippet}
     {#snippet status()}
       {#if session.gateways.length > 0}

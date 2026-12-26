@@ -33,7 +33,6 @@ import {
   memoryUsedPercent,
   parseHostRows,
   remoteHostsOf,
-  sessionMoveCall,
   sessionsLabel,
   sessionsOnHost,
   setMaxSessionsCall,
@@ -69,6 +68,7 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     hourlyPrice: null,
     startAt: null,
     startable: false,
+    startSeconds: null,
     ...overrides,
   };
 }
@@ -105,6 +105,7 @@ describe("parseHostRows", () => {
         hourlyPrice: null,
         startAt: null,
         startable: false,
+        startSeconds: null,
       },
     ]);
   });
@@ -156,6 +157,7 @@ describe("parseHostRows", () => {
         hourlyPrice: null,
         startAt: null,
         startable: false,
+        startSeconds: null,
       },
     ]);
   });
@@ -719,19 +721,6 @@ describe("hostProvisionCall", () => {
 describe("hostRemoveCall", () => {
   it("names the host to forget", () => {
     expect(hostRemoveCall("build1").input).toEqual({ name: "build1" });
-  });
-});
-
-describe("sessionMoveCall", () => {
-  it("names the session and the host it moves to", () => {
-    expect(sessionMoveCall("fix-login", "build1").input).toEqual({
-      name: "fix-login",
-      host: "build1",
-    });
-  });
-
-  it("names this machine, since the daemon refuses an empty host", () => {
-    expect(sessionMoveCall("fix-login", "").input).toEqual({ name: "fix-login", host: "local" });
   });
 });
 

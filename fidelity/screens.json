@@ -112,6 +112,24 @@
       "maxPixelsDiffering": 6
     },
     {
+      "name": "MainHote",
+      "maquette": "design/maquettes/MainHote.dc.html",
+      "route": "/?fixture=MainHote",
+      "ready": "move-panel",
+      "maquetteReady": "div.pop[aria-label=\"Changer d’hôte\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 6
+    },
+    {
+      "name": "MainMention",
+      "maquette": "design/maquettes/MainMention.dc.html",
+      "route": "/?fixture=MainMention",
+      "ready": "mention-panel",
+      "maquetteReady": "div[aria-label=\"Issues et pull requests\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 14
+    },
+    {
       "name": "SurfacePicker",
       "maquette": "design/maquettes/MainApps.dc.html",
       "route": "/?fixture=SurfacePicker",

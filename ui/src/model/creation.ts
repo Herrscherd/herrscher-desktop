@@ -16,7 +16,13 @@ import {
   spendMonthVerb,
 } from "./approvals";
 import { settleLimited } from "./concurrency";
-import { type ForgeIssue, type ForgePull, forgeIssuesVerb, forgePullsVerb } from "./forge";
+import {
+  type ForgeIssue,
+  type ForgePull,
+  forgeIssuesVerb,
+  forgePullsVerb,
+  isOpenItem,
+} from "./forge";
 import { type HostRow, hostRowsVerb } from "./hosts";
 import type { Listing, Reading } from "./listing";
 import { type MCPServerRow, mcpWeightVerb } from "./mcp";
@@ -54,12 +60,19 @@ export function loadBranches(language: Language, project: string): Promise<Readi
   return read(worktreeBranchesVerb, { project }, language);
 }
 
+async function openOnly<T extends Parameters<typeof isOpenItem>[0]>(
+  listing: Promise<Listing<T>>,
+): Promise<Listing<T>> {
+  const read = await listing;
+  return read.ok ? { ...read, items: read.items.filter(isOpenItem) } : read;
+}
+
 export function loadIssues(language: Language, project: string): Promise<Listing<ForgeIssue>> {
-  return list(forgeIssuesVerb, { project }, language);
+  return openOnly(list(forgeIssuesVerb, { project }, language));
 }
 
 export function loadPulls(language: Language, project: string): Promise<Listing<ForgePull>> {
-  return list(forgePullsVerb, { project }, language);
+  return openOnly(list(forgePullsVerb, { project }, language));
 }
 
 export function loadModels(language: Language): Promise<Listing<ModelOption>> {
