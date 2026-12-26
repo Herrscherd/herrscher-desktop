@@ -72,6 +72,8 @@ describe("surface menu rows", () => {
       issue: { number: 276 } as SurfaceFacts["session"]["issue"],
     };
     expect(linkedItemsOf(session).map(({ label }) => label)).toEqual(["#276"]);
+    const served = { ...session, surfaces: { ...noSurfaces, links: [thread] } };
+    expect(linkedItemsOf(served)).toEqual([thread]);
   });
 
   it("offer the editor as soon as the session has a folder here", () => {
