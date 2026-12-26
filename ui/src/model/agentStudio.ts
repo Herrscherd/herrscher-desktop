@@ -6,7 +6,17 @@ import { type DaemonVerb, verbAt } from "./commands";
 import { contentCall } from "./galleryArgv";
 import { decodeJson, isRow, optionalCount, positiveNumber, text, textList } from "./wire";
 
+export const botPaths = {
+  showBot: ["bot", "show"],
+  writeBot: ["bot", "set"],
+  placeBot: ["bot", "place"],
+  replaceToken: ["bot", "token"],
+  listBots: ["bot", "list"],
+  setDuo: ["bot", "duo"],
+} as const;
+
 const paths = {
+  ...botPaths,
   content: ["agent", "avatar", "content"],
   frame: ["agent", "avatar", "frame"],
   tries: ["agent", "avatar", "tries"],
@@ -33,6 +43,7 @@ export interface AgentStudio {
   positionalAvatar: boolean;
   positionalSoul: boolean;
   positionalCreate: boolean;
+  positionalBot: boolean;
 }
 
 export interface AvatarTries {
@@ -74,6 +85,7 @@ export const bareStudio: AgentStudio = {
   positionalAvatar: false,
   positionalSoul: false,
   positionalCreate: false,
+  positionalBot: false,
 };
 
 function banksOf(verbs: readonly DaemonVerb[]): string[] {
@@ -97,6 +109,7 @@ export function studioOf(verbs: readonly DaemonVerb[]): AgentStudio {
     positionalAvatar: takesOperands(verbs, agentFieldVerbs.avatar.path),
     positionalSoul: takesOperands(verbs, agentSetSoul.path),
     positionalCreate: takesOperands(verbs, agentCreate.path),
+    positionalBot: takesOperands(verbs, botPaths.writeBot),
   };
 }
 

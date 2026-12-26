@@ -6,7 +6,6 @@ import {
   type AgentEdit,
   type AgentValues,
   agentEdits,
-  botDraftsOf,
   budgetInput,
   changedParts,
   clearsFallbackModel,
@@ -14,10 +13,7 @@ import {
   colorPresets,
   copyEdits,
   editCall,
-  engineEdit,
   engineVendorOf,
-  followBotDrafts,
-  personaToSave,
   refusalMessage,
   saveAgentEdits,
   tagList,
@@ -235,27 +231,6 @@ describe("tagList", () => {
   });
 });
 
-describe("engineEdit", () => {
-  it("sends a trimmed engine value only when it moved", () => {
-    expect(engineEdit(profile, "model", " grok-4 ")).toEqual({
-      kind: "field",
-      field: "model",
-      value: "grok-4",
-    });
-    expect(engineEdit(profile, "model", profile.model)).toBeNull();
-  });
-
-  it("sends the budget when its amount moved, zero when cleared", () => {
-    expect(engineEdit(profile, "budget", "5")).toEqual({ kind: "budget", sessionCost: 5 });
-    expect(engineEdit(profile, "budget", "")).toEqual({ kind: "budget", sessionCost: 0 });
-  });
-
-  it("sends nothing for an unchanged or unreadable budget", () => {
-    expect(engineEdit({ ...profile, sessionCostBudget: 3 }, "budget", "3")).toBeNull();
-    expect(engineEdit(profile, "budget", "-1")).toBeNull();
-  });
-});
-
 describe("copyEdits", () => {
   it("copies only the fields the source sets", () => {
     const sparse: AgentProfile = {
@@ -422,45 +397,6 @@ describe("budgetInput", () => {
   });
 });
 
-describe("followBotDrafts", () => {
-  const shown = botDraftsOf(profile);
-
-  it("starts from the daemon values", () => {
-    expect(shown).toEqual({
-      persona: profile.soul,
-      account: profile.account,
-      budget: budgetInput(profile),
-    });
-  });
-
-  it("keeps the field being typed when saving another field reloads the profile", () => {
-    const typing = { ...shown, persona: "en cours de saisie" };
-    const saved = { ...profile, account: "autre", sessionCostBudget: 7 };
-    expect(followBotDrafts(typing, profile, saved)).toEqual({
-      persona: "en cours de saisie",
-      account: "autre",
-      budget: "7",
-    });
-  });
-
-  it("keeps a draft when a reload brings the same values in a new object", () => {
-    const typing = { ...shown, budget: "12" };
-    expect(followBotDrafts(typing, profile, { ...profile })).toEqual(typing);
-  });
-
-  it("follows the daemon again once the typed value has been saved", () => {
-    const saved = { ...profile, account: "autre" };
-    const drafts = followBotDrafts({ ...shown, account: "autre" }, profile, saved);
-    expect(followBotDrafts(drafts, saved, { ...saved, account: "encore" }).account).toBe("encore");
-  });
-
-  it("drops the drafts when the bot changes", () => {
-    const typing = { ...shown, persona: "en cours de saisie" };
-    const other = { ...profile, name: "autre", soul: "calme" };
-    expect(followBotDrafts(typing, profile, other).persona).toBe("calme");
-  });
-});
-
 describe("refusalMessage", () => {
   const translate = (key: string) => `tr:${key}`;
 
@@ -539,30 +475,5 @@ describe("argv", () => {
       "--session-cost=0",
     ]);
     expect(editArgv("rin", { kind: "budget", sessionCost: 2.5 })).toContain("--session-cost=2.5");
-  });
-});
-
-describe("personaToSave", () => {
-  const written = { ...profile, soul: "Ton calme.\n\nRéponds en français." };
-
-  it("keeps every line break of the edited persona", () => {
-    expect(personaToSave(written, "Ton calme.\n\nRéponds en anglais.\n- court")).toBe(
-      "Ton calme.\n\nRéponds en anglais.\n- court",
-    );
-  });
-
-  it("writes nothing when only the surrounding blanks differ", () => {
-    expect(personaToSave(written, "Ton calme.\n\nRéponds en français.\n")).toBeNull();
-  });
-
-  it("writes nothing when the persona file itself ends with a line break", () => {
-    const saved = { ...profile, soul: "Ton calme.\n" };
-    expect(personaToSave(saved, saved.soul)).toBeNull();
-  });
-
-  it("writes a persona whose line breaks alone changed", () => {
-    expect(personaToSave(written, "Ton calme. Réponds en français.")).toBe(
-      "Ton calme. Réponds en français.",
-    );
   });
 });

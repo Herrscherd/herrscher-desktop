@@ -576,7 +576,6 @@ const settingsPages = {
   ReglagesSurfaces: "surfaces",
   ReglagesPlanification: "schedules",
   ReglagesPasserelles: "passerelles",
-  ReglagesBots: "bots",
   ReglagesEditeurs: "editors",
   ReglagesForges: "forges",
   ReglagesDrives: "drives",
@@ -601,7 +600,6 @@ const agentPages: Record<string, { agent: string; agentTab: AgentTab }> = {
   AgentOutils: { agent: "Rin", agentTab: "tools" },
   AgentSkills: { agent: "Rin", agentTab: "skills" },
   AgentMemoire: { agent: "Rin", agentTab: "memory" },
-  AgentBots: { agent: "Companion", agentTab: "bots" },
   AgentSessions: { agent: "Rin", agentTab: "sessions" },
   AgentSansSession: { agent: "Pixel", agentTab: "sessions" },
 };

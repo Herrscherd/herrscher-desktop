@@ -1,5 +1,6 @@
 import { colorPresets } from "../model/agentFields";
 import { reviewAxes } from "../model/agentReview";
+import { botListCall } from "../model/botList";
 import type { FixtureOverlay, SessionFormSeed } from "../model/fixtureOverlay";
 import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
@@ -7,12 +8,16 @@ import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
 import type { NoticeArg, SessionPreviousAgent, SessionRow, ToolAccess } from "../protocol/types";
 import {
   type AgentProfileBasis,
+  agentBotsRefusedScreen,
+  agentBotsScreen,
   agentCreationScreen,
   agentProfileScreen,
   agentSoulScreen,
+  agentWithoutBotScreen,
   storedColors,
 } from "./agentProfile";
 import { hiddenAppIds, pickerBundles } from "./apps";
+import { botAgents, botSettingsVerbs, settingsBots } from "./bots";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
 import cursorMark from "./brands/cursor.svg?raw";
@@ -22,7 +27,10 @@ import githubMark from "./brands/github.svg?raw";
 import grokMark from "./brands/grok.svg?raw";
 import ollamaMark from "./brands/ollama.svg?raw";
 import openrouterMark from "./brands/openrouter.svg?raw";
+import slackMark from "./brands/slack.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
+import xMark from "./brands/x.svg?raw";
+import { lineOf, replyTo } from "./calls";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { dayMs, daysAgo, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
 import {
@@ -2483,6 +2491,24 @@ const readNotifications = [
   "fleet:1:127:worktree-pr|4",
 ];
 
+function botSettingsScreen(listed: object): FixtureScreen {
+  return {
+    kind: "section",
+    section: "bots",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
+      "commands --json": JSON.stringify([...daemonVerbs, ...botSettingsVerbs]),
+      "ui contributions --json": JSON.stringify([...fleetBrands, brandBundle("x", xMark)]),
+      "agent list --json": JSON.stringify(botAgents),
+      "models list --json": JSON.stringify({
+        models: [...modelList.models, { ...model("grok-4", "Grok 4"), vendor: "grok" }],
+      }),
+      ...replyTo(botListCall, listed),
+    },
+  };
+}
+
 function worktreesScreen(replies: Record<string, string>): FixtureScreen {
   return {
     kind: "section",
@@ -2501,6 +2527,16 @@ function worktreesScreen(replies: Record<string, string>): FixtureScreen {
   };
 }
 
+const agentsHealth = {
+  ...health,
+  checks: [
+    ...healthChecks.filter((check) => check.name !== "grok" && check.name !== "cursor"),
+    provider("grok", { maker: "xAI" }),
+    gateway("discord", "Discord", "ok"),
+    { ...gateway("telegram", "Telegram", "ok"), account: "@pixel_bot" },
+  ],
+};
+
 const agentsBasis: AgentProfileBasis = {
   sessionReplies: (rows) => sessionReplies(galleryRailProfile, rows),
   sessionOf: (name, agent, pullRequest) => ({
@@ -2512,15 +2548,7 @@ const agentsBasis: AgentProfileBasis = {
   profile: rinProfile,
   color: fuchsia ?? "",
   person: localPerson,
-  health: {
-    ...health,
-    checks: [
-      ...healthChecks.filter((check) => check.name !== "grok" && check.name !== "cursor"),
-      provider("grok", { maker: "xAI" }),
-      gateway("discord", "Discord", "ok"),
-      { ...gateway("telegram", "Telegram", "ok"), account: "@pixel_bot" },
-    ],
-  },
+  health: agentsHealth,
   approvals: mainApprovals,
   contributions: [...fleetBrands, ...galleryBundles],
   replies: {
@@ -2532,6 +2560,12 @@ const agentsBasis: AgentProfileBasis = {
       ],
     }),
   },
+};
+
+const agentBotsBasis: AgentProfileBasis = {
+  ...agentsBasis,
+  health: { ...agentsHealth, checks: [...agentsHealth.checks, gateway("slack", "Slack", "ok")] },
+  contributions: [...agentsBasis.contributions, brandBundle("slack", slackMark)],
 };
 
 export const fixtureScreens: Record<string, FixtureScreen> = {
@@ -2664,6 +2698,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   AgentProfil: agentProfileScreen(agentsBasis),
   ModeAgents: agentSoulScreen(agentsBasis),
   AgentNouveau: agentCreationScreen(agentsBasis),
+  AgentBots: agentBotsScreen(agentBotsBasis),
+  AgentBotsVide: agentWithoutBotScreen(agentBotsBasis),
+  AgentBotsRefuse: agentBotsRefusedScreen(agentBotsBasis),
   ReglagesProviders: {
     kind: "section",
     section: "providers",
@@ -2680,6 +2717,12 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
       ...sessionListReplies([executionSession]),
     },
+  },
+  ReglagesBots: botSettingsScreen(settingsBots),
+  ReglagesBotsVide: botSettingsScreen({ bots: [] }),
+  ReglagesBotsRefuse: {
+    ...botSettingsScreen(settingsBots),
+    refused: [lineOf(botListCall)],
   },
   ReglagesWorktrees: worktreesScreen(worktreesReplies),
   ReglagesWorktreesVide: worktreesScreen({

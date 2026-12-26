@@ -7,6 +7,7 @@ import type { AgentStudio } from "../model/agentStudio";
 import type { AgentOption } from "../model/agents";
 import type { AgentTab } from "../model/agentTabs";
 import type { AgentWorkbench, PendingProfile } from "../model/agentWorkbench.svelte";
+import { BotBench } from "../model/botBench.svelte";
 import { loadSkills } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import type { GatewayCheck } from "../model/gateways";
@@ -25,6 +26,8 @@ import AgentProfileTab from "./AgentProfileTab.svelte";
 import AgentSaveBar from "./AgentSaveBar.svelte";
 import AgentSkills from "./AgentSkills.svelte";
 import AgentTools from "./AgentTools.svelte";
+import BotAside from "./BotAside.svelte";
+import BotSaveBar from "./BotSaveBar.svelte";
 import DuplicateAgent from "./DuplicateAgent.svelte";
 import FollowingSouls from "./FollowingSouls.svelte";
 import SoulAside from "./SoulAside.svelte";
@@ -112,6 +115,14 @@ const tabs = $derived.by((): { id: AgentTab; label: string; count?: number }[] =
 let viewportWidth = $state(window.innerWidth);
 const panelBelow = $derived(overlaysPanel(viewportWidth));
 const gateways = $derived(load.state === "ready" ? gatewaysOf(load.profile, gatewayChecks.map((check) => check.name)) : []);
+const bench = new BotBench({
+  language,
+  online: () => daemonOnline,
+  shown: () => tab === "bots",
+  studio: () => studio,
+  agent: () => name,
+  gateways: () => gateways,
+});
 const linkedGateways = $derived(gateways.filter((gateway) => gateway.linked).length);
 
 function countOf(count: number | undefined): { count?: number } {
@@ -225,7 +236,17 @@ function closeDuplicate(created: string | null) {
               />
             {/key}
           {:else if tab === "bots"}
-            <AgentBots values={load.pending.values} {gateways} checks={gatewayChecks} onchange={load.draft.change} />
+            <AgentBots
+              {bench}
+              name={load.profile.name}
+              values={load.pending.values}
+              {gateways}
+              checks={gatewayChecks}
+              {studio}
+              online={daemonOnline}
+              onchange={load.draft.change}
+              onlinked={() => void workbench.refresh()}
+            />
           {:else}
             <SoulEditor
               name={load.profile.name}
@@ -263,6 +284,9 @@ function closeDuplicate(created: string | null) {
         {#if load.state === "ready" && barShown}
           <AgentSaveBar pending={load.pending} saving={load.draft.saving} oncancel={load.draft.clear} onsave={save} />
         {/if}
+        {#if tab === "bots" && bench.dirty}
+          <BotSaveBar {bench} />
+        {/if}
       </Stack>
       {#if load.state === "ready" && tab === "soul"}
         <SoulAside
@@ -276,6 +300,15 @@ function closeDuplicate(created: string | null) {
           stacked={panelBelow}
           onlink={() => { tab = "bots"; }}
           onchange={load.draft.change}
+        />
+      {:else if load.state === "ready" && tab === "bots"}
+        <BotAside
+          {bench}
+          name={load.profile.name}
+          reply={load.pending.values.reply}
+          checks={gatewayChecks}
+          {studio}
+          stacked={panelBelow}
         />
       {:else if load.state === "ready"}
         <AgentPreview

@@ -9,6 +9,7 @@ export interface AgentOption {
   isDefault: boolean;
   tags: string[];
   backend: string;
+  model?: string;
   color: string;
   defaultReviewer?: boolean;
   description: string;
@@ -36,6 +37,7 @@ export function parseAgentList(json: string): AgentOption[] | null {
       isDefault: row.default === true,
       tags: textList(row, "tags"),
       backend: text(row, "backend"),
+      ...(text(row, "model") === "" ? {} : { model: text(row, "model") }),
       color: text(row, "color"),
       ...(row.defaultReviewer === true ? { defaultReviewer: true } : {}),
       description: text(row, "description"),

@@ -4,17 +4,19 @@ import { Stack, Text } from "../lib/ui";
 
 interface Props {
   title: string;
+  mark?: Snippet | undefined;
   description?: string | undefined;
   hint?: string | undefined;
   actions?: Snippet | undefined;
   children: Snippet;
 }
 
-let { title, description = undefined, hint = undefined, actions = undefined, children }: Props = $props();
+let { title, mark = undefined, description = undefined, hint = undefined, actions = undefined, children }: Props = $props();
 </script>
 
 <Stack direction="column" gapCss="var(--space-8)">
   <Stack direction="row" align="center" gapCss="var(--space-8)">
+    {@render mark?.()}
     <Text as="h2" size="md" weight={500} tone="mu" leading="body">{title}</Text>
     {#if hint !== undefined}
       <Text size="xs" tone="di">{hint}</Text>

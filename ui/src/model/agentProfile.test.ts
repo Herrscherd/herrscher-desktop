@@ -214,8 +214,8 @@ describe("gatewaysOf", () => {
         }),
       ),
     ).toEqual([
-      { kind: "discord", linked: true, conversations: ["1234", "5678"] },
       { kind: "telegram", linked: false, conversations: ["-99"] },
+      { kind: "discord", linked: true, conversations: ["1234", "5678"] },
     ]);
   });
 
@@ -288,12 +288,12 @@ describe("gatewaysOf with the daemon's gateway kinds", () => {
     tokens,
   });
 
-  it("lists every gateway the daemon runs, linked or not, once", () => {
+  it("lists every gateway the daemon runs once, in the order the daemon gives them", () => {
     expect(
       gatewaysOf(profile(["slack:C1"], { discord: true }), ["slack", "discord", "discord"]),
     ).toEqual([
-      { kind: "discord", linked: true, conversations: [] },
       { kind: "slack", linked: false, conversations: ["C1"] },
+      { kind: "discord", linked: true, conversations: [] },
     ]);
   });
 
