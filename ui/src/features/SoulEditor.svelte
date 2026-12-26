@@ -29,6 +29,7 @@ interface Props {
   cancellable: boolean;
   saving: boolean;
   savedBelow: boolean;
+  compact: boolean;
   onchange: (soul: string) => void;
   oncancel: () => void;
   onsave: () => void;
@@ -48,6 +49,7 @@ let {
   cancellable,
   saving,
   savedBelow,
+  compact,
   onchange,
   oncancel,
   onsave,
@@ -82,10 +84,10 @@ function reachPrompt(event: KeyboardEvent) {
 <svelte:window onkeydown={reachPrompt} />
 
 <Stack direction="column" grow>
-  <Toolbar label={t("agents.soul.file")} dense fid="agent-soul-bar">
+  <Toolbar label={t("agents.soul.file")} dense wrap={compact} fid="agent-soul-bar">
     <Icon glyph={FilePenLine} size={14} tone="mu" />
     <Text mono size="sm" lineHeight="var(--lh-17-4)" tone="fg">{t("agents.soul.file")}</Text>
-    <Stack direction="row" align="center" grow>
+    <Stack direction="row" align="center" grow minWidthCss="max-content">
       {#if change.count > 0}
         <Chip tone="ok" size="xs">
           {t(change.count === 1 ? "agents.soul.changed.one" : "agents.soul.changed.many", { count: change.count })}

@@ -50,6 +50,7 @@ let {
   .field.form {
     grid-template-columns: 120px minmax(0, 1fr);
     gap: var(--space-12);
+    flex: none;
     min-height: 44px;
     padding: var(--space-6) 0;
   }

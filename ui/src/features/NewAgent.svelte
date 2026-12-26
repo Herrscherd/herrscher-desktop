@@ -84,8 +84,8 @@ let engineKinds = $state<KindCheck[]>([]);
 let models = $state<ModelOption[]>([]);
 let accounts = $state<readonly AccountLogin[]>([]);
 let hosts = $state<HostRow[]>([]);
-let servers = $state<MCPRegistryRow[]>([]);
-let gateways = $state<GatewayCheck[]>([]);
+let servers = $state<MCPRegistryRow[] | null>(null);
+let gateways = $state<GatewayCheck[] | null>(null);
 let listingFailures = $state<Failure[]>([]);
 let loadingChoices = $state(true);
 
@@ -111,11 +111,11 @@ const hostNote = $derived(
   hosts.some((row) => row.nearImages && (row.local ? host === "" : row.name === host)),
 );
 const chosenServers = $derived(
-  servers
+  (servers ?? [])
     .filter((server) => toggledServers[server.name] ?? server.defaultUse)
     .map((server) => server.name),
 );
-const gateway = $derived(gateways.find((check) => check.name === pickedGateway)?.name ?? gateways[0]?.name ?? "");
+const gateway = $derived((gateways?.find((check) => check.name === pickedGateway) ?? gateways?.[0])?.name ?? "");
 const linksBots = $derived(studio.announced.has("setBot"));
 
 const slug = $derived(slugAgentName(name));
@@ -135,7 +135,7 @@ const draft = $derived<AgentDraft>({
 const plan = $derived(agentCreationPlan(draft));
 const command = $derived(planLine(plan, studio.positionalCreate));
 const created = $derived(outcome?.created === true);
-const ready = $derived(canCreateAgent(draft, taken) && !creating && !created);
+const ready = $derived(canCreateAgent(draft, taken) && !loadingChoices && !creating && !created);
 const locked = $derived(creating || created);
 
 const problem = $derived(agentNameProblem(name, taken));
@@ -172,7 +172,7 @@ const hostOptions = $derived<SelectOption[]>([
   ...remoteHostsOf(hosts).map((row) => ({ value: row.name, label: row.name })),
 ]);
 const gatewayOptions = $derived<SelectOption[]>(
-  gateways.map((check) => ({
+  (gateways ?? []).map((check) => ({
     value: check.name,
     label: [check.displayName || check.name, check.account].filter((part) => part !== "").join(", "),
   })),
@@ -194,13 +194,13 @@ onMount(() => {
 async function loadChoices() {
   loadingChoices = true;
   const failures: Failure[] = [];
-  function listed<T>(listing: Listing<T>): T[] {
+  function listed<T>(listing: Listing<T>): T[] | null {
     if (!listing.ok) {
       failures.push(listing.failure);
     }
-    return listing.ok ? listing.items : [];
+    return listing.ok ? listing.items : null;
   }
-  function readings<T>(reading: Reading<T[]>): T[] {
+  function readings<T>(reading: Reading<T[]>): T[] | null {
     return listed(reading.ok ? { ok: true, items: reading.value } : reading);
   }
   const [kindReading, modelListing, identities, hostListing, serverListing, gatewayReading] = await Promise.all([
@@ -211,11 +211,11 @@ async function loadChoices() {
     loadMCPRegistry(language),
     health.readGatewayChecks(language),
   ]);
-  engineKinds = readings(kindReading);
-  models = listed(modelListing);
+  engineKinds = readings(kindReading) ?? [];
+  models = listed(modelListing) ?? [];
   accounts = identities.logins;
-  hosts = listed(hostListing);
-  servers = listed(serverListing).filter((server) => server.status !== "disabled");
+  hosts = listed(hostListing) ?? [];
+  servers = listed(serverListing)?.filter((server) => server.status !== "disabled") ?? null;
   gateways = readings(gatewayReading);
   listingFailures = failures.filter(
     (failure, index) =>
@@ -250,6 +250,7 @@ async function create() {
 
 {#snippet engineMark()}<BrandMark name={vendor} size="mark" />{/snippet}
 {#snippet hostMark()}<Icon glyph={Laptop} size={13} />{/snippet}
+{#snippet unread()}<Text size="xs" tone="di">{t(loadingChoices ? "agents.create.listLoading" : "agents.create.listUnread")}</Text>{/snippet}
 {#snippet gatewayMark()}<BrandMark name={gateway} size="mark" />{/snippet}
 
 <Dialog compact title={t("agents.create.title")} closeLabel={t("agents.create.close")} onclose={close}>
@@ -302,7 +303,7 @@ async function create() {
   <Separator />
   <Field variant="form" term={t("agents.create.backend")}>
     <Stack direction="row" align="center" gapCss="var(--space-8)" wrap>
-      <Select bind:value={engine} framed width="230px" label={t("agents.create.backend")} groups={flat(engines)} disabled={locked} icon={vendor === "" ? undefined : engineMark} />
+      <Select bind:value={() => chosenEngine?.value ?? "", (next) => (engine = next)} framed width="230px" label={t("agents.create.backend")} groups={flat(engines)} disabled={locked} icon={vendor === "" ? undefined : engineMark} />
       {#if vendorAccounts.length > 0}
         <Select bind:value={() => account, (next) => (pickedAccount = next)} framed width="130px" label={t("agents.create.account")} groups={flat(accountOptions)} disabled={locked} />
       {/if}
@@ -320,10 +321,16 @@ async function create() {
     </Stack>
   </Field>
   <Field variant="form" tall term={t("agents.create.tools")}>
-    <AgentToolChoices {servers} chosen={chosenServers} disabled={locked} ontoggle={(server, on) => { toggledServers[server] = on; }} />
+    {#if servers === null}
+      {@render unread()}
+    {:else}
+      <AgentToolChoices {servers} chosen={chosenServers} disabled={locked} ontoggle={(server, on) => { toggledServers[server] = on; }} />
+    {/if}
   </Field>
   <Field variant="form" term={t("agents.create.bot")}>
-    {#if gateways.length === 0}
+    {#if gateways === null}
+      {@render unread()}
+    {:else if gateways.length === 0}
       <Text size="xs" tone="di">{t("agents.create.noGateway")}</Text>
     {:else}
       <Stack direction="column" gap={1}>
@@ -338,12 +345,14 @@ async function create() {
       </Stack>
     {/if}
   </Field>
+  <Stack direction="column" gapCss="var(--space-8)">
   {#if outcome !== null}
     <PlanFailures {outcome} notCreated={t("agents.create.notCreated")} partial={t("agents.create.partial", { name: slug })} />
   {/if}
   {#each listingFailures as failure (failure)}
     <Notice lead={failureLead(failure, t)} detail={failureDetail(failure, t)} />
   {/each}
+  </Stack>
   {#snippet footer()}
     <Icon glyph={SquareTerminal} size={13} tone="di" />
     <Text size="xs" tone="di" mono truncate width="100%" minWidth="0" title={command}>{command}</Text>

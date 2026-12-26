@@ -190,6 +190,31 @@ async function sessionBarFits(page: Page, fixture: string) {
   }
 }
 
+async function rowsKeepApart(page: Page, rows: string) {
+  await page.locator(rows).last().waitFor({ state: "attached" });
+  const overlaps = await page.locator(rows).evaluateAll((all) => {
+    const boxes = all
+      .map((row) => ({
+        label: row.textContent?.trim().slice(0, 30),
+        box: row.getBoundingClientRect(),
+      }))
+      .filter(({ box }) => box.width > 0);
+    return boxes.flatMap((one, index) =>
+      boxes
+        .slice(index + 1)
+        .filter(
+          (other) =>
+            Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left) > 1 &&
+            Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top) > 1,
+        )
+        .map((other) => `${one.label} / ${other.label}`),
+    );
+  });
+  if (overlaps.length > 0) {
+    throw new Error(`se chevauchent : ${overlaps.join(" | ")}`);
+  }
+}
+
 const settingsNarrowWidths = [360, 520, 720, 900];
 
 async function settingsPageFits(page: Page, fixture: string, prefix: string) {
@@ -1977,6 +2002,62 @@ const journeys: Journey[] = [
         () => button(page, "Décrire").click(),
         "fixture: agent soul write --prompt=Range mes sprites",
       );
+    },
+  ],
+  [
+    "la barre de l'âme passe à la ligne dans une fenêtre étroite",
+    async (page) => {
+      await page.setViewportSize({ width: 720, height: 900 });
+      await open(page, "ModeAgents");
+      await button(page, "Enregistrer").waitFor({ state: "visible" });
+      await rowsKeepApart(page, "[data-fid=agent-soul-bar] > *");
+      const right = await button(page, "Enregistrer").evaluate(
+        (save) => save.getBoundingClientRect().right,
+      );
+      if (right > 720) {
+        throw new Error(`Enregistrer finit à ${right} px`);
+      }
+    },
+  ],
+  [
+    "le nouvel agent garde ses rangées séparées dans une fenêtre étroite",
+    async (page) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await open(page, "AgentNouveau");
+      await dialog(page).getByText("imagebank", { exact: true }).first().waitFor();
+      await rowsKeepApart(page, "[role=dialog] dt, [role=dialog] dd > *");
+    },
+  ],
+  [
+    "sur une colonne, la liste mène à l'agent et l'agent ramène à la liste",
+    async (page) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await open(page, "ModeAgents");
+      const search = page.getByLabel("Chercher un agent");
+      await button(page, "Revenir à la liste des agents").click();
+      await search.waitFor({ state: "visible" });
+      await page.locator("[data-fid=agent-detail]").waitFor({ state: "hidden" });
+      await page
+        .getByRole("complementary", { name: "Tes agents" })
+        .getByRole("button", { name: /Rin/ })
+        .first()
+        .click();
+      await page.locator("[data-fid=agent-detail]").waitFor({ state: "visible" });
+      await search.waitFor({ state: "hidden" });
+    },
+  ],
+  [
+    "le nouvel agent n'annonce aucune absence tant que les listes se lisent",
+    async (page) => {
+      await open(page, "AgentNouveau&held=mcp");
+      await dialog(page).getByText("Chargement…", { exact: true }).first().waitFor();
+      if (
+        await dialog(page)
+          .getByText(/Aucun serveur MCP|Aucune passerelle/)
+          .count()
+      ) {
+        throw new Error("une absence est annoncée avant la lecture");
+      }
     },
   ],
 ];

@@ -43,6 +43,7 @@ interface Props {
   studio: AgentStudio;
   onopen: (name: string) => void;
   onnewsession: (name: string) => void;
+  onback?: (() => void) | undefined;
 }
 
 type Load =
@@ -60,6 +61,7 @@ let {
   studio,
   onopen,
   onnewsession,
+  onback = undefined,
   health,
   daemonOnline,
 }: Props = $props();
@@ -103,7 +105,7 @@ const tabs = $derived.by((): { id: AgentTab; label: string; count?: number }[] =
   { id: "tools", label: t("agents.tab.tools"), ...countOf(registry?.ok ? registry.items.length : undefined) },
   { id: "skills", label: t("agents.tab.skills"), ...countOf(skills?.ok ? skills.items.length : undefined) },
   { id: "memory", label: t("agents.tab.memory"), ...countOf(profile.value?.memoryCount ?? undefined) },
-  { id: "bots", label: t("agents.tab.bots"), count: linkedGateways },
+  { id: "bots", label: t("agents.tab.bots"), ...countOf(load.state === "ready" ? linkedGateways : undefined) },
   { id: "sessions", label: t("agents.tab.sessions"), count: sessionCount },
 ]);
 
@@ -156,11 +158,15 @@ function closeDuplicate(created: string | null) {
     profile={profile.value}
     {sessionCount}
     compact={panelBelow}
+    {onback}
     onduplicate={() => { duplicating = true; }}
     onsession={() => onnewsession(name)}
     onengine={() => { editingEngine = true; }}
     onsaved={() => void workbench.refresh()}
-    ondeleted={(deleted) => void workbench.deleted(deleted)}
+    ondeleted={(deleted) => {
+      onback?.();
+      void workbench.deleted(deleted);
+    }}
   />
   <Separator />
   <Tabs
@@ -229,6 +235,7 @@ function closeDuplicate(created: string | null) {
               cancellable={load.pending.dirty && !load.draft.saving}
               saving={load.draft.saving}
               savedBelow={barShown}
+              compact={panelBelow}
               onchange={(soul) => load.draft.change({ soul })}
               oncancel={load.draft.clear}
               onsave={save}
