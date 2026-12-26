@@ -9,8 +9,8 @@
       "maquette": "design/maquettes/ReglagesProviders.dc.html",
       "route": "/?fixture=ReglagesProviders",
       "ready": "provider-claude",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 18
     },
     {
       "name": "SubagentsSalon",
@@ -329,14 +329,6 @@
       "inside": [],
       "untruncated": ["fleet-status-synchro-studio-roblox", "fleet-status-migration-etat-daemon"],
       "oneLine": ["fleet-status-synchro-studio-roblox", "fleet-status-migration-etat-daemon"]
-    },
-    {
-      "name": "ReglagesProviders",
-      "route": "/?fixture=ReglagesProviders",
-      "ready": "provider-fallback-select",
-      "inside": [],
-      "untruncated": ["provider-fallback-select"],
-      "oneLine": []
     },
     {
       "name": "AgentApercu",

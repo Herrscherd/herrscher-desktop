@@ -182,7 +182,9 @@ async function providersPageFits(page: Page) {
     await page.locator('[data-fid="provider-claude-models"]').waitFor({ state: "visible" });
     const spilled = await page.evaluate(() => {
       const root = document.documentElement;
-      const cards = [...document.querySelectorAll('[data-fid^="provider-"]')];
+      const cards = [
+        ...document.querySelectorAll('[data-fid^="provider-"], [data-fid^="provider-"] *'),
+      ];
       return [
         ...(root.scrollWidth > root.clientWidth ? ["la page"] : []),
         ...cards
@@ -191,7 +193,7 @@ async function providersPageFits(page: Page) {
             const clipped = card.scrollWidth > card.clientWidth + 1 && card.clientWidth > 0;
             return clipped || box.right > root.clientWidth + 0.5;
           })
-          .map((card) => card.getAttribute("data-fid")),
+          .map((card) => card.closest("[data-fid]")?.getAttribute("data-fid")),
       ];
     });
     if (spilled.length > 0) {
@@ -211,7 +213,7 @@ async function redetectCloses(page: Page) {
 
 async function chooseForAccount(page: Page, index: number, action: string) {
   await button(page, "Actions du compte").nth(index).click();
-  await page.getByRole("menuitem", { name: action, exact: true }).click();
+  await page.getByRole("button", { name: action, exact: true }).click();
 }
 
 async function launchesWith(page: Page, ...flags: string[]) {
@@ -1338,6 +1340,29 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "ce qui suit un quota épuisé se choisit dans la page et part au daemon",
+    async (page) => {
+      await open(page, "ReglagesProviders");
+      const fallback = page.getByLabel("Quand le quota est épuisé", { exact: true });
+      const [shown, needed] = await fallback.evaluate((select) => [
+        select.clientWidth,
+        select.scrollWidth,
+      ]);
+      if (needed > shown) {
+        throw new Error(`le choix de repli est tronqué : ${needed} px pour ${shown}`);
+      }
+      await sends(
+        page,
+        async () => {
+          await fallback.selectOption("planned");
+        },
+        "config set",
+        "accounts.fallback",
+        "false",
+      );
+    },
+  ],
+  [
     "un modèle masqué et un effort choisi partent au daemon",
     async (page) => {
       await open(page, "ReglagesProviders");
@@ -1352,9 +1377,10 @@ const journeys: Journey[] = [
       await sends(
         page,
         () => models.getByRole("radio", { name: "max", exact: true }).click(),
-        "settings set claude",
-        "effort",
-        "max",
+        "settings set",
+        "--plugin=claude",
+        "--key=effort",
+        "--value=max",
       );
     },
   ],

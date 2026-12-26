@@ -97,7 +97,6 @@ function makeDefault(card: ProviderCard, account: AccountCard) {
       groups={fallbackGroups}
       framed
       tooltip
-      fid="provider-fallback-select"
       width="200px"
       shrinks
       bind:value={() => (fallbackRead.value === true ? "next" : "planned"), (next) => void write.run("fallback", () => setAccountFallback(next === "next", language))}
@@ -120,7 +119,9 @@ function makeDefault(card: ProviderCard, account: AccountCard) {
     >
       {#snippet content(loaded)}
         {#if loaded.limitsFailure !== null}
-          <Notice lead={t("providers.limits.failed")} detail={failureDetail(loaded.limitsFailure, t)} />
+          <Stack marginCss="0 0 var(--space-8)">
+            <Notice lead={t("providers.limits.failed")} detail={failureDetail(loaded.limitsFailure, t)} />
+          </Stack>
         {/if}
         {#each cards as card (card.name)}
           <ProviderPanel

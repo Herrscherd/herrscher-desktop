@@ -109,7 +109,7 @@ function actionsOf(account: AccountCard): MenuAction[] {
     </Stack>
 
     {#if open}
-      <Stack direction="column" gapCss="normal" fid={`provider-${card.name}-accounts`}>
+      <Stack block gapCss="normal" fid={`provider-${card.name}-accounts`}>
         <Stack wash="foot">
           <MetaBelow gapCss="0" paddingCss="var(--space-6) var(--space-14)" metaIndentCss="calc(var(--size-22) + var(--space-12))" divided>
             {#snippet lead()}
