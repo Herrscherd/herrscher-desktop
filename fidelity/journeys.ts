@@ -41,6 +41,23 @@ function picker(page: Page) {
   return page.locator('[data-fid="surface-popover"]');
 }
 
+function surfaceMenu(page: Page) {
+  return page.getByRole("dialog", { name: "Ouvrir une surface", exact: true });
+}
+
+function surfacePanel(page: Page) {
+  return page.locator('[data-fid="surface-panel"]');
+}
+
+async function terminalTop(page: Page) {
+  const box = await page.getByRole("tablist", { name: "Terminaux" }).boundingBox();
+  return box?.y ?? null;
+}
+
+async function surfaceTabIs(page: Page, name: string) {
+  await surfacePanel(page).getByRole("tab", { name, exact: true, selected: true }).waitFor();
+}
+
 function followMenu(page: Page) {
   return page.locator('[data-fid="follow-menu"]');
 }
@@ -729,12 +746,12 @@ const journeys: Journey[] = [
     },
   ],
   [
-    "le bouton d'en-tête annonce le sélecteur ouvert et le champ de recherche montre son focus",
+    "le bouton du rail annonce le sélecteur ouvert et le champ de recherche montre son focus",
     async (page) => {
       await open(page, "SurfacePicker");
       await page.keyboard.press("Escape");
       await picker(page).waitFor({ state: "detached" });
-      const opener = page.getByRole("button", { name: "Ouvrir une surface", exact: true });
+      const opener = page.locator("#rail-surfaces");
       await opener.and(page.locator('[aria-expanded="false"]')).focus();
       await page.keyboard.press("Enter");
       await opener.and(page.locator('[aria-expanded="true"]')).waitFor();
@@ -746,6 +763,124 @@ const journeys: Journey[] = [
       if (ring !== "solid") {
         throw new Error(`anneau de focus du champ : ${ring}`);
       }
+    },
+  ],
+  [
+    "le bouton d'en-tête ouvre le menu des surfaces, Échap le ferme et rend le focus",
+    async (page) => {
+      await open(page, "MainHote");
+      await page.keyboard.press("Escape");
+      const opener = page.locator('[aria-controls="surface-menu"]');
+      await opener.click();
+      await surfaceMenu(page).getByRole("listbox").and(page.locator(":focus")).waitFor();
+      await page.keyboard.press("Escape");
+      await surfaceMenu(page).waitFor({ state: "detached" });
+      await opener.and(page.locator(":focus")).waitFor();
+    },
+  ],
+  [
+    "le raccourci ouvre le menu, une lettre ouvre sa surface à côté de la conversation",
+    async (page) => {
+      await open(page, "SessionSuivre");
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Control+Shift+O");
+      await surfaceMenu(page).waitFor();
+      await page.keyboard.press("d");
+      await surfaceMenu(page).waitFor({ state: "detached" });
+      await surfaceTabIs(page, "Diff");
+      await button(page, "Ouvrir la revue").waitFor();
+    },
+  ],
+  [
+    "une surface que rien ne sert reste au menu, désactivée, avec sa raison",
+    async (page) => {
+      await open(page, "SessionSuivre");
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Control+Shift+O");
+      const row = surfaceMenu(page).locator('[data-fid="surface-row-browser"]');
+      await row.getByText("pas encore servi par le démon", { exact: true }).waitFor();
+      await row.and(page.locator('[disabled], [aria-disabled="true"]')).waitFor();
+      await page.keyboard.press("b");
+      await surfaceMenu(page).waitFor({ state: "visible" });
+      if ((await surfacePanel(page).count()) !== 0) {
+        throw new Error("une surface indisponible s'est ouverte");
+      }
+    },
+  ],
+  [
+    "les flèches et Entrée ouvrent à côté, Maj Entrée ouvre en plein écran puis Échap réduit",
+    async (page) => {
+      await open(page, "MainSurfaces");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await surfacePanel(page)
+        .getByRole("tab", { name: /^go test/, selected: true })
+        .waitFor();
+      await page.keyboard.press("Control+Shift+O");
+      await surfaceMenu(page).waitFor();
+      await page.keyboard.press("Shift+Enter");
+      await surfaceTabIs(page, "Navigateur");
+      await button(page, "Remettre à côté de la conversation").waitFor();
+      await page.keyboard.press("Escape");
+      await button(page, "Remettre à côté de la conversation").waitFor({ state: "detached" });
+      await surfaceTabIs(page, "Navigateur");
+    },
+  ],
+  [
+    "la discussion annexe ouvre une nouvelle session dans le même projet",
+    async (page) => {
+      await open(page, "MainSurfaces");
+      await page.keyboard.press("s");
+      await page.locator('[data-fid="branch-pill"], textarea').first().waitFor();
+      await surfaceMenu(page).waitFor({ state: "detached" });
+      await seen(page, "Nouvelle session");
+    },
+  ],
+  [
+    "le navigateur piloté rend la main et recharge, la commande non servie reste désactivée",
+    async (page) => {
+      await open(page, "MainPanneaux");
+      await sends(
+        page,
+        () => button(page, "Reprendre la main").click(),
+        "fixture: session browser release --name=hr-286",
+      );
+      await sends(
+        page,
+        () => button(page, "Recharger").click(),
+        "fixture: session browser reload --name=hr-286",
+      );
+      if (!(await surfacePanel(page).getByRole("button", { name: "Suivant" }).isDisabled())) {
+        throw new Error("« Suivant » devrait être désactivé");
+      }
+    },
+  ],
+  [
+    "le terminal change d'onglet et en ouvre un nouveau",
+    async (page) => {
+      await open(page, "MainPanneaux");
+      await surfacePanel(page).getByRole("tab", { name: /^vite/ }).click();
+      await seen(page, "VITE v8.0.0  ready in 312 ms");
+      await sends(
+        page,
+        () => button(page, "Nouveau terminal").click(),
+        "fixture: session terminal open --name=hr-286",
+      );
+    },
+  ],
+  [
+    "le panneau montre la PR, garde ses onglets et se ferme sur le panneau de la session",
+    async (page) => {
+      await open(page, "MainPanneaux");
+      const dockTop = await terminalTop(page);
+      await surfacePanel(page).getByRole("tab", { name: "#286", exact: true }).click();
+      await surfaceTabIs(page, "#286");
+      if ((await terminalTop(page)) !== dockTop) {
+        throw new Error("changer d'onglet déplace le terminal");
+      }
+      await surfacePanel(page).getByRole("button", { name: "Fermer le panneau" }).click();
+      await surfacePanel(page).waitFor({ state: "detached" });
+      await page.getByRole("radio", { name: "Git", exact: true }).waitFor();
     },
   ],
   [

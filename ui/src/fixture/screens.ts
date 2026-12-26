@@ -36,6 +36,7 @@ import {
   triageUnanswered,
   unreadMailReply,
 } from "./gallery";
+import drivenPage from "./img/driven-page.png?inline";
 import {
   daemonVerbs,
   healthReply,
@@ -1117,6 +1118,35 @@ interface FleetSession {
   announced?: AnnouncedRow;
 }
 
+interface AnnouncedSurfaces {
+  browser?: {
+    url: string;
+    driver?: "agent";
+    gesture?: { gesture: "click" | "fill" | "open"; target: string };
+    frame?: string;
+    actions: readonly string[];
+  };
+  terminals?: {
+    canOpen: boolean;
+    items: readonly {
+      id: string;
+      title: string;
+      driver?: "agent";
+      running?: boolean;
+      cursor?: boolean;
+      output: string;
+    }[];
+  };
+  files?: readonly string[];
+  links?: readonly {
+    kind: "issue" | "pullRequest" | "thread";
+    label: string;
+    url?: string;
+    gateway?: string;
+  }[];
+  device?: { name: string; kind: "emulator" | "physical"; frame?: string };
+}
+
 interface AnnouncedRow {
   taskDone?: boolean;
   role?: "review";
@@ -1124,6 +1154,7 @@ interface AnnouncedRow {
   activity?: string;
   previousAgentsTotal?: number;
   follows?: readonly { gateway: string; place?: string; threadCreatedAt?: string; level: string }[];
+  surfaces?: AnnouncedSurfaces;
 }
 
 function fleetExtras(session: FleetSession): Pick<SessionRow, "pullRequest" | "issue"> {
@@ -1930,6 +1961,62 @@ const followedDetails: Record<string, Partial<FleetSession>> = {
   },
 };
 
+const forgeRepo = "Herrscherd/herrscher";
+
+const sgr = (code: number, words: string) => `\u001b[${code}m${words}\u001b[0m`;
+
+function linkedIssue(number: number) {
+  return {
+    kind: "issue" as const,
+    label: `#${number}`,
+    url: `https://github.com/${forgeRepo}/issues/${number}`,
+  };
+}
+
+const schemaTestOutput = [
+  `${sgr(90, "$")} go test ./core/contracts/... -run Schema`,
+  sgr(2, "=== RUN   TestSchemaRoundTrip"),
+  sgr(32, "--- PASS: TestSchemaRoundTrip (0.04s)"),
+  sgr(2, "=== RUN   TestSchemaLegacyRejected"),
+  sgr(32, "--- PASS: TestSchemaLegacyRejected (0.01s)"),
+  "ok  \therrscher/core/contracts\t0.412s",
+  sgr(90, "$ "),
+].join("\n");
+
+const surfacedDetails: Record<string, Partial<FleetSession>> = {
+  ...mainDetails,
+  [mainSession]: {
+    ...mainDetails[mainSession],
+    announced: {
+      surfaces: {
+        browser: {
+          url: "http://localhost:5173/sessions/hr-286",
+          driver: "agent",
+          gesture: { gesture: "click", target: "Autoriser" },
+          frame: drivenPage,
+          actions: ["back", "reload", "inspect", "release"],
+        },
+        terminals: {
+          canOpen: true,
+          items: [
+            { id: "t1", title: "go test", driver: "agent", cursor: true, output: schemaTestOutput },
+            { id: "t2", title: "vite", running: true, output: "VITE v8.0.0  ready in 312 ms\n" },
+            { id: "t3", title: "zsh", cursor: true, output: "$ " },
+          ],
+        },
+        files: ["core/contracts/schema.go", "core/contracts/schema_test.go", "docs/protocol.md"],
+        links: [
+          linkedIssue(276),
+          linkedIssue(277),
+          { kind: "thread", label: "protocol-schema", gateway: "discord" },
+          { kind: "thread", label: "revue-286", gateway: "discord" },
+        ],
+        device: { name: "Pixel 9", kind: "emulator" },
+      },
+    },
+  },
+};
+
 const mainReplies: Record<string, string> = {
   ...threadReplies,
   ...fleetReplies(withDetails(mainDetails)),
@@ -1957,8 +2044,6 @@ const moveForecast = {
 function moveCheck(host: string): string {
   return `session move --name=${mainSession} --host=${host} --wait --check --json`;
 }
-
-const forgeRepo = "Herrscherd/herrscher";
 
 const mentionPulls = [
   {
@@ -2184,6 +2269,28 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { hostMove: true, visited: [fleetPlace] },
     events: mainTurns,
     replies: hostMoveReplies,
+  },
+  MainSurfaces: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { surfaceMenu: true, visited: [fleetPlace] },
+    events: mainTurns,
+    replies: { ...mainReplies, ...fleetReplies(withDetails(surfacedDetails)) },
+  },
+  MainPanneaux: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: {
+      surfacePanel: {
+        session: mainSession,
+        opened: ["browser", "diff", "pullRequest", "browser", "terminal"],
+      },
+      visited: [fleetPlace],
+    },
+    events: mainTurns,
+    replies: { ...mainReplies, ...fleetReplies(withDetails(surfacedDetails)) },
   },
   MainMention: {
     kind: "session",

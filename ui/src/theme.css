@@ -109,6 +109,8 @@
   --principal-tint: light-dark(rgba(0, 0, 0, 0.08), rgba(245, 245, 245, 0.133));
   --agent-tint: light-dark(rgba(124, 58, 237, 0.1), rgba(167, 139, 250, 0.12));
   --agent-soft: light-dark(#6726cd, #c4b5fd);
+  --pri-wash: light-dark(rgba(59, 82, 217, 0.08), rgba(77, 101, 242, 0.1));
+  --pri-line: light-dark(rgba(59, 82, 217, 0.25), rgba(77, 101, 242, 0.25));
   --sage: light-dark(#03684c, #34d399);
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
   --popover-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
@@ -167,6 +169,7 @@
   --share-2: light-dark(#5c5c5c, #a3a3a3);
   --share-3: light-dark(#919191, #6e6e6e);
   --faint: light-dark(#767676, #737373);
+  --off: light-dark(#8a8a8a, #5a5a5a);
   --rail-add: light-dark(#767676, #6e6e6e);
   --branch-merged: light-dark(#767676, #6e6e6e);
   --bank-unreviewed: light-dark(#919191, #6e6e6e);
@@ -212,6 +215,7 @@
   --lh-16-25: 16.25px;
   --lh-16-675: 16.675px;
   --lh-17-4: 17.4px;
+  --lh-18: 18px;
   --lh-18-125: 18.125px;
   --lh-19: 19px;
   --lh-19-575: 19.575px;
@@ -276,6 +280,7 @@
   --size-140: 140px;
   --size-150: 150px;
   --size-160: 160px;
+  --size-165: 165px;
   --size-196: 196px;
   --size-200: 200px;
   --size-210: 210px;
@@ -286,6 +291,8 @@
   --size-372: 372px;
   --size-380: 380px;
   --size-440: 440px;
+  --size-450: 450px;
+  --size-540: 540px;
   --size-560: 560px;
   --size-760: 760px;
   --size-840: 840px;

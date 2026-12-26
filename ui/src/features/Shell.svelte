@@ -31,9 +31,12 @@ import { appSessionDraft, type SessionForm } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
 import { paletteShortcutStep } from "../model/paletteShortcut";
 import { railSignals } from "../model/railSignals";
-import { nativeRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
+import { nativeRoute, reviewRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { ScreenActions } from "../model/screenActions.svelte";
+import { SessionSurfacesState } from "../model/sessionSurfacesState.svelte";
+import { isPanelSurface } from "../model/surfaceLayout";
+import type { SurfaceId } from "../model/surfaceMenu";
 import { SurfacePickerState } from "../model/surfacePicker.svelte";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentsView from "./AgentsView.svelte";
@@ -50,6 +53,7 @@ import PluginView from "./PluginView.svelte";
 import ReviewScreen from "./ReviewScreen.svelte";
 import SessionList from "./SessionList.svelte";
 import SessionPanel from "./SessionPanel.svelte";
+import SessionSurfacesPanel from "./SessionSurfacesPanel.svelte";
 import SettingsView from "./SettingsView.svelte";
 import StatusItems from "./StatusItems.svelte";
 import SubagentsView from "./SubagentsView.svelte";
@@ -85,7 +89,13 @@ const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
 const reviewersPanel = $derived(reviewScopeOf(registry.route) === "revue");
 const reviewTab = $derived(reviewTabOf(registry.route));
 const settingsOpen = $derived(registry.isRouteActive(nativeRoute("settings")));
-const surfaces = new SurfacePickerState();
+const picker = new SurfacePickerState();
+const surfaces = new SessionSurfacesState();
+const shownSurfaces = fixtureOverlay()?.surfacePanel;
+for (const surface of shownSurfaces?.opened ?? []) {
+  surfaces.show(shownSurfaces?.session ?? "", surface);
+}
+surfaces.menuOpen = fixtureOverlay()?.surfaceMenu ?? false;
 const screenActions = new ScreenActions();
 const subagentsScreen = $derived(
   registry.route.source === "native" && registry.route.view === "subagents"
@@ -145,6 +155,13 @@ const pluginTitle = $derived(
 const gallerySource = $derived(gallerySourceOf(pluginScreen?.root ?? null));
 const shortcutTargets = $derived(builtinShortcutTargets(platform, registry.shortcuts));
 const hasSelection = $derived(workspace.selected !== null);
+const surfaceSession = $derived(subagentsScreen === null ? workspace.selectedName : subagentsScreen.parent);
+const surfaceMenuReachable = $derived(
+  surfaceSession !== null &&
+    workspace.sessions.some((session) => session.name === surfaceSession) &&
+    !paletteOpen &&
+    (subagentsScreen !== null || (registry.isRouteActive(sessionsRoute) && !newSessionOpen)),
+);
 const signals = $derived(railSignals(workspace.sessions, workspace.approvals));
 const panes = $derived(visiblePanes({ ...layout, hasSelection }));
 const sidebarOverlay = $derived(collapsesSidebar(viewportWidth));
@@ -265,7 +282,13 @@ const actionHandlers = {
   togglePanel: () => {
     apply(afterPanelRequest(layout, hasSelection));
   },
+  openSurface: () => {
+    if (surfaceMenuReachable) {
+      surfaces.menuOpen = true;
+    }
+  },
   palette: () => {
+    surfaces.menuOpen = false;
     paletteOpen = !paletteOpen;
   },
   zoomIn: () => {
@@ -290,6 +313,33 @@ function runAction(action: ActionId) {
 function openDraft(form: SessionForm) {
   newSessionForm = form;
   openNewSession();
+}
+
+function openSurface(surface: SurfaceId, whole: boolean) {
+  if (surfaceSession === null) {
+    return;
+  }
+  workspace.select(surfaceSession);
+  if (surface === "aside") {
+    openDraft({ project: workspace.selected?.project ?? "" });
+    return;
+  }
+  if (surface === "diff" && whole) {
+    registry.open(reviewRoute("changes"));
+    return;
+  }
+  if (isPanelSurface(surface)) {
+    registry.open(sessionsRoute);
+    surfaces.show(surfaceSession, surface, whole);
+    apply({ ...layout, focused: false, panelOpen: true });
+  }
+}
+
+function closeSurfaces(session: string) {
+  surfaces.close(session);
+  if (panelOverlay) {
+    hidePanel();
+  }
 }
 
 function choosePaletteCommand(choice: PaletteChoice) {
@@ -404,20 +454,30 @@ onMount(() => {
 {/snippet}
 {#snippet sessionDetails()}
   {#if panes.panel && workspace.selected}
-    <SessionPanel
-      {registry}
-      {workspace}
-      session={workspace.selected}
-      overlay={panelOverlay}
-      onclose={hidePanel}
-    />
+    {@const session = workspace.selected}
+    {@const opened = surfaces.layoutOf(session.name)}
+    {#if opened !== null}
+      <SessionSurfacesPanel
+        {workspace}
+        {registry}
+        {session}
+        layout={opened}
+        overlay={panelOverlay}
+        onselect={(surface) => surfaces.select(session.name, surface)}
+        onadd={() => (surfaces.menuOpen = true)}
+        onshrink={() => surfaces.shrink(session.name)}
+        onclose={() => closeSurfaces(session.name)}
+      />
+    {:else}
+      <SessionPanel {registry} {workspace} {session} overlay={panelOverlay} onclose={hidePanel} />
+    {/if}
   {/if}
 {/snippet}
 <ShellColumn>
 {#snippet children()}
 <Frame>
   {#if !settingsOpen}
-    <AppRail {registry} {signals} firstRunEnabled={workspace.online} picker={surfaces} oncreateapp={createAppSession} />
+    <AppRail {registry} {signals} firstRunEnabled={workspace.online} {picker} oncreateapp={createAppSession} />
   {/if}
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
     <Pane label={t("conversation.label")}>
@@ -487,6 +547,7 @@ onMount(() => {
       focus={subagentsScreen.focus}
       mode={subagentsScreen.mode}
       {surfaces}
+      onsurface={openSurface}
       sidebarOpen={panes.list}
       {sidebarOverlay}
       panelOpen={panes.panel}
@@ -564,6 +625,7 @@ onMount(() => {
         ontogglepanel={() => apply(afterPanelRequest(layout, hasSelection))}
         onopenpalette={() => (paletteOpen = true)}
         {surfaces}
+        onsurface={openSurface}
         {registry}
         side={sessionDetails}
       />

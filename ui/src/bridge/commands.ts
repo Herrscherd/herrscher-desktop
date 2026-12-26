@@ -17,6 +17,7 @@ export const commands = {
 	imageFiles: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("image_files", { path }, options),
 	pickAvatarFile: (title: string, kinds: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pick_avatar_file", { title, kinds }, options),
 	openInEditor: (folder: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_in_editor", { folder }, options),
+	installedEditor: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("installed_editor", undefined, options),
 	attachFiles: (attached: number, options?: InvokeOptions) => __TAURI_INVOKE<PickedFiles>("attach_files", { attached }, options),
 	handOverFiles: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<void>("hand_over_files", { paths }, options),
 	discardFiles: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<void>("discard_files", { paths }, options),

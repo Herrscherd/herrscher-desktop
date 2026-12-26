@@ -16,7 +16,8 @@ interface Props {
   tabs: Tab[];
   active: Id;
   onselect: (id: Id) => void;
-  variant?: "stacked" | "bar" | "underline" | "pill";
+  variant?: "stacked" | "bar" | "underline" | "pill" | "flat";
+  compact?: boolean;
   wrap?: boolean;
   airy?: boolean;
   fill?: boolean;
@@ -25,7 +26,7 @@ interface Props {
   children?: Snippet;
 }
 
-let { id, label, tabs, active, onselect, variant = "stacked", wrap = false, airy = false, fill = false, lead, trail, children }: Props = $props();
+let { id, label, tabs, active, onselect, variant = "stacked", compact = false, wrap = false, airy = false, fill = false, lead, trail, children }: Props = $props();
 
 const buttons = $state<(HTMLButtonElement | undefined)[]>([]);
 
@@ -42,7 +43,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
 </script>
 
 {#snippet tablist()}
-  <div class="list" class:airy class:bar={variant === "bar"} class:underline={variant === "underline"} class:wrap class:pill={variant === "pill"} role="tablist" aria-label={label}>
+  <div class="list" class:airy class:bar={variant === "bar"} class:underline={variant === "underline"} class:wrap class:pill={variant === "pill"} class:flat={variant === "flat"} class:compact role="tablist" aria-label={label}>
     {#each tabs as tab, index (tab.id)}
       <button
         bind:this={buttons[index]}
@@ -60,7 +61,7 @@ function moveFocus(event: KeyboardEvent, index: number) {
   </div>
 {/snippet}
 
-{#if variant === "bar" || variant === "pill"}
+{#if variant === "bar" || variant === "pill" || variant === "flat"}
   {@render tablist()}
 {:else}
   <Stack direction="column" gap={variant === "underline" ? 0 : 3} grow>
@@ -168,6 +169,30 @@ function moveFocus(event: KeyboardEvent, index: number) {
     color: var(--mu);
   }
 
+  .list.flat {
+    min-width: 0;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    align-items: center;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .list.flat .tab {
+    height: var(--tab-height, 28px);
+    padding: 0 var(--space-10);
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    font: 400 var(--fs-12) / 1.45 var(--font);
+  }
+
+  .list.flat.compact {
+    --tab-height: 26px;
+  }
+
   .list.bar .tab {
     height: 22px;
     padding: 0 var(--space-8);
@@ -186,6 +211,14 @@ function moveFocus(event: KeyboardEvent, index: number) {
     border-radius: 0;
     font: 400 var(--fs-12-5) / 1 var(--font);
     color: var(--di);
+  }
+
+  .list.flat .tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .list.flat .tab[aria-selected="true"] {
+    background: var(--chip);
   }
 
   .list.bar .tab:hover {

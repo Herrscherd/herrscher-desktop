@@ -28,6 +28,7 @@ pub fn builder() -> Builder<Wry> {
             image_files::image_files,
             avatar_file::pick_avatar_file,
             editor::open_in_editor,
+            editor::installed_editor,
             attachments::attach_files,
             attachments::hand_over_files,
             attachments::discard_files

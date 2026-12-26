@@ -50,6 +50,7 @@ describe("built-in shortcuts", () => {
     expect(targets).toEqual([
       { id: "palette", shortcut: "Control+J" },
       { id: "focus", shortcut: null },
+      { id: "surfaces", shortcut: "Control+Shift+O" },
       { id: "zoomIn", shortcut: "Control+=" },
       { id: "zoomOut", shortcut: "Control+-" },
       { id: "zoomReset", shortcut: "Control+0" },
@@ -91,7 +92,14 @@ describe("built-in shortcut presses", () => {
   const targets = builtinShortcutTargets("Linux", {});
 
   it("runs the command bound to a press and ignores the other keys", () => {
-    expect(builtinShortcutIds).toEqual(["palette", "focus", "zoomIn", "zoomOut", "zoomReset"]);
+    expect(builtinShortcutIds).toEqual([
+      "palette",
+      "focus",
+      "surfaces",
+      "zoomIn",
+      "zoomOut",
+      "zoomReset",
+    ]);
     expect(commandForPress(targets, press("k", { ctrlKey: true }))).toBe("palette");
     expect(commandForPress(targets, press(".", { ctrlKey: true }))).toBe("focus");
     expect(commandForPress(targets, press("k"))).toBeUndefined();

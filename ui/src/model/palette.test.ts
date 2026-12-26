@@ -209,6 +209,7 @@ describe("buildPaletteEntries", () => {
       Reconnect: null,
       "Focus mode": "Meta+.",
       "Toggle panel": null,
+      "Open a surface": "Meta+Shift+O",
     });
   });
 
@@ -476,6 +477,7 @@ describe("palette scopes", () => {
       "Reconnect",
       "Focus mode",
       "Toggle panel",
+      "Open a surface",
     ]);
   });
 

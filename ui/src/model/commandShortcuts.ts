@@ -3,13 +3,21 @@ import { shortcutModifier } from "./focus";
 import { effectiveShortcut, type KeyPress, type ShortcutTarget, targetForPress } from "./shortcuts";
 import type { ZoomAction } from "./zoom";
 
-export const builtinShortcutIds = ["palette", "focus", "zoomIn", "zoomOut", "zoomReset"] as const;
+export const builtinShortcutIds = [
+  "palette",
+  "focus",
+  "surfaces",
+  "zoomIn",
+  "zoomOut",
+  "zoomReset",
+] as const;
 
 export type BuiltinShortcutId = (typeof builtinShortcutIds)[number];
 
 const builtinKeys = {
   palette: "K",
   focus: ".",
+  surfaces: "Shift+O",
   zoomIn: "=",
   zoomOut: "-",
   zoomReset: "0",

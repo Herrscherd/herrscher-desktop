@@ -121,6 +121,24 @@
       "maxPixelsDiffering": 6
     },
     {
+      "name": "MainSurfaces",
+      "maquette": "design/maquettes/MainSurfaces.dc.html",
+      "route": "/?fixture=MainSurfaces",
+      "ready": "surface-row-browser",
+      "maquetteReady": "div.pop[aria-label=\"Ouvrir une surface\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 7
+    },
+    {
+      "name": "MainPanneaux",
+      "maquette": "design/maquettes/MainPanneaux.dc.html",
+      "route": "/?fixture=MainPanneaux",
+      "ready": "surface-panel",
+      "maquetteReady": "aside.col",
+      "status": "conforme",
+      "maxPixelsDiffering": 6
+    },
+    {
       "name": "MainMention",
       "maquette": "design/maquettes/MainMention.dc.html",
       "route": "/?fixture=MainMention",

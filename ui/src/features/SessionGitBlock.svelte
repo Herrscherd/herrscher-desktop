@@ -1,15 +1,15 @@
 <script lang="ts">
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { ArrowUp, Button, Card, Chip, GitCommit, GitPullRequest, Notice, Spacer, Stack, SvgMark, Text, TextField } from "../lib/ui";
+import { ArrowUp, Button, Chip, GitCommit, GitPullRequest, Notice, Spacer, Stack, SvgMark, Text, TextField } from "../lib/ui";
 import gitMark from "../lib/ui/git-mark.svg?raw";
 import { loadCommits } from "../model/commits";
 import { daemonResource, readAbandonMilliseconds } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
-import { fileCountKey, fileStatusLetter, fileStatusTone, loadChangesSummary } from "../model/review";
+import { loadChangesSummary } from "../model/review";
 import { isSessionBusy, runSessionAction, settleSessionAction } from "../model/sessionAction";
 import { commitAll, loadSessionGit, markPullRequestReady, pushBranch } from "../model/sessionGit";
-import ChangeCounts from "./ChangeCounts.svelte";
+import ChangedFiles from "./ChangedFiles.svelte";
 
 interface PullRequestSummary {
   number: number;
@@ -125,23 +125,7 @@ async function confirmReady(): Promise<void> {
     </Stack>
   </Stack>
   {#if changes !== null}
-    <Card bare paddingCss="var(--space-4) 0">
-      <Stack direction="row" gap={2} align="center" paddingCss="var(--space-4) var(--space-10)">
-        <Stack grow>
-          <Text size="xs" tone="di" weight={500} truncate>{t("panel.changed")}, {t(fileCountKey(changes.totals.files), { files: changes.totals.files })}</Text>
-        </Stack>
-        <ChangeCounts added={changes.totals.added} removed={changes.totals.removed} />
-      </Stack>
-      {#each changes.files as file (file.path)}
-        <Stack direction="row" gap={2} align="center" height="var(--size-26)" paddingCss="0 var(--space-10)">
-          <Text size="xs" mono width="var(--size-10)" tone={fileStatusTone(file.status)}>{fileStatusLetter(file.status)}</Text>
-          <Stack grow>
-            <Text fontSize="var(--fs-11-5)" tone="title" mono truncate title={file.path}>{file.path}</Text>
-          </Stack>
-          <ChangeCounts added={file.added} removed={file.removed} />
-        </Stack>
-      {/each}
-    </Card>
+    <ChangedFiles {changes} />
   {/if}
   <Stack direction="row" gap={2}>
     <Button variant="outline" size="sm" grow icon={GitCommit} iconSize={13} disabled={busy || nothingToCommit} onclick={() => (composing = !composing)}>

@@ -1,3 +1,4 @@
+import type { Translate } from "../i18n";
 import type {
   SessionRow,
   ToolAccess,
@@ -10,6 +11,7 @@ import { validateSessionRow } from "../protocol/validators";
 import { sessions } from "../verbs/families";
 import { type FollowPlace, followPlacesOf } from "./followPlace";
 import { type ChecksState, type ChecksTone, checksTone, type PullRequestState } from "./pr";
+import { type SessionSurfaces, sessionSurfacesOf } from "./sessionSurfaces";
 import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
 export type SessionStatus = SessionRow["status"];
@@ -91,11 +93,18 @@ export interface Session {
   taskDone?: boolean;
   previousAgentsTotal?: number;
   follows?: FollowPlace[];
+  surfaces?: SessionSurfaces;
 }
 
 type AnnouncedFields = Pick<
   Session,
-  "openPullRequests" | "role" | "activity" | "taskDone" | "previousAgentsTotal" | "follows"
+  | "openPullRequests"
+  | "role"
+  | "activity"
+  | "taskDone"
+  | "previousAgentsTotal"
+  | "follows"
+  | "surfaces"
 >;
 
 function instant(value: string | undefined): number | null {
@@ -169,6 +178,7 @@ function announcedOf(row: Row): AnnouncedFields {
   const activity = text(row, "activity");
   const previousAgentsTotal = positiveNumber(row, "previousAgentsTotal");
   const follows = followPlacesOf(row);
+  const surfaces = sessionSurfacesOf(row);
   return {
     ...(openPullRequests === 0 ? {} : { openPullRequests }),
     ...(row.role === "review" ? { role: "review" } : {}),
@@ -176,6 +186,7 @@ function announcedOf(row: Row): AnnouncedFields {
     ...(row.taskDone === true ? { taskDone: true } : {}),
     ...(previousAgentsTotal === 0 ? {} : { previousAgentsTotal }),
     ...(follows.length === 0 ? {} : { follows }),
+    ...(surfaces === null ? {} : { surfaces }),
   };
 }
 
@@ -343,3 +354,8 @@ export function listedChecksOf(session: Session): { number: number; checks: Chec
 }
 
 export const sessionListVerb = sessions.read("list", parseSessionListing);
+
+export function hostTextOf(session: Pick<Session, "host" | "worktree">, t: Translate): string {
+  const host = session.host === "" ? t("composer.hostLocal") : session.host;
+  return session.worktree === "" ? host : t("panel.hostWorktree", { host });
+}
