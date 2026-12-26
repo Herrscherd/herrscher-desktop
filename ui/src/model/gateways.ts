@@ -1,5 +1,7 @@
 import type { HealthCheck, HealthSnapshot, HealthState, Notice } from "./health";
 
+export const builtinSurfaces = ["terminal", "web"] as const;
+
 export interface GatewayCheck {
   name: string;
   displayName: string;

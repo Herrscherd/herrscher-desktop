@@ -160,7 +160,6 @@ export {
   Shield,
   ShieldCheck,
   ShieldUser,
-  Smartphone,
   Sparkles,
   Split,
   Square,

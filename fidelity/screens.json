@@ -224,6 +224,14 @@
       "maxPixelsDiffering": 60
     },
     {
+      "name": "ReglagesPasserelles",
+      "maquette": "design/maquettes/ReglagesPasserelles.dc.html",
+      "route": "/?fixture=ReglagesPasserelles",
+      "ready": "gateway-install",
+      "status": "conforme",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "ReglagesWorktrees",
       "maquette": "design/maquettes/ReglagesWorktrees.dc.html",
       "route": "/?fixture=ReglagesWorktrees",

@@ -1,3 +1,4 @@
+import { builtinSurfaces } from "./gateways";
 import { type HealthSnapshot, kindsOfGroup } from "./health";
 import { vendorHealthGroup } from "./vendors";
 
@@ -11,8 +12,10 @@ export function settingsMark(
     return null;
   }
   if (section === "passerelles") {
-    const count = kindsOfGroup(snapshot, "gateways").length;
-    return count === 0 ? null : { kind: "count", count };
+    return {
+      kind: "count",
+      count: kindsOfGroup(snapshot, "gateways").length + builtinSurfaces.length,
+    };
   }
   if (section === "providers") {
     const needsCare = snapshot.checks.some(

@@ -33,6 +33,7 @@ function toggle(event: Event) {
     height: 16px;
     display: inline-flex;
     flex: none;
+    vertical-align: middle;
     cursor: pointer;
   }
 

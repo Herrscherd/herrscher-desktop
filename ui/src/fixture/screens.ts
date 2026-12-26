@@ -2,6 +2,7 @@ import { colorPresets } from "../model/agentFields";
 import { reviewAxes } from "../model/agentReview";
 import { botListCall } from "../model/botList";
 import type { FixtureOverlay, SessionFormSeed } from "../model/fixtureOverlay";
+import { gatewayListCall } from "../model/gatewayBoard";
 import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
 import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
@@ -51,6 +52,7 @@ import {
   triageUnanswered,
   unreadMailReply,
 } from "./gallery";
+import { gatewayVerbs, settingsGatewayList } from "./gateways";
 import drivenPage from "./img/driven-page.png?inline";
 import {
   daemonVerbs,
@@ -189,8 +191,6 @@ function gateway(name: string, displayName: string, state: CheckRow["state"]): C
 const settingsGateways = [
   gateway("discord", "Discord", "ok"),
   gateway("telegram", "Telegram", "ok"),
-  gateway("terminal", "Terminal intégré", "ok"),
-  gateway("web", "Web et téléphone", "ok"),
 ];
 
 const settingsHealth = { ...health, checks: [...healthChecks, ...settingsGateways] };
@@ -2509,6 +2509,23 @@ function botSettingsScreen(listed: object): FixtureScreen {
   };
 }
 
+function gatewaySettingsScreen(gateways: object[], listed: object | null): FixtureScreen {
+  return {
+    kind: "section",
+    section: "passerelles",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, gateways),
+      "commands --json": JSON.stringify(
+        listed === null ? daemonVerbs : [...daemonVerbs, ...gatewayVerbs],
+      ),
+      "ui contributions --json": JSON.stringify(fleetBrands),
+      "device list --json": JSON.stringify({ devices: pairedDevices }),
+      ...(listed === null ? {} : replyTo(gatewayListCall, listed)),
+    },
+  };
+}
+
 function worktreesScreen(replies: Record<string, string>): FixtureScreen {
   return {
     kind: "section",
@@ -2723,6 +2740,13 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesBotsRefuse: {
     ...botSettingsScreen(settingsBots),
     refused: [lineOf(botListCall)],
+  },
+  ReglagesPasserelles: gatewaySettingsScreen(settingsGateways, settingsGatewayList),
+  ReglagesPasserellesVide: gatewaySettingsScreen([], { gateways: [] }),
+  ReglagesPasserellesSansCommande: gatewaySettingsScreen(settingsGateways, null),
+  ReglagesPasserellesRefuse: {
+    ...gatewaySettingsScreen(settingsGateways, settingsGatewayList),
+    refused: [lineOf(gatewayListCall)],
   },
   ReglagesWorktrees: worktreesScreen(worktreesReplies),
   ReglagesWorktreesVide: worktreesScreen({
