@@ -64,6 +64,13 @@ describe("parseAgentBot", () => {
     ).toEqual([false, true]);
   });
 
+  it("hides a token the daemon did not mask", () => {
+    const shown = ["MTMx••••••a8Qz", "MTMx.clear.a8Qz", "MTMxMjg4NDAy•••"].map(
+      (token) => read({ gateway: "discord", application: { token } }).application?.token,
+    );
+    expect(shown).toEqual(["MTMx••••••a8Qz", "••••••", "••••••"]);
+  });
+
   it("refuses a bot without a gateway", () => {
     expect(parseAgentBot("{}")).toBeNull();
   });

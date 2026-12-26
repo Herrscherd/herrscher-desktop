@@ -208,6 +208,12 @@ function banner(row: Row): BotBanner | null {
       };
 }
 
+const maskedShape = /^[^•]{0,4}•+[^•]{0,4}$/;
+
+function maskedToken(token: string): string {
+  return token === "" || maskedShape.test(token) ? token : "••••••";
+}
+
 export function parseAgentBot(json: string): AgentBot | null {
   const row = decodeJson(json);
   if (!isRow(row) || text(row, "gateway") === "") {
@@ -237,7 +243,7 @@ export function parseAgentBot(json: string): AgentBot | null {
     })),
     application: section(row, "application", (application) => ({
       id: text(application, "id"),
-      token: text(application, "token"),
+      token: maskedToken(text(application, "token")),
       store: text(application, "store"),
       inviteUrl: text(application, "inviteUrl"),
       intents: rows(application, "intents", (intent) =>
