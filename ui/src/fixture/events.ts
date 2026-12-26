@@ -418,3 +418,65 @@ export function interleavedLines(turns: Record<string, FixtureFrame[]>): Array<[
     .sort((left, right) => left.sentAt - right.sentAt)
     .map(({ session, line }) => [session, line]);
 }
+
+function fleetNotice(
+  code: number,
+  text: string,
+  args: Record<string, string>,
+  frame: { seq: number; at_ms: number; session?: string },
+): FixtureFrame {
+  return {
+    t: "notice",
+    text,
+    notice: {
+      code,
+      args: Object.entries(args).map(([name, value]) => ({ name, kind: 1, value })),
+    },
+    ...frame,
+  };
+}
+
+const notifiedFrames: FixtureFrame[] = [
+  fleetNotice(127, "", { Key: "worktree-pr", Sessions: "4" }, { seq: 1, at_ms: at(9, 30) }),
+  fleetNotice(
+    132,
+    "",
+    {
+      Name: "clippy-vogt-interface",
+      Command: "go test -race",
+      Host: "build1",
+      Limit: String(6 * 1024 ** 3),
+    },
+    { seq: 2, at_ms: at(10, 15), session: "clippy-vogt-interface" },
+  ),
+  fleetNotice(
+    62,
+    "",
+    { Number: "284", Title: "Une session adoptée par sa passerelle y est annoncée" },
+    { seq: 3, at_ms: at(11, 42), session: mainSession },
+  ),
+  {
+    ...reply("", 0, at(13, 56, 40)),
+    session: "migration-etat-daemon",
+    seq: 4,
+    summary: { files: 3, tests: "passed", duration_ms: 6 * 60 * 1000, ready_to_push: true },
+  },
+  fleetNotice(
+    128,
+    "",
+    {
+      Name: mainSession,
+      Number: "286",
+      Test: "TestSchemaLegacy",
+      Platform: "ubuntu",
+      Failed: "1",
+      Total: "212",
+    },
+    { seq: 5, at_ms: at(13, 59, 40) },
+  ),
+];
+
+export const notifiedTurns: Record<string, FixtureFrame[]> = {
+  ...mainTurns,
+  "": notifiedFrames,
+};

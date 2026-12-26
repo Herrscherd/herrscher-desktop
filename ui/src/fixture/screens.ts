@@ -11,13 +11,21 @@ import codexMark from "./brands/codex.svg?raw";
 import cursorMark from "./brands/cursor.svg?raw";
 import discordMark from "./brands/discord.svg?raw";
 import geminiMark from "./brands/gemini.svg?raw";
+import githubMark from "./brands/github.svg?raw";
 import grokMark from "./brands/grok.svg?raw";
 import ollamaMark from "./brands/ollama.svg?raw";
 import openrouterMark from "./brands/openrouter.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { dayMs, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
-import { type FixtureFrame, mainSession, mainTurns, salonTurns, threadTurns } from "./events";
+import {
+  type FixtureFrame,
+  mainSession,
+  mainTurns,
+  notifiedTurns,
+  salonTurns,
+  threadTurns,
+} from "./events";
 import {
   browseParams,
   browseReplies,
@@ -28,7 +36,14 @@ import {
   triageUnanswered,
   unreadMailReply,
 } from "./gallery";
-import { healthReply, type PageBasis, pageReplies, pageScreens, worktree } from "./pages";
+import {
+  daemonVerbs,
+  healthReply,
+  type PageBasis,
+  pageReplies,
+  pageScreens,
+  worktree,
+} from "./pages";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
@@ -656,31 +671,8 @@ const branchChoices = {
 
 const branchesCommand = "worktree branches --project=herrscher --json";
 
-const newSessionReplies: Record<string, string> = {
-  "project list --json": JSON.stringify([
-    {
-      name: "herrscher",
-      abbrev: "HR",
-      repos: [branchChoices.repo],
-      reviewer: "Grok",
-      finish: "pull-request",
-    },
-    { name: "neublox", abbrev: "NB", repos: [] },
-    { name: "vogt", abbrev: "VG", repos: [] },
-    { name: "karamon", abbrev: "KM", repos: [] },
-  ]),
+const creationReplies: Record<string, string> = {
   [branchesCommand]: JSON.stringify(branchChoices),
-  "worktree list --json": JSON.stringify({
-    worktrees: [
-      worktree("state-legacy", branchChoices.repo, {
-        session: null,
-        branch: freeBranch,
-        size: 1.2 * 1024 ** 3,
-        freeSince: nowSeconds - 48 * hourSeconds,
-      }),
-      worktree(mainSession, branchChoices.repo, { branch: usedBranch }),
-    ],
-  }),
   "forge issues --project=herrscher --json": JSON.stringify({
     issues: [
       {
@@ -690,16 +682,6 @@ const newSessionReplies: Record<string, string> = {
         tasks: { done: 2, total: 9 },
       },
       { number: 209, title: "Budget de jetons par tour" },
-    ],
-  }),
-  "forge pulls --project=herrscher --json": JSON.stringify({
-    pullRequests: [
-      {
-        number: 279,
-        title: "Balayage de la machine à états",
-        head: "fix/state-machine-sweep",
-        author: "un contributeur",
-      },
     ],
   }),
   "skill list --json": JSON.stringify([
@@ -716,6 +698,43 @@ const newSessionReplies: Record<string, string> = {
       scope: "global",
     },
   ]),
+};
+
+const newSessionReplies: Record<string, string> = {
+  ...creationReplies,
+  "project list --json": JSON.stringify([
+    {
+      name: "herrscher",
+      abbrev: "HR",
+      repos: [branchChoices.repo],
+      reviewer: "Grok",
+      finish: "pull-request",
+    },
+    { name: "neublox", abbrev: "NB", repos: [] },
+    { name: "vogt", abbrev: "VG", repos: [] },
+    { name: "karamon", abbrev: "KM", repos: [] },
+  ]),
+  "worktree list --json": JSON.stringify({
+    worktrees: [
+      worktree("state-legacy", branchChoices.repo, {
+        session: null,
+        branch: freeBranch,
+        size: 1.2 * 1024 ** 3,
+        freeSince: nowSeconds - 48 * hourSeconds,
+      }),
+      worktree(mainSession, branchChoices.repo, { branch: usedBranch }),
+    ],
+  }),
+  "forge pulls --project=herrscher --json": JSON.stringify({
+    pullRequests: [
+      {
+        number: 279,
+        title: "Balayage de la machine à états",
+        head: "fix/state-machine-sweep",
+        author: "un contributeur",
+      },
+    ],
+  }),
   "health --json": JSON.stringify({
     ...health,
     checks: [...healthChecks, gateway("discord", "Discord #state", "ok")],
@@ -723,6 +742,7 @@ const newSessionReplies: Record<string, string> = {
 };
 
 const newSessionForm: SessionFormSeed = {
+  project: "herrscher",
   prompt: `Supprime les trois modes legacy du fichier d’état, voir #${legacyIssue} @core/internal/state/`,
   model: { id: "claude-opus-5-5", vendor: "claude", effort: "high" },
   account: "Personnel",
@@ -793,7 +813,6 @@ const modelMenuReplies: Record<string, string> = {
       claudeAccount("Clé API facturée", {
         authMode: "key",
         keyHint: "sk-ant…4f2a",
-        initial: "K",
       }),
       { ...usage("ChatGPT", "Plus", 12), vendor: "codex", authMode: "subscription" },
     ],
@@ -1401,7 +1420,6 @@ const fleetPlace: Place = { route: nativeRoute("fleet"), session: null };
 
 const newSessionOverlay = {
   newSession: true,
-  project: "herrscher",
   form: newSessionForm,
   visited: [fleetPlace],
 };
@@ -1580,27 +1598,30 @@ const threadDetails: Record<string, Partial<FleetSession>> = {
   },
 };
 
+const threadApprovals = [
+  {
+    id: "approbation-essais",
+    session: mainSession,
+    tool: "Bash",
+    subject: "go test ./core/contracts/... -run Schema",
+    always_rule: "go test",
+    age: 40_000_000_000,
+  },
+  {
+    id: "approbation-schema",
+    session: "schema-draft",
+    tool: "Bash",
+    subject: "go test ./core/contracts/...",
+    always_rule: "go test",
+    age: 40_000_000_000,
+  },
+  ...protocolApprovals.filter(({ id }) => id === "approbation-roblox"),
+];
+
 const threadReplies: Record<string, string> = {
   ...protocolReplies,
   ...fleetReplies(withDetails(threadDetails)),
-  "approve list --json": JSON.stringify([
-    {
-      id: "approbation-essais",
-      session: mainSession,
-      tool: "Bash",
-      subject: "go test ./core/contracts/... -run Schema",
-      always_rule: "go test",
-      age: 40_000_000_000,
-    },
-    {
-      id: "approbation-schema",
-      session: "schema-draft",
-      tool: "Bash",
-      subject: "go test ./core/contracts/...",
-      always_rule: "go test",
-      age: 40_000_000_000,
-    },
-  ]),
+  "approve list --json": JSON.stringify(threadApprovals),
 };
 
 const lineageDetails: Record<string, Partial<FleetSession>> = {
@@ -1984,6 +2005,40 @@ const pageBasis: PageBasis = {
   interfaceRejected: notice(interfaceCatalogCode),
 };
 
+const telegramSettings = {
+  plugin: "telegram",
+  settings: [
+    { key: "chats", kind: "text", label: "chats autorisés" },
+    { key: "token", kind: "secret", label: "jeton", secret: true },
+  ],
+};
+
+const discordSettings = {
+  plugin: "discord",
+  settings: [{ key: "token", kind: "secret", label: "jeton", secret: true }],
+};
+
+const fleetScreenReplies: Record<string, string> = {
+  ...protocolReplies,
+  "models list --json": JSON.stringify({
+    models: [
+      ...modelList.models,
+      { ...model("gpt-5.5", "gpt-5.5"), vendor: "codex" },
+      { ...model("grok-4", "Grok 4"), vendor: "grok" },
+      { ...model("gemini-3-pro", "Gemini 3 Pro"), vendor: "antigravity" },
+      { ...model("composer-2", "composer-2"), vendor: "cursor" },
+    ],
+  }),
+  "approve list --json": JSON.stringify(protocolApprovals),
+  "approve granted --json": JSON.stringify({ granted: 14, remote: 7 }),
+};
+
+const readNotifications = [
+  `pullRequestMerged:${mainSession}:284`,
+  "processKilled:clippy-vogt-interface:2",
+  "fleet:1:127:worktree-pr|4",
+];
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   EtatEnCours: {
     kind: "session",
@@ -2049,13 +2104,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    overlay: { newSession: true, branch: true, project: "herrscher", form: newSessionForm },
+    overlay: { newSession: true, branch: true, form: newSessionForm },
     events: mainTurns,
     replies: {
       ...mainReplies,
       ...newSessionReplies,
       [branchesCommand]: JSON.stringify({ ...branchChoices, acceptsBranchName: undefined }),
     },
+  },
+  NouvelleSessionVide: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { newSession: true },
+    events: mainTurns,
+    replies: { ...mainReplies, ...newSessionReplies, ...sessionAgents, ...modelMenuReplies },
   },
   NouvelleSessionSansProjet: {
     kind: "session",
@@ -2198,19 +2261,56 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     view: "fleet",
     overlay: { visited: [conversationPlace] },
     pinned: protocolPins,
+    replies: fleetScreenReplies,
+  },
+  Notifications: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: {
+      visited: [fleetPlace],
+      notifications: { read: readNotifications, toastLeft: 62 },
+    },
+    events: notifiedTurns,
     replies: {
-      ...protocolReplies,
-      "models list --json": JSON.stringify({
-        models: [
-          ...modelList.models,
-          { ...model("gpt-5.5", "gpt-5.5"), vendor: "codex" },
-          { ...model("grok-4", "Grok 4"), vendor: "grok" },
-          { ...model("gemini-3-pro", "Gemini 3 Pro"), vendor: "antigravity" },
-          { ...model("composer-2", "composer-2"), vendor: "cursor" },
-        ],
-      }),
-      "approve list --json": JSON.stringify(protocolApprovals),
-      "approve granted --json": JSON.stringify({ granted: 14, remote: 7 }),
+      ...mainReplies,
+      ...reviewModeChanges(pullRequestHead),
+      [`session pr comments --name=${mainSession} --json`]: "[]",
+      "health --json": JSON.stringify(followHealth),
+      "project list --json": JSON.stringify(
+        protocolProjects.map((project) =>
+          project.name === "herrscher" ? { ...project, repos: [branchChoices.repo] } : project,
+        ),
+      ),
+      "approve list --json": JSON.stringify([
+        ...threadApprovals,
+        ...protocolApprovals.filter(({ id }) => id === "approbation-roblox"),
+      ]),
+      "ui contributions --json": JSON.stringify([
+        ...fleetBrands,
+        ...galleryBundles,
+        brandBundle("github", githubMark),
+      ]),
+    },
+  },
+  Palette: {
+    kind: "view",
+    view: "fleet",
+    session: mainSession,
+    overlay: { palette: { query: "tele" }, visited: [conversationPlace] },
+    pinned: protocolPins,
+    replies: {
+      ...fleetScreenReplies,
+      ...fleetReplies(
+        withDetails({
+          [mainSession]: { announced: { follows: [{ gateway: "telegram", level: "agreements" }] } },
+        }),
+      ),
+      ...creationReplies,
+      "commands --json": JSON.stringify(daemonVerbs),
+      "health --json": JSON.stringify(followHealth),
+      "settings describe --plugin=discord --json": JSON.stringify(discordSettings),
+      "settings describe --plugin=telegram --json": JSON.stringify(telegramSettings),
     },
   },
   SessionSousAgents: {

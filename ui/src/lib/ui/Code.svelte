@@ -2,13 +2,14 @@
 import type { Snippet } from "svelte";
 
 interface Props {
+  size?: "md" | "sm";
   children: Snippet;
 }
 
-let { children }: Props = $props();
+let { size = "md", children }: Props = $props();
 </script>
 
-<code class="code">{@render children()}</code>
+<code class="code" data-size={size}>{@render children()}</code>
 
 <style>
   .code {
@@ -18,5 +19,9 @@ let { children }: Props = $props();
     border-radius: 4px;
     background: var(--code);
     color: var(--tx);
+  }
+
+  .code[data-size="sm"] {
+    font-size: var(--fs-10-5);
   }
 </style>

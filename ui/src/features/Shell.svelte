@@ -27,7 +27,7 @@ import { sessionBadge } from "../model/groups";
 import { collapsesSidebar, overlaysPanel } from "../model/layout";
 import { nameSetStorage, pinnedStorageKey, readNames } from "../model/nameSets";
 import { NavigationHistory, type Place } from "../model/navigation.svelte";
-import { appSessionDraft } from "../model/newSession";
+import { appSessionDraft, type SessionForm } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
 import { paletteShortcutStep } from "../model/paletteShortcut";
 import { railSignals } from "../model/railSignals";
@@ -70,10 +70,10 @@ let layout = $state<FocusState>({
   panelOpen: true,
 });
 let newSessionOpen = $state(fixtureOverlay()?.newSession ?? false);
-let newSessionAgent = $state("");
-let newSessionPrompt = $state("");
+let newSessionForm = $state.raw<SessionForm>({});
 let firstRunChecked = false;
-let paletteOpen = $state(fixtureOverlay()?.palette ?? false);
+let paletteOpen = $state(fixtureOverlay()?.palette !== undefined);
+const shownNotifications = fixtureOverlay()?.notifications;
 let sessionSearch = $state<HTMLInputElement | null>(null);
 let pinned = $state<ReadonlySet<string>>(readNames(nameSetStorage(), pinnedStorageKey));
 let viewportWidth = $state(window.innerWidth);
@@ -108,6 +108,13 @@ const listSelection = $derived.by(() => {
 });
 const history = new NavigationHistory(fixtureOverlay()?.visited);
 let settingsNavOpen = $state(false);
+
+if (shownNotifications !== undefined) {
+  untrack(() => {
+    workspace.readKeys = new Set(shownNotifications.read);
+    workspace.drawerOpen = true;
+  });
+}
 
 $effect(() => {
   const place = { route: registry.route, session: workspace.selectedName };
@@ -217,7 +224,7 @@ async function createAppSession() {
   if (draft !== null && (await workspace.createSession(draft)).kind === "created") {
     return;
   }
-  newSessionPrompt = prompt;
+  newSessionForm = { prompt };
   newSessionOpen = true;
 }
 
@@ -226,8 +233,7 @@ async function createSortSession(agent: string, prompt: string) {
   const created = draft !== null && (await workspace.createSession({ ...draft, agent })).kind === "created";
   registry.open(sessionsRoute);
   if (!created) {
-    newSessionAgent = agent;
-    newSessionPrompt = prompt;
+    newSessionForm = { agent, prompt };
     newSessionOpen = true;
   }
 }
@@ -281,6 +287,11 @@ function runAction(action: ActionId) {
   actionHandlers[action]();
 }
 
+function openDraft(form: SessionForm) {
+  newSessionForm = form;
+  openNewSession();
+}
+
 function choosePaletteCommand(choice: PaletteChoice) {
   paletteOpen = false;
   if (choice.kind === "select") {
@@ -293,6 +304,14 @@ function choosePaletteCommand(choice: PaletteChoice) {
   }
   if (choice.kind === "layout") {
     void registry.recallLayout(choice.name);
+    return;
+  }
+  if (choice.kind === "follow") {
+    void workspace.follow(choice.session, choice.row, choice.mode);
+    return;
+  }
+  if (choice.kind === "draft") {
+    openDraft(choice.form);
     return;
   }
   if (choice.kind === "account") {
@@ -454,7 +473,7 @@ onMount(() => {
         registry.open(sessionsRoute);
       }}
       onnewsession={(name) => {
-        newSessionAgent = name;
+        newSessionForm = { agent: name };
         registry.open(sessionsRoute);
         newSessionOpen = true;
       }}
@@ -523,16 +542,14 @@ onMount(() => {
     {#if newSessionOpen}
       <NewSession
         {workspace}
-        presetAgent={newSessionAgent}
-        presetPrompt={newSessionPrompt}
-        onaddprovider={(prompt) => {
-          newSessionPrompt = prompt;
+        preset={newSessionForm}
+        onaddprovider={(form) => {
+          newSessionForm = form;
           registry.open(settingsRoute("providers"));
         }}
         onclose={() => {
           newSessionOpen = false;
-          newSessionAgent = "";
-          newSessionPrompt = "";
+          newSessionForm = {};
         }}
       />
     {:else}
@@ -564,6 +581,8 @@ onMount(() => {
       accounts={workspace.usageLimits}
       contributed={registry.contributedActions}
       layouts={registry.persistent ? registry.layouts.map((layout) => layout.name) : []}
+      gatewayChecks={workspace.gatewayChecks}
+      brandMark={(kind) => registry.brandMark(kind)}
       settings={registry.settings}
       view={registry.route.view}
       offered={screenActions.offered}

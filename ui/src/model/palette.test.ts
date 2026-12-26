@@ -2,9 +2,15 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import { builtinShortcutTargets } from "./commandShortcuts";
 import type { DaemonVerb } from "./commands";
-import { terminalCommand } from "./follow";
+import type { GatewayCheck } from "./gateways";
 import type { SessionBadge } from "./groups";
-import { buildPaletteEntries, filterPaletteEntries, type PaletteEntry } from "./palette";
+import {
+  buildPaletteEntries,
+  filterPaletteEntries,
+  type PaletteEntry,
+  type PaletteSource,
+  paletteQueryOf,
+} from "./palette";
 import type { AccountLimits } from "./providers";
 import { buildSettings, type SettingsGroup, settingsRoute, type Text } from "./registry";
 import type { Session, SessionUsage } from "./sessions";
@@ -81,7 +87,40 @@ function entriesFor(
     settings,
     view,
     shortcuts: builtinShortcutTargets(platform, {}),
+    gatewayChecks: [],
+    gatewaySettings: new Map(),
   });
+}
+
+function entriesWith(current: Session | null, extra: Partial<PaletteSource>) {
+  return buildPaletteEntries({
+    sessions: [],
+    badgeOf: idleBadge,
+    now: NOW,
+    projects: [],
+    current,
+    accounts: [],
+    verbs: [],
+    translate,
+    label,
+    vendorName: (kind) => kind,
+    settings: buildSettings([]),
+    view: "sessions",
+    shortcuts: [],
+    gatewayChecks: [],
+    gatewaySettings: new Map(),
+    ...extra,
+  });
+}
+
+function gateway(name: string, displayName: string, state: GatewayCheck["state"]): GatewayCheck {
+  return { name, displayName, state, account: "", detail: null };
+}
+
+function labelsFor(entries: PaletteEntry[], typed: string, actionsOnly = false) {
+  return filterPaletteEntries(entries, paletteQueryOf(typed, actionsOnly)).map(
+    (entry) => entry.label,
+  );
 }
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
@@ -127,12 +166,12 @@ describe("buildPaletteEntries", () => {
     ]);
   });
 
-  it("puts the copy of the terminal command first when a session is current", () => {
+  it("copies the command that attaches a terminal to the current session", () => {
     const entries = entriesFor([claudeCurrent], [], claudeCurrent);
     expect(entries[0]).toMatchObject({
       group: "current",
       label: "Copy the terminal command",
-      command: { kind: "copy", text: terminalCommand },
+      command: { kind: "copy", text: "herrscher attach alpha" },
     });
     expect(entries.filter((entry) => entry.group === "current")).toHaveLength(1);
   });
@@ -207,7 +246,11 @@ describe("buildPaletteEntries", () => {
       "Linux x86_64",
       badgeKind("working"),
     ).filter((entry) => entry.group === "sessions");
-    expect(working).toMatchObject({ badge: "RS", statusLabel: "Working", statusTone: "info" });
+    expect(working).toMatchObject({
+      mark: { kind: "project", monogram: "RS" },
+      statusLabel: "Working",
+      statusTone: "info",
+    });
   });
 
   it("shows an approval the session waits for in warning colour", () => {
@@ -286,7 +329,7 @@ describe("account entries", () => {
         group: "accounts",
         label: "Continue with travail",
         detail: "Claude Team, 18% of quota",
-        badge: "T",
+        mark: { kind: "account", initial: "T", fill: "var(--title)" },
         statusLabel: null,
         note: "switches live",
         command: { kind: "account", session: "alpha", profile: "travail" },
@@ -330,21 +373,46 @@ describe("filterPaletteEntries", () => {
   );
 
   it("keeps the whole palette for an empty query", () => {
-    expect(filterPaletteEntries(entries, "")).toEqual(entries);
+    expect(filterPaletteEntries(entries, paletteQueryOf("", false))).toEqual(entries);
   });
 
   it("narrows the palette to the entries that match", () => {
-    expect(filterPaletteEntries(entries, "alpha").map((entry) => entry.label)).toEqual(["alpha"]);
+    expect(labelsFor(entries, "alpha")).toEqual(["alpha"]);
   });
 
   it("keeps the palette order between equally good matches", () => {
-    const labels = filterPaletteEntries(entries, "session").map((entry) => entry.label);
+    const labels = labelsFor(entries, "session");
     expect(labels).toEqual(["New session", "session overview", "session accounts"]);
   });
 
-  it("puts a closer match before a looser one", () => {
-    const labels = filterPaletteEntries(entries, "acc").map((entry) => entry.label);
-    expect(labels).toEqual(["PC access", "session accounts", "Providers and accounts"]);
+  it("keeps each group together and puts the group of the closest match first", () => {
+    const labels = labelsFor(entries, "acc");
+    expect(labels).toEqual(["PC access", "Providers and accounts", "session accounts"]);
+  });
+
+  it("hides scattered letters once a word starts with the query", () => {
+    expect(labelsFor(entries, "se")).toEqual([
+      "New session",
+      "MCP servers",
+      "Secrets",
+      "session overview",
+      "session accounts",
+    ]);
+    expect(labelsFor(entries, "sov")).toEqual(["session overview"]);
+  });
+
+  it("keeps the whole block of the current session as soon as one of its entries matches", () => {
+    const current = entriesWith(claudeCurrent, {
+      accounts: [account()],
+      gatewayChecks: [gateway("telegram", "Telegram", "ok")],
+    });
+    expect(labelsFor(current, "tele").slice(0, 4)).toEqual([
+      "Follow on Telegram",
+      "Transfer to Telegram",
+      "Copy the terminal command",
+      "Continue with travail",
+    ]);
+    expect(labelsFor(current, "mcp")).toEqual(["MCP servers"]);
   });
 
   it("finds a session through its title, which is its label", () => {
@@ -352,12 +420,123 @@ describe("filterPaletteEntries", () => {
       [session({ name: "alpha" }), session({ name: "gamma", title: "Synchro du studio Roblox" })],
       [overview, accounts],
     );
-    const labels = filterPaletteEntries(titled, "roblox").map((entry) => entry.label);
+    const labels = labelsFor(titled, "roblox");
     expect(labels).toEqual(["Synchro du studio Roblox"]);
   });
 
   it("returns nothing when no entry matches", () => {
-    expect(filterPaletteEntries(entries, "zzz")).toEqual<PaletteEntry[]>([]);
+    expect(labelsFor(entries, "zzz")).toEqual([]);
+  });
+});
+
+describe("palette scopes", () => {
+  const skill = {
+    name: "learned/worktree-pr",
+    label: "worktree-pr",
+    owner: "",
+    origin: "learned",
+    description: "Open a pull request",
+    state: "active",
+    approved: true,
+    lastSeen: null,
+    path: "",
+    scope: "",
+    offered: true,
+  };
+  const issue = { number: 277, title: "Freeze the schema", branch: "feat/schema", tasks: null };
+  const entries = entriesWith(claudeCurrent, {
+    verbs: [overview],
+    skills: [skill],
+    issues: [issue],
+  });
+
+  it("keeps skills and issues out of the unprefixed list", () => {
+    const groups = filterPaletteEntries(entries, paletteQueryOf("", false)).map(
+      ({ group }) => group,
+    );
+    expect(groups).toContain("commands");
+    expect(groups).not.toContain("skills");
+    expect(groups).not.toContain("issues");
+  });
+
+  it.each([
+    [">", ["session overview"]],
+    [">over", ["session overview"]],
+    ["/", ["worktree-pr"]],
+    ["#277", ["Freeze the schema"]],
+    ["#999", []],
+  ])("limits %s to its own group", (typed, labels) => {
+    expect(labelsFor(entries, typed)).toEqual(labels);
+  });
+
+  it("keeps only what acts on the app once limited to actions", () => {
+    expect(labelsFor(entries, "", true)).toEqual([
+      "Copy the terminal command",
+      "New session",
+      "Reconnect",
+      "Focus mode",
+      "Toggle panel",
+    ]);
+  });
+
+  it("drafts a session with the chosen skill", () => {
+    expect(entryNamed(entries, "worktree-pr")?.command).toEqual({
+      kind: "draft",
+      form: { project: "herrscher", prompt: "/worktree-pr " },
+    });
+  });
+
+  it("drafts a session on the branch of the chosen issue", () => {
+    expect(entryNamed(entries, "Freeze the schema")?.command).toEqual({
+      kind: "draft",
+      form: {
+        project: "herrscher",
+        prompt: "#277 Freeze the schema",
+        branch: { name: "feat/schema", origin: "issue" },
+      },
+    });
+  });
+});
+
+describe("gateways in the palette", () => {
+  const checks = [
+    gateway("discord", "Discord #protocole", "ok"),
+    gateway("telegram", "Telegram @herrscher_bot", "ok"),
+    gateway("slack", "Slack", "off"),
+  ];
+  const followed = session({
+    gateways: ["discord"],
+    follows: [{ gateway: "telegram", place: "", threadCreatedAt: null, level: "agreements" }],
+  });
+
+  it("offers to follow or transfer on ready gateways that do not follow the session yet", () => {
+    const entries = entriesWith(followed, { gatewayChecks: checks }).filter(
+      ({ command }) => command.kind === "follow",
+    );
+    expect(entries.map((entry) => [entry.label, entry.detail])).toEqual([
+      ["Follow on Telegram", "@herrscher_bot, approvals and ends of turn"],
+      ["Transfer to Telegram", "the app becomes read-only"],
+    ]);
+    expect(entries.map(({ command }) => command)).toMatchObject([
+      { session: "alpha", mode: "mirror", row: { name: "telegram" } },
+      { session: "alpha", mode: "transfer", row: { name: "telegram" } },
+    ]);
+  });
+
+  it("names the display surface of the gateway that follows a session", () => {
+    const entries = entriesWith(null, { sessions: [followed], gatewayChecks: checks });
+    expect(entries.find(({ group }) => group === "sessions")?.detail).toBe("followed on Discord");
+  });
+
+  it("opens the gateway settings with the labels of the settings of each gateway", () => {
+    const entries = entriesWith(null, {
+      gatewayChecks: checks,
+      gatewaySettings: new Map([["telegram", ["allowed chats", "token"]]]),
+    });
+    expect(entryNamed(entries, "Gateways, Telegram")).toMatchObject({
+      detail: "allowed chats, token",
+      command: { kind: "settings", section: "passerelles" },
+    });
   });
 });
 
@@ -401,11 +580,16 @@ describe("settings group", () => {
     const mcp = settingsEntries().find(
       (entry) => entry.command.kind === "settings" && entry.command.section === "mcp",
     );
-    expect(mcp).toMatchObject({ label: "MCP servers", detail: "", badge: null, note: null });
+    expect(mcp).toMatchObject({
+      label: "MCP servers",
+      detail: "",
+      mark: { kind: "section", section: "mcp" },
+      note: null,
+    });
   });
 
   it("is found by a query on its section name", () => {
-    const labels = filterPaletteEntries(settingsEntries(), "mcp").map((entry) => entry.label);
+    const labels = labelsFor(settingsEntries(), "mcp");
     expect(labels).toEqual(["MCP servers"]);
   });
 });
@@ -427,6 +611,8 @@ describe("saved layouts in the palette", () => {
       now: NOW,
       shortcuts: builtinShortcutTargets("Linux", {}),
       layouts: ["Focus", "Review"],
+      gatewayChecks: [],
+      gatewaySettings: new Map(),
     }).filter((entry) => entry.command.kind === "layout");
     expect(entries.map((entry) => entry.label)).toEqual(["Focus", "Review"]);
     expect(entries[1]?.command).toEqual({ kind: "layout", name: "Review" });

@@ -58,6 +58,7 @@ onMount(() => {
 <div class="scrim" bind:this={scrim}>
   <div
     class="panel"
+    data-fid="palette"
     role="dialog"
     aria-modal="true"
     aria-label={label}
@@ -65,14 +66,16 @@ onMount(() => {
     bind:this={panel}
     onmousedown={keepFocusOnPress}
   >
-    <div class="search">
-      {@render search()}
-    </div>
-    <div class="body">
-      {@render children()}
-    </div>
-    <div class="foot">
-      {@render footer()}
+    <div class="column">
+      <div class="search">
+        {@render search()}
+      </div>
+      <div class="body">
+        {@render children()}
+      </div>
+      <div class="foot">
+        {@render footer()}
+      </div>
     </div>
   </div>
 </div>
@@ -91,15 +94,18 @@ onMount(() => {
 
   .panel {
     width: min(600px, 100%);
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
     border: 1px solid var(--line2);
     border-radius: var(--r-md);
     background: var(--pop);
     box-shadow: var(--popover-shadow);
     overflow: hidden;
     animation: enter var(--motion) ease-out;
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - var(--space-120) - var(--space-16) - 2px);
   }
 
   @keyframes enter {

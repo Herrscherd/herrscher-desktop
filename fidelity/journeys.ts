@@ -147,7 +147,190 @@ async function launchesWith(page: Page, ...flags: string[]) {
   }
 }
 
+function notifications(page: Page) {
+  return page.getByRole("dialog", { name: "Notifications", exact: true });
+}
+
+function palette(page: Page) {
+  return page.getByRole("dialog", { name: "Palette de commandes", exact: true });
+}
+
+function paletteField(page: Page) {
+  return palette(page).getByRole("combobox");
+}
+
+function paletteOption(page: Page, name: RegExp) {
+  return palette(page).getByRole("option", { name });
+}
+
+async function draftKeeps(page: Page, prompt: string) {
+  await palette(page).waitFor({ state: "detached" });
+  const field = page.locator("textarea").first();
+  await field.waitFor({ state: "visible" });
+  const written = await field.inputValue();
+  if (written !== prompt) {
+    throw new Error(`la consigne est « ${written} » au lieu de « ${prompt} »`);
+  }
+}
+
 const journeys: Journey[] = [
+  [
+    "la palette suit la session sur Telegram, ou la lui transfère",
+    async (page) => {
+      const command = ["session follow", "--name=hr-286", "--gateway=telegram"];
+      await open(page, "Palette");
+      await sends(
+        page,
+        () => paletteOption(page, /^Suivre sur Telegram/).click(),
+        ...command,
+        "--mode=mirror",
+        "--level=agreements",
+      );
+      await palette(page).waitFor({ state: "detached" });
+      await open(page, "Palette");
+      await sends(
+        page,
+        () => paletteOption(page, /^Transférer vers Telegram/).click(),
+        ...command,
+        "--mode=transfer",
+      );
+    },
+  ],
+  [
+    "la palette ouvre les réglages de la passerelle trouvée par ses mots",
+    async (page) => {
+      await open(page, "Palette");
+      await paletteOption(page, /^Passerelles, Telegram/).click();
+      await palette(page).waitFor({ state: "detached" });
+      await page
+        .getByRole("heading", { name: "Passerelles", exact: true })
+        .first()
+        .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "Tab limite la palette aux actions, un second Tab ramène tout",
+    async (page) => {
+      await open(page, "Palette");
+      const settings = paletteOption(page, /^Passerelles, Telegram/);
+      await settings.waitFor({ state: "visible" });
+      await paletteField(page).press("Tab");
+      await settings.waitFor({ state: "detached" });
+      await paletteOption(page, /^Suivre sur Telegram/).waitFor({ state: "visible" });
+      await paletteField(page).press("Tab");
+      await settings.waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "une skill choisie après / ouvre une session prête à l'appeler",
+    async (page) => {
+      await open(page, "Palette");
+      await paletteField(page).fill("/pr");
+      await paletteOption(page, /^pr-job/).click();
+      await draftKeeps(page, "/pr-job ");
+    },
+  ],
+  [
+    "une issue choisie après # ouvre une session qui la nomme, sur sa branche",
+    async (page) => {
+      await open(page, "Palette");
+      await paletteField(page).fill("#277");
+      await paletteOption(page, /Fin du legacy dans le fichier d’état/).click();
+      await draftKeeps(page, "#277 Fin du legacy dans le fichier d’état");
+      await launchesWith(page, "277-etat-legacy");
+    },
+  ],
+  [
+    "une demande d'accord se tranche depuis les notifications",
+    async (page) => {
+      for (const [label, answer] of [
+        ["Autoriser", "approve allow"],
+        ["Refuser", "approve deny"],
+      ] as const) {
+        await open(page, "Notifications");
+        const act = notifications(page).getByRole("button", { name: label, exact: true });
+        await sends(page, () => act.click(), answer, "approbation-roblox");
+      }
+    },
+  ],
+  [
+    "une CI rouge se renvoie à l'agent avec le nom du test, et devient lue",
+    async (page) => {
+      await open(page, "Notifications");
+      const row = notifications(page).getByRole("article", {
+        name: "CI rouge sur #286",
+        exact: true,
+      });
+      const act = row.getByRole("button", { name: "Renvoyer à l’agent", exact: true });
+      await sends(page, () => act.click(), "session send", "TestSchemaLegacy");
+    },
+  ],
+  [
+    "Tout marquer comme lu vide le compteur sans vider la liste",
+    async (page) => {
+      await open(page, "Notifications");
+      const panel = notifications(page);
+      await panel
+        .getByRole("radio", { name: "À traiter 2", exact: true })
+        .waitFor({ state: "visible" });
+      await panel.getByRole("button", { name: "Tout marquer comme lu", exact: true }).click();
+      await panel
+        .getByRole("radio", { name: "À traiter", exact: true })
+        .waitFor({ state: "visible" });
+      await panel.getByText("CI rouge sur #286", { exact: true }).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "les filtres des notifications gardent les échecs, ou les PR",
+    async (page) => {
+      await open(page, "Notifications");
+      const panel = notifications(page);
+      const killed = panel.getByText("Process tué par le plafond, non relancé", { exact: true });
+      const merged = panel.getByText("PR #284 fusionnée", { exact: true });
+      await panel.getByRole("radio", { name: "Échecs", exact: true }).click();
+      await merged.waitFor({ state: "detached" });
+      await killed.waitFor({ state: "visible" });
+      await panel.getByRole("radio", { name: "PR", exact: true }).click();
+      await killed.waitFor({ state: "detached" });
+      await merged.waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "Ne pas déranger se règle au pied des notifications et s'enregistre",
+    async (page) => {
+      await open(page, "Notifications");
+      const quiet = notifications(page).getByRole("switch", {
+        name: "Ne pas déranger",
+        exact: true,
+      });
+      await sends(page, () => quiet.click(), "profile", "quiet");
+    },
+  ],
+  [
+    "le log d'une CI rouge ouvre les checks, une skill à valider ouvre la mémoire",
+    async (page) => {
+      await open(page, "Notifications");
+      await notifications(page).getByRole("button", { name: "Voir le log", exact: true }).click();
+      await page
+        .getByRole("radio", { name: "Checks", exact: true, checked: true })
+        .waitFor({ state: "visible" });
+      await notifications(page).waitFor({ state: "detached" });
+      await open(page, "Notifications");
+      await button(page, "Skill apprise à valider").click();
+      await page
+        .getByRole("heading", { name: "Mémoire", exact: true })
+        .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "l'annonce d'un tour ouvre la revue de sa session et se ferme",
+    async (page) => {
+      await open(page, "Notifications");
+      const review = button(page, "Revoir");
+      await sends(page, () => review.click(), "session changes --name=migration-etat-daemon");
+      await review.waitFor({ state: "detached" });
+    },
+  ],
   [
     "le fil d'un sous-agent mène à sa lignée, qui ramène dans la session",
     async (page) => {
@@ -308,13 +491,23 @@ const journeys: Journey[] = [
     },
   ],
   [
-    "ajouter un provider ouvre ses réglages et garde la consigne déjà écrite",
+    "ajouter un provider ouvre ses réglages et garde tout le formulaire déjà rempli",
     async (page) => {
-      await open(page, "NouvelleSessionModele");
-      const typed = "Garde cette consigne pendant l'ajout";
+      await open(page, "NouvelleSessionVide");
+      const typed = "Garde ce formulaire pendant l'ajout";
+      await button(page, "Choisis un projet").click();
+      await page.getByRole("option", { name: /^herrscher/ }).click();
+      await button(page, "origin/master").click();
+      await page.locator('[data-fid="branch-fix/state-legacy"]').click();
+      await button(page, "Agent : Sans agent").click();
+      await page.getByRole("option", { name: /^Rin/ }).click();
       await page.locator("textarea").fill(typed);
-      await page.locator('[data-fid="model-popover"]').waitFor({ state: "hidden" });
-      await button(page, "Modèle : Opus 5.5").click();
+      const menu = page.locator('[data-fid="model-popover"]');
+      await button(page, "Modèle : Modèle par défaut").click();
+      await menu.getByRole("option", { name: /^Sonnet 5\.5/ }).click();
+      await button(page, "Modèle : Sonnet 5.5").click();
+      await menu.getByRole("radio", { name: "max", exact: true }).click();
+      await menu.getByRole("button", { name: /VSK Studio/ }).click();
       await button(page, "Ajouter un provider").click();
       await page.getByRole("heading", { name: "Providers" }).first().waitFor({ state: "visible" });
       await button(page, "Retour aux sessions").click();
@@ -322,6 +515,16 @@ const journeys: Journey[] = [
       if (kept !== typed) {
         throw new Error(`consigne au retour : ${kept}`);
       }
+      await button(page, "Agent : Rin").waitFor({ state: "visible" });
+      await launchesWith(
+        page,
+        "--project=herrscher",
+        "fix/state-legacy",
+        "--agent=Rin",
+        "--model=claude-sonnet-5-5",
+        "--effort=max",
+        "VSK Studio",
+      );
     },
   ],
   [

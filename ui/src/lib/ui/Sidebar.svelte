@@ -19,7 +19,7 @@ interface Props extends Fidable {
 let { label, header, children, footer, overlay = false, width = undefined, headPadding = undefined, footPadding = undefined, fill = false, flush = false, element = $bindable(), fid = undefined }: Props = $props();
 </script>
 
-<aside bind:this={element} class="sidebar" class:overlay class:fill class:flush style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label} data-fid={fid}>
+<aside bind:this={element} data-popover-column class="sidebar" class:overlay class:fill class:flush style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label} data-fid={fid}>
   <div class="head" style:padding={headPadding}>{@render header()}</div>
   <div class="body">{@render children()}</div>
   {#if footer}

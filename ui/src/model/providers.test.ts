@@ -6,6 +6,7 @@ import { modelOption } from "./modelOption.testing";
 import type { ModelOption } from "./models";
 import {
   type AccountLimits,
+  accountInitialOf,
   buildProviderCards,
   limitsView,
   parseUsageLimits,
@@ -89,29 +90,55 @@ describe("parseUsageLimits", () => {
   it("reads how an account signs in, and drops a mode it does not know", () => {
     const parsed = parseUsageLimits(
       usageJson([
-        { vendor: "claude", account: "a", status: "ready", authMode: "subscription", seat: "dev" },
+        {
+          vendor: "claude",
+          account: "a",
+          status: "ready",
+          authMode: "subscription",
+          seat: "dev",
+          initial: "S",
+        },
         {
           vendor: "claude",
           account: "b",
           status: "ready",
           authMode: "key",
           keyHint: "sk…2a",
-          initial: "K",
         },
         { vendor: "claude", account: "c", status: "ready", authMode: "fax" },
       ]),
     );
     expect(parsed).toEqual([
-      accountLimits({ vendor: "claude", account: "a", authMode: "subscription", seat: "dev" }),
+      accountLimits({
+        vendor: "claude",
+        account: "a",
+        authMode: "subscription",
+        seat: "dev",
+        initial: "S",
+      }),
       accountLimits({
         vendor: "claude",
         account: "b",
         authMode: "key",
         keyHint: "sk…2a",
-        initial: "K",
       }),
       accountLimits({ vendor: "claude", account: "c" }),
     ]);
+  });
+
+  it("marks a key account with K and any other by the first letter of its name", () => {
+    const initials = [
+      accountLimits({
+        vendor: "claude",
+        account: "Clé API facturée",
+        authMode: "key",
+        initial: "S",
+      }),
+      accountLimits({ vendor: "claude", account: "VSK Studio", authMode: "subscription" }),
+      accountLimits({ vendor: "claude", account: "personnel" }),
+      accountLimits({ vendor: "claude", account: "Personnel", initial: "S" }),
+    ].map(accountInitialOf);
+    expect(initials).toEqual(["K", "V", "P", "S"]);
   });
 
   it("keeps an account whose reading failed, with no limit", () => {

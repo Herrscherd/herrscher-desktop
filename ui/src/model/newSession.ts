@@ -45,6 +45,8 @@ export interface SessionDraft {
   gateways: string[];
 }
 
+export type SessionForm = Partial<Omit<SessionDraft, "acceptsBranchName">>;
+
 const maxNameLength = 40;
 const fallbackName = "session";
 

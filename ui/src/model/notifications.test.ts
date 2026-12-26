@@ -1,36 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { translator } from "../i18n";
 import type { EventFrame } from "./eventFrame";
 import type { NoticeArg } from "./health";
 import {
   announcedLimit,
   announcePending,
-  appendFleetNotice,
+  appendNotification,
   approvalNotifications,
-  bodyOfNotification,
   dismissToast,
   enqueueToast,
-  type FleetNotice,
   feedOf,
-  fleetNoticeLimit,
-  fleetNoticeOf,
+  filteredNotifications,
+  fleetNotificationOf,
+  groupedByAge,
   isNoticeMuted,
   isQuietHour,
   markAllRead,
   markRead,
-  type NotificationItem,
-  pullRequestMergedOf,
-  type ReplyState,
-  type SessionNotice,
-  sessionNoticeOf,
-  sessionPullRequestMergedCode,
+  type Notification,
+  receivedLimit,
+  sessionNotificationOf,
   type ToastEntry,
-  type ToastItem,
   toastLifetimeMilliseconds,
-  toastTitleKey,
-  turnFinishedOf,
   unreadCount,
-  visibleToasts,
+  visibleToast,
 } from "./notifications";
 import type { Approval } from "./overview";
 
@@ -41,28 +33,10 @@ function approval(id: string, session: string, ageMs = 0): Approval {
   return { id, session, tool: "Bash", subject: `cmd ${id}`, ageMs };
 }
 
-function pending(id: string, session = "fix-auth", at = now): NotificationItem {
+function pending(id: string, session = "fix-auth", at = now): Notification {
   const [item] = approvalNotifications([approval(id, session, now - at)], now);
   if (item === undefined) {
     throw new Error("no approval item");
-  }
-  return item;
-}
-
-function mergedNotice(number: string) {
-  return {
-    code: sessionPullRequestMergedCode,
-    args: [
-      { name: "Name", value: "fix-auth" },
-      { name: "Number", value: number },
-    ],
-  };
-}
-
-function merged(number: string): ToastItem {
-  const item = pullRequestMergedOf("fix-auth", mergedNotice(number), now);
-  if (item === null) {
-    throw new Error("no pull request item");
   }
   return item;
 }
@@ -119,27 +93,10 @@ describe("toast queue", () => {
     ]);
   });
 
-  it("shows the newest three and counts the others", () => {
-    let queue = enqueueToast([], pending("a1"), now);
-    queue = enqueueToast(queue, pending("a2"), now + 1);
-    queue = enqueueToast(queue, pending("a3"), now + 2);
-    queue = enqueueToast(queue, pending("a4"), now + 3);
-    queue = enqueueToast(queue, pending("a5"), now + 4);
-    const view = visibleToasts(queue, now + 4);
-    expect(view.shown.map((toast) => toast.item.key)).toEqual([
-      "approval:a5",
-      "approval:a4",
-      "approval:a3",
-    ]);
-    expect(view.hidden).toBe(2);
-  });
-
-  it("counts no hidden toast when three or fewer are live", () => {
-    const queue = enqueueToast([], first, now);
-    expect(visibleToasts(queue, now)).toEqual({
-      shown: [{ item: first, shownAt: now }],
-      hidden: 0,
-    });
+  it("shows the newest toast only, and none once it has expired", () => {
+    const queue = enqueueToast(enqueueToast([], first, now), second, now + 1);
+    expect(visibleToast(queue, now + 1)?.item).toEqual(second);
+    expect(visibleToast(queue, now + 1 + toastLifetimeMilliseconds)).toBeNull();
   });
 
   it("removes a dismissed toast by key", () => {
@@ -154,17 +111,15 @@ describe("announcePending", () => {
     const reads = [0, 5_000, 10_000, 15_000].map((offset) => now + offset);
     const announced = new Set<string>();
     let toasts: ToastEntry[] = [];
-    const announcements: NotificationItem[] = [];
+    const announcements: Notification[] = [];
     for (const readAt of reads) {
       const fresh = announcePending(announced, [item]);
       announcements.push(...fresh);
       toasts = fresh.reduce((queue, next) => enqueueToast(queue, next, readAt), toasts);
     }
     expect(announcements).toEqual([item]);
-    expect(visibleToasts(toasts, now).shown.map((toast) => toast.item.key)).toEqual([
-      "approval:a1",
-    ]);
-    expect(visibleToasts(toasts, now + 15_000).shown).toEqual([]);
+    expect(visibleToast(toasts, now)?.item.key).toBe("approval:a1");
+    expect(visibleToast(toasts, now + 15_000)).toBeNull();
   });
 
   it("keeps only the most recent announced keys, so a forgotten one is announced again", () => {
@@ -179,48 +134,6 @@ describe("announcePending", () => {
     expect(announcePending(announced, rest.slice(-1))).toEqual([]);
   });
 });
-
-describe("pull request merged notices", () => {
-  it("reads the number of the merged pull request from its notice", () => {
-    expect(pullRequestMergedOf("fix-auth", mergedNotice("12"), now)).toEqual({
-      kind: "pullRequestMerged",
-      key: "pullRequestMerged:fix-auth:12",
-      session: "fix-auth",
-      at: now,
-      number: "12",
-    });
-  });
-
-  it("ignores other notices, a missing notice and a notice without its number", () => {
-    expect(
-      pullRequestMergedOf("fix-auth", { code: sessionPullRequestMergedCode + 1, args: [] }, now),
-    ).toBeNull();
-    expect(pullRequestMergedOf("fix-auth", null, now)).toBeNull();
-    expect(
-      pullRequestMergedOf("fix-auth", { code: sessionPullRequestMergedCode, args: [] }, now),
-    ).toBeNull();
-  });
-
-  it("titles its toast by kind and shows its number", () => {
-    expect(toastTitleKey(merged("12"))).toBe("notifications.kind.pullRequestMerged");
-    expect(toastTitleKey(pending("a1"))).toBe("notifications.kind.approval");
-    expect(bodyOfNotification(merged("12"))).toBe("#12");
-  });
-
-  it("keeps one toast per merged pull request", () => {
-    const queued = enqueueToast([], merged("12"), now);
-    expect(enqueueToast(queued, merged("12"), now + 1000)).toHaveLength(1);
-    expect(enqueueToast(queued, merged("13"), now + 1000)).toHaveLength(2);
-  });
-});
-
-function finishedTurn(seq = 7, outcome: ReplyState["outcome"] = null): ToastItem {
-  const item = turnFinishedOf("fix-auth", { done: true, outcome, seq }, now);
-  if (item === null) {
-    throw new Error("no turn item");
-  }
-  return item;
-}
 
 describe("quiet hours", () => {
   const at = (hour: number, minute: number) => new Date(2026, 11, 7, hour, minute).getTime();
@@ -239,50 +152,6 @@ describe("quiet hours", () => {
 
   it("shows a notice from 08:00", () => {
     expect(isQuietHour(at(8, 0))).toBe(false);
-  });
-});
-
-describe("turn finished notices", () => {
-  it("announces a completed turn under the key of its sequence", () => {
-    expect(turnFinishedOf("fix-auth", { done: true, outcome: null, seq: 7 }, now)).toEqual({
-      kind: "turnFinished",
-      key: "turnFinished:fix-auth:7",
-      session: "fix-auth",
-      at: now,
-    });
-  });
-
-  it("announces a failed turn, which still ends", () => {
-    expect(finishedTurn(7, "failed").key).toBe("turnFinished:fix-auth:7");
-  });
-
-  it("ignores a reply still streaming and a turn the user interrupted", () => {
-    expect(turnFinishedOf("fix-auth", { done: false, outcome: null, seq: 7 }, now)).toBeNull();
-    expect(
-      turnFinishedOf("fix-auth", { done: true, outcome: "interrupted", seq: 7 }, now),
-    ).toBeNull();
-  });
-
-  it("keeps one toast per finished turn", () => {
-    const queued = enqueueToast([], finishedTurn(7), now);
-    expect(enqueueToast(queued, finishedTurn(7), now + 1000)).toHaveLength(1);
-    expect(enqueueToast(queued, finishedTurn(8), now + 1000)).toHaveLength(2);
-  });
-
-  it("titles its toast by kind and has no body", () => {
-    expect(toastTitleKey(finishedTurn())).toBe("notifications.kind.turnFinished");
-    expect(bodyOfNotification(finishedTurn())).toBe("");
-  });
-
-  it("silences only the finished-turn category when it is muted", () => {
-    expect(isNoticeMuted(["turn.finished"], "turn.finished")).toBe(true);
-    expect(isNoticeMuted(["turn.finished"], "pr.merged")).toBe(false);
-  });
-});
-
-describe("notification presentation", () => {
-  it("shows the subject of an approval", () => {
-    expect(bodyOfNotification(pending("a1"))).toBe("cmd a1");
   });
 });
 
@@ -310,164 +179,211 @@ function arg(name: string, value: string): NoticeArg {
   return { name, value };
 }
 
-describe("session notices of the provider fallback", () => {
-  function sessionItem(code: number, args: NoticeArg[]): SessionNotice {
-    const item = sessionNoticeOf("fix-auth", noticeFrame("fix-auth", 9, code, args), now);
-    if (item === null) {
-      throw new Error("no session notice item");
-    }
-    return item;
+type Reply = Extract<EventFrame, { t: "reply" }>;
+
+function replyFrame(fields: Partial<Reply> = {}): Reply {
+  return {
+    t: "reply",
+    protocol: null,
+    session: "fix-auth",
+    seq: 7,
+    atMs: null,
+    text: "fini",
+    done: true,
+    outcome: null,
+    cost: 0,
+    injected: [],
+    summary: null,
+    ...fields,
+  };
+}
+
+function kept(item: Notification | null): Notification {
+  if (item === null) {
+    throw new Error("the frame gave no notification");
   }
+  return item;
+}
+
+function fleet(seq: number, code: number, ...args: NoticeArg[]): Notification {
+  return kept(fleetNotificationOf(noticeFrame("", seq, code, args), now));
+}
+
+describe("a finished turn", () => {
+  it("is keyed by its sequence and carries its summary", () => {
+    const summary = { files: 6, tests: "passed", durationMs: 1000, readyToPush: true } as const;
+    expect(sessionNotificationOf(replyFrame({ summary }), now)).toEqual({
+      kind: "turnFinished",
+      key: "turnFinished:fix-auth:7",
+      session: "fix-auth",
+      at: now,
+      summary,
+    });
+  });
+
+  it("is announced when it failed, not while it streams nor when the user interrupted it", () => {
+    expect(sessionNotificationOf(replyFrame({ outcome: "failed" }), now)).not.toBeNull();
+    expect(sessionNotificationOf(replyFrame({ done: false }), now)).toBeNull();
+    expect(sessionNotificationOf(replyFrame({ outcome: "interrupted" }), now)).toBeNull();
+  });
+});
+
+describe("notices of a session", () => {
+  it("reads a merged pull request, one per number", () => {
+    const merged = (seq: number) =>
+      sessionNotificationOf(noticeFrame("fix-auth", seq, 62, [arg("Number", "12")]), now);
+    expect(merged(1)).toEqual({
+      kind: "pullRequestMerged",
+      key: "pullRequestMerged:fix-auth:12",
+      session: "fix-auth",
+      at: now,
+      number: "12",
+      title: "",
+    });
+    expect(merged(2)?.key).toBe(merged(1)?.key);
+    expect(sessionNotificationOf(noticeFrame("fix-auth", 1, 62, []), now)).toBeNull();
+  });
+
+  it.each([131, 132])("reads the memory ceiling of code %i", (code) => {
+    const args = [arg("Command", "cargo nextest"), arg("Host", "vps"), arg("Limit", "4294967296")];
+    expect(sessionNotificationOf(noticeFrame("fix-auth", 3, code, args), now)).toMatchObject({
+      kind: "processKilled",
+      command: "cargo nextest",
+      host: "vps",
+      limitBytes: 4294967296,
+    });
+  });
 
   it.each([
-    [
-      106,
-      [arg("Vendor", "anthropic"), arg("Model", "haiku")],
-      "notifications.fleet.vendorDown",
-      "agents.notice.vendorDown",
-      { vendor: "anthropic", model: "haiku" },
-    ],
+    [106, [arg("Vendor", "anthropic"), arg("Model", "haiku")], "notifications.fleet.vendorDown"],
     [
       107,
       [arg("Vendor", "anthropic"), arg("FallbackVendor", "openai")],
       "notifications.fleet.fallbackDown",
-      "agents.notice.fallbackDown",
-      { vendor: "anthropic", fallbackvendor: "openai" },
     ],
-  ])(
-    "announces code %i on its session with its title, message and parameters",
-    (code, args, title, detail, params) => {
-      expect(sessionItem(code, args)).toEqual({
-        kind: "sessionNotice",
-        key: "sessionNotice:fix-auth:9",
-        session: "fix-auth",
-        at: now,
-        title,
-        detail,
-        params,
-      });
-      expect(toastTitleKey(sessionItem(code, args))).toBe(title);
-    },
-  );
-
-  it("translates the message of the announcement with its parameters", () => {
-    const item = sessionItem(106, [arg("Vendor", "anthropic"), arg("Model", "haiku")]);
-    expect(translator("fr")(item.detail, item.params)).toBe(
-      "Le provider anthropic est en panne : une nouvelle session démarre sur le modèle de repli haiku",
-    );
+  ])("announces the provider outage of code %i on its session", (code, args, title) => {
+    expect(sessionNotificationOf(noticeFrame("fix-auth", 9, code, args), now)).toMatchObject({
+      kind: "alert",
+      key: "sessionNotice:fix-auth:9",
+      session: "fix-auth",
+      title,
+      tone: "err",
+    });
   });
 
-  it("ignores the other codes, and the vendor codes sent without a session", () => {
-    expect(
-      sessionNoticeOf("fix-auth", noticeFrame("fix-auth", 1, 62, [arg("Number", "9")]), now),
-    ).toBeNull();
-    expect(fleetNoticeOf(noticeFrame("", 1, 106, [arg("Vendor", "anthropic")]), now)).toBeNull();
+  it("ignores any other code", () => {
+    expect(sessionNotificationOf(noticeFrame("fix-auth", 9, 1, []), now)).toBeNull();
   });
 });
 
-describe("fleet notices", () => {
+describe("notices of the fleet", () => {
   it.each([
-    [
-      125,
-      [arg("Host", "mac")],
-      "notifications.fleet.hostOffline",
-      "err",
-      "notifications.fleet.hostOffline.detail",
-      { host: "mac" },
-    ],
+    [125, [arg("Host", "mac")], "notifications.fleet.hostOffline", "err"],
     [
       126,
       [arg("Backend", "claude"), arg("Account", "work"), arg("Percent", "92")],
       "notifications.fleet.quotaLow",
       "warn",
-      "notifications.fleet.quotaLow.detail",
-      { backend: "claude", account: "work", percent: "92" },
     ],
-    [
-      127,
-      [arg("Key", "deploy-prod")],
-      "notifications.fleet.skillPending",
-      "warn",
-      "notifications.fleet.skillPending.detail",
-      { key: "deploy-prod" },
-    ],
-    [
-      128,
-      [arg("Name", "herrscher"), arg("Number", "716")],
-      "notifications.fleet.checksRed",
-      "err",
-      "notifications.fleet.checksRed.detail",
-      { name: "herrscher", number: "716" },
-    ],
-  ])("maps code %i to its title, tone and detail", (code, args, title, tone, detail, params) => {
-    expect(fleetNoticeOf(noticeFrame("", 7, code, args), 100)).toMatchObject({
-      kind: "fleet",
-      at: 100,
-      title,
-      tone,
-      detail,
-      params,
+  ])("maps code %i to its title and tone", (code, args, title, tone) => {
+    expect(fleet(7, code, ...args)).toMatchObject({ kind: "alert", session: null, title, tone });
+  });
+
+  it("names the session of red checks and counts the failures it is given", () => {
+    const named = [arg("Name", "fix-auth"), arg("Number", "286")];
+    expect(fleet(7, 128, ...named, arg("Failed", "1"), arg("Total", "412"))).toMatchObject({
+      kind: "checksRed",
+      session: "fix-auth",
+      number: "286",
+      failed: 1,
+      total: 412,
+    });
+    expect(fleet(7, 128, ...named)).toMatchObject({ test: "", failed: null, total: null });
+  });
+
+  it("names a pending skill and the sessions that saw it", () => {
+    expect(fleet(7, 127, arg("Key", "deploy"), arg("Sessions", "4"))).toMatchObject({
+      kind: "skillPending",
+      skill: "deploy",
+      sessions: 4,
     });
   });
 
-  it("ignores a notice that belongs to a session", () => {
-    expect(fleetNoticeOf(noticeFrame("other", 1, 125, [arg("Host", "mac")]), 100)).toBeNull();
+  it("falls back to an alert when a notice misses the argument that names its subject", () => {
+    expect(fleet(1, 128, arg("Number", "286")).kind).toBe("alert");
+    expect(fleet(1, 127).kind).toBe("alert");
   });
 
-  it("ignores a session-less notice whose code is not a fleet code", () => {
-    expect(fleetNoticeOf(noticeFrame("", 1, 62, [arg("Number", "9")]), 100)).toBeNull();
+  it("ignores a notice that belongs to a session, and a code that is not about the fleet", () => {
+    expect(fleetNotificationOf(noticeFrame("other", 1, 125, [arg("Host", "mac")]), now)).toBeNull();
+    expect(fleetNotificationOf(noticeFrame("", 1, 62, [arg("Number", "9")]), now)).toBeNull();
+  });
+});
+
+describe("appendNotification", () => {
+  const offline = (seq: number) => fleet(seq, 125, arg("Host", "mac"));
+
+  it("keeps one entry for a replayed notice and two for two sequence numbers", () => {
+    const once = appendNotification([], offline(3));
+    expect(appendNotification(once, offline(3))).toHaveLength(1);
+    expect(appendNotification(once, offline(9))).toHaveLength(2);
   });
 
-  it("falls back to the unknown message when an argument of the notice is missing", () => {
-    const notice = fleetNoticeOf(noticeFrame("", 1, 126, [arg("Backend", "claude")]), 100);
-    expect(notice).toMatchObject({
-      title: "notifications.fleet.quotaLow",
-      detail: "health.notice.unknown",
-      params: { code: 126 },
-    });
-  });
-
-  it("keeps one entry for a notice the feed replays", () => {
-    const first = fleetNoticeOf(noticeFrame("", 3, 125, [arg("Host", "mac")]), 100);
-    const replay = fleetNoticeOf(noticeFrame("", 3, 125, [arg("Host", "mac")]), 200);
-    expect(first).not.toBeNull();
-    expect(replay?.key).toBe(first?.key);
-    const notices = appendFleetNotice(
-      appendFleetNotice([], first as FleetNotice),
-      replay as FleetNotice,
-    );
-    expect(notices).toHaveLength(1);
-  });
-
-  it("keeps two entries for the same host offline sent at two sequence numbers", () => {
-    const first = fleetNoticeOf(noticeFrame("", 3, 125, [arg("Host", "mac")]), 100);
-    const later = fleetNoticeOf(noticeFrame("", 9, 125, [arg("Host", "mac")]), 900);
-    const notices = appendFleetNotice(
-      appendFleetNotice([], first as FleetNotice),
-      later as FleetNotice,
-    );
-    expect(notices).toHaveLength(2);
-  });
-
-  it("names the session of a checks-red notice from its Name argument", () => {
-    const notice = fleetNoticeOf(
-      noticeFrame("", 7, 128, [arg("Name", "herrscher"), arg("Number", "716")]),
-      100,
-    );
-    expect(notice?.session).toBe("herrscher");
-  });
-
-  it("names no session for a fleet notice that carries none", () => {
-    expect(fleetNoticeOf(noticeFrame("", 7, 125, [arg("Host", "mac")]), 100)?.session).toBeNull();
-  });
-
-  it("keeps the newest fleet notices up to the limit", () => {
-    let notices: FleetNotice[] = [];
-    for (let seq = 1; seq <= fleetNoticeLimit + 1; seq++) {
-      const notice = fleetNoticeOf(noticeFrame("", seq, 125, [arg("Host", `host-${seq}`)]), seq);
-      notices = appendFleetNotice(notices, notice as FleetNotice);
+  it("keeps the newest up to the limit", () => {
+    let received: Notification[] = [];
+    for (let seq = 1; seq <= receivedLimit + 1; seq += 1) {
+      received = appendNotification(received, offline(seq));
     }
-    expect(notices).toHaveLength(fleetNoticeLimit);
-    expect(notices[0]?.params).toEqual({ host: "host-2" });
+    expect(received).toHaveLength(receivedLimit);
+    expect(received[0]?.key).toBe(offline(2).key);
+  });
+});
+
+describe("filteredNotifications", () => {
+  const session = (seq: number, code: number, ...args: NoticeArg[]) =>
+    kept(sessionNotificationOf(noticeFrame("fix-auth", seq, code, args), now));
+  const items = [
+    pending("a1"),
+    fleet(1, 128, arg("Name", "fix-auth"), arg("Number", "286")),
+    kept(sessionNotificationOf(replyFrame(), now)),
+    session(2, 62, arg("Number", "285")),
+    session(3, 131),
+    fleet(4, 127, arg("Key", "deploy")),
+    fleet(5, 125, arg("Host", "mac")),
+    fleet(6, 126, arg("Backend", "claude"), arg("Account", "work"), arg("Percent", "92")),
+  ];
+
+  it.each([
+    ["actionable", ["approval", "checksRed", "skillPending"]],
+    ["failures", ["checksRed", "processKilled", "alert"]],
+    ["pullRequests", ["checksRed", "pullRequestMerged"]],
+  ] as const)("keeps the %s ones", (filter, kinds) => {
+    expect(filteredNotifications(items, filter).map((item) => item.kind)).toEqual(kinds);
+  });
+
+  it("keeps everything without a filter", () => {
+    expect(filteredNotifications(items, "all")).toEqual(items);
+  });
+});
+
+describe("groupedByAge", () => {
+  const offlineAt = (at: number) =>
+    kept(fleetNotificationOf(noticeFrame("", at, 125, [arg("Host", "mac")]), at));
+
+  it("splits the last hour, the rest of the day and the days before, leaving out empty groups", () => {
+    const justNow = offlineAt(now - 59 * minute);
+    const thisMorning = offlineAt(now - 60 * minute);
+    const yesterday = offlineAt(now - 24 * 60 * minute);
+    expect(groupedByAge([justNow, thisMorning, yesterday], now)).toEqual([
+      { age: "now", items: [justNow] },
+      { age: "today", items: [thisMorning] },
+      { age: "older", items: [yesterday] },
+    ]);
+    expect(groupedByAge([yesterday], now).map((group) => group.age)).toEqual(["older"]);
+  });
+
+  it("keeps a request that still waits under now, however old it is", () => {
+    const waiting = pending("a1", "fix-auth", now - 24 * 60 * minute);
+    expect(groupedByAge([waiting], now)).toEqual([{ age: "now", items: [waiting] }]);
   });
 });

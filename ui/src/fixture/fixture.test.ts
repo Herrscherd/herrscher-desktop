@@ -133,7 +133,7 @@ describe("écrans de démonstration des pages", () => {
 
   it("montre le premier lancement et la palette", () => {
     expect(fixtureScreens.PremierLancement).toMatchObject({ kind: "view", view: "firstRun" });
-    expect(fixtureScreens.Palette?.overlay?.palette).toBe(true);
+    expect(fixtureScreens.Palette?.overlay?.palette).toBeDefined();
   });
 });
 

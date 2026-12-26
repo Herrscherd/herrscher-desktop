@@ -1,12 +1,11 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { onMount, untrack } from "svelte";
 import type { CommandReply, Failure } from "../daemon";
 import type { MessageKey, Translate } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   Badge,
   Chip,
-  type IconGlyph,
   Listbox,
   ListboxHeading,
   ListboxState,
@@ -15,13 +14,17 @@ import {
   PaletteNotice,
   PaletteOption,
   PaletteSearch,
-  SquareTerminal,
+  Spacer,
   Text,
 } from "../lib/ui";
 import type { ScreenActionId } from "../model/actions";
 import { builtinShortcutTargets, shortcutKeysOf } from "../model/commandShortcuts";
 import { type DaemonVerb, loadDaemonVerbs, verbKey, verbUsage } from "../model/commands";
+import { loadIssues, loadSkills } from "../model/creation";
+import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { detailOrNoDetail, failureLead } from "../model/failure";
+import { fixtureOverlay } from "../model/fixtureOverlay";
+import type { GatewayCheck } from "../model/gateways";
 import type { SessionBadge } from "../model/groups";
 import {
   buildPaletteEntries,
@@ -29,15 +32,18 @@ import {
   type PaletteChoice,
   type PaletteEntry,
   type PaletteGroup,
-  type PaletteIcon,
+  paletteQueryOf,
 } from "../model/palette";
+import { loadSettingLabels } from "../model/pluginSettings";
 import { type ProjectMark, projectMarkOf, projectMonogram } from "../model/projects";
 import type { AccountLimits } from "../model/providers";
 import type { SettingsGroup } from "../model/registry";
-import { type Session, titleOf } from "../model/sessions";
+import { type Session, shortTitleOf } from "../model/sessions";
+import { offeredSkills } from "../model/skills";
 import type { ContributedAction } from "../model/surfaces";
 import { vendorNames } from "../model/vendors";
 import { pluginCall, pluginReply } from "../verbs/call";
+import PaletteMark from "./PaletteMark.svelte";
 
 interface Props {
   sessions: Session[];
@@ -48,6 +54,8 @@ interface Props {
   accounts: AccountLimits[];
   contributed: ContributedAction[];
   layouts: string[];
+  gatewayChecks: readonly GatewayCheck[];
+  brandMark: (kind: string) => string | null;
   settings: SettingsGroup[];
   view: string;
   offered: readonly ScreenActionId[];
@@ -66,6 +74,8 @@ let {
   accounts,
   contributed,
   layouts,
+  gatewayChecks,
+  brandMark,
   settings,
   view,
   offered,
@@ -85,11 +95,9 @@ const groupLabels = {
   settings: "palette.group.settings",
   commands: "palette.group.commands",
   plugins: "palette.group.plugins",
+  skills: "palette.group.skills",
+  issues: "palette.group.issues",
 } as const satisfies Record<PaletteGroup, MessageKey>;
-
-const paletteIcons = {
-  terminal: SquareTerminal,
-} as const satisfies Record<PaletteIcon, IconGlyph>;
 
 interface Notice {
   tone: "tx" | "err";
@@ -98,10 +106,27 @@ interface Notice {
 
 const vendorName = vendorNames();
 const list = new ListboxState();
-let query = $state("");
+let typed = $state(fixtureOverlay()?.palette?.query ?? "");
+let actionsOnly = $state(false);
 let verbs = $state<DaemonVerb[] | null>(null);
 let loadFailure = $state<Failure | null>(null);
 let notice = $state<Notice | null>(null);
+let gatewaySettings = $state.raw<ReadonlyMap<string, readonly string[]>>(new Map());
+
+const query = $derived(paletteQueryOf(typed, actionsOnly));
+const project = $derived(current?.project ?? "");
+const skills = daemonResource(() => loadSkills(language).then(readingOfListing), {
+  online: () => query.scope === "skills",
+});
+const issues = daemonResource(() => loadIssues(language, project).then(readingOfListing), {
+  online: () => query.scope === "issues" && project !== "",
+  key: () => project,
+});
+const scoped = $derived(
+  query.scope === "skills" ? skills : query.scope === "issues" && project !== "" ? issues : null,
+);
+const failure = $derived(scoped === null ? loadFailure : scoped.failure);
+const isLoading = $derived(scoped === null ? verbs === null : scoped.value === null);
 
 const entries = $derived(
   buildPaletteEntries({
@@ -115,6 +140,10 @@ const entries = $derived(
     contributed,
     layouts,
     settings,
+    gatewayChecks,
+    gatewaySettings,
+    skills: offeredSkills(skills.value ?? []),
+    issues: issues.value ?? [],
     view,
     offered,
     shortcuts: builtinShortcutTargets(platform, shortcuts),
@@ -179,6 +208,27 @@ async function choose(entry: PaletteEntry) {
   onchoose(command);
 }
 
+function onkeydown(event: KeyboardEvent) {
+  if (event.key === "Tab" && !event.shiftKey) {
+    event.preventDefault();
+    event.stopPropagation();
+    actionsOnly = !actionsOnly;
+    list.rest("first");
+    return;
+  }
+  list.keydown(event);
+}
+
+async function readGatewaySettings(names: readonly string[]) {
+  const labels = await Promise.all(names.map((name) => loadSettingLabels(language, name)));
+  gatewaySettings = new Map(names.map((name, index) => [name, labels[index] ?? []]));
+}
+
+$effect(() => {
+  const names = gatewayChecks.map(({ name }) => name);
+  untrack(() => void readGatewaySettings(names));
+});
+
 function trailingKeys(index: number): string[] {
   return list.activeId === optionId(index) ? [t("keys.enter")] : [];
 }
@@ -203,9 +253,9 @@ onMount(() => {
 
 {#snippet contextChip()}
   {#if current !== null}
-    <Chip size="xs">
-      <Badge text={projectMonogram(projectMarkOf(current.project, projects))} size={14} />
-      {titleOf(current)}
+    <Chip>
+      <Badge text={projectMonogram(projectMarkOf(current.project, projects))} size={14} fontSize="var(--fs-8)" />
+      {shortTitleOf(current)}
     </Chip>
   {/if}
 {/snippet}
@@ -213,7 +263,7 @@ onMount(() => {
 <Palette label={t("palette.label")} {onclose}>
   {#snippet search()}
     <PaletteSearch
-      bind:value={query}
+      bind:value={typed}
       label={t("palette.search")}
       placeholder={t("palette.search")}
       controls={listboxId}
@@ -221,25 +271,29 @@ onMount(() => {
       activeId={list.activeId}
       oninput={() => list.rest("first")}
       context={current !== null ? contextChip : undefined}
-      onkeydown={(event) => list.keydown(event)}
+      {onkeydown}
     />
   {/snippet}
 
   {#if visible.length === 0}
     <Text size="xs" tone="di">{t("palette.empty")}</Text>
   {:else}
-    <Listbox id={listboxId} label={t("palette.label")} {list}>
+    <Listbox id={listboxId} label={t("palette.label")} {list} maxHeight={400}>
       {#each visible as entry, index (entry.key)}
         {#if index === 0 || visible[index - 1]?.group !== entry.group}
           <ListboxHeading dense>{t(groupLabels[entry.group])}</ListboxHeading>
         {/if}
+        {#snippet leading()}
+          {#if entry.mark !== null}
+            <PaletteMark mark={entry.mark} {brandMark} />
+          {/if}
+        {/snippet}
         <PaletteOption
           id={optionId(index)}
           {index}
           label={entry.label}
           detail={entry.detail}
-          badge={entry.badge}
-          icon={entry.icon === undefined ? null : paletteIcons[entry.icon]}
+          {leading}
           statusLabel={entry.statusLabel}
           statusTone={entry.statusTone}
           note={entry.note}
@@ -252,15 +306,19 @@ onMount(() => {
 
   {#if notice !== null}
     <PaletteNotice text={notice.text} tone={notice.tone} />
-  {:else if loadFailure !== null}
-    <PaletteNotice text={failureText(loadFailure)} tone="err" />
-  {:else if verbs === null}
+  {:else if failure !== null}
+    <PaletteNotice text={failureText(failure)} tone="err" />
+  {:else if isLoading}
     <PaletteNotice text={t("palette.loading")} />
   {/if}
 
   {#snippet footer()}
     <PaletteHint keys={["↑", "↓"]} label={t("palette.navigate")} />
     <PaletteHint keys={[t("keys.enter")]} label={t("palette.choose")} />
-    <PaletteHint keys={[t("keys.escape")]} label={t("palette.dismiss")} />
+    <PaletteHint keys={[t("keys.tab")]} label={t(actionsOnly ? "palette.scope.all" : "palette.scope.actions")} />
+    <Spacer />
+    <PaletteHint prefix=">" label={t("palette.scope.commands")} />
+    <PaletteHint prefix="/" label={t("palette.scope.skills")} />
+    <PaletteHint prefix="#" label={t("palette.scope.issues")} />
   {/snippet}
 </Palette>

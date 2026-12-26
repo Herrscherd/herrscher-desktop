@@ -1359,7 +1359,7 @@ describe("Workspace notifications", () => {
   it("does not toast the approvals already pending at startup", async () => {
     scriptedReplies.approve = replyWith(approvalJson);
     await workspace.refresh();
-    expect(workspace.toastView.shown).toEqual([]);
+    expect(workspace.toast).toBeNull();
     expect(workspace.notifications.map((item) => item.key)).toEqual(["approval:a1"]);
   });
 
@@ -1368,7 +1368,27 @@ describe("Workspace notifications", () => {
     await workspace.refresh();
     scriptedReplies.approve = replyWith(approvalJson);
     await workspace.refresh();
-    expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual(["approval:a1"]);
+    expect(workspace.toast?.item.key).toBe("approval:a1");
+  });
+
+  it("leaves out the approvals of the conversation on screen and its sub-agents, until it is left", async () => {
+    listed = [row, { ...row, name: "lint", parent: sessionName }, { ...row, name: "other" }];
+    const waiting = (id: string, session: string) => ({
+      id,
+      session,
+      tool: "Bash",
+      subject: "ls",
+      age_ms: 0,
+    });
+    scriptedReplies.approve = replyWith(
+      JSON.stringify([waiting("a1", sessionName), waiting("a2", "lint"), waiting("a3", "other")]),
+    );
+    await workspace.refresh();
+    const keys = () => workspace.notifications.map((item) => item.key).sort();
+    const leave = workspace.showConversation(sessionName);
+    expect(keys()).toEqual(["approval:a3"]);
+    leave();
+    expect(keys()).toEqual(["approval:a1", "approval:a2", "approval:a3"]);
   });
 
   it("toasts an approval during quiet hours", async () => {
@@ -1380,7 +1400,7 @@ describe("Workspace notifications", () => {
     await workspace.refresh();
     scriptedReplies.approve = replyWith(approvalJson);
     await workspace.refresh();
-    expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual(["approval:a1"]);
+    expect(workspace.toast?.item.key).toBe("approval:a1");
   });
 
   it("toasts the end of a turn in the session on screen once, though both feeds carry it", async () => {
@@ -1401,10 +1421,8 @@ describe("Workspace notifications", () => {
     follows[0]?.emit(reply);
     appFollows[0]?.emit(reply);
     expect(workspace.turnRunning).toBe(false);
-    expect(workspace.notifications).toEqual([]);
-    expect(workspace.toastView.shown.map((toast) => toast.item.key)).toEqual([
-      `turnFinished:${sessionName}:3`,
-    ]);
+    expect(workspace.notifications.map((item) => item.kind)).toEqual(["turnFinished"]);
+    expect(workspace.toast?.item.key).toBe(`turnFinished:${sessionName}:3`);
   });
 
   describe("app-wide feed", () => {
@@ -1431,7 +1449,7 @@ describe("Workspace notifications", () => {
       session,
     });
 
-    const toastKeys = () => workspace.toastView.shown.map((toast) => toast.item.key);
+    const toastKeys = () => workspace.toasts.map((toast) => toast.item.key);
 
     it("toasts a merged pull request of a session that is not on screen", async () => {
       await workspace.refresh();
@@ -1446,7 +1464,7 @@ describe("Workspace notifications", () => {
       follows[0]?.emit(prMerged("9", sessionName, 1));
       follows[0]?.emit({ t: "caught_up", value: "idle", seq: 2 });
       follows[0]?.emit(prMerged("10", sessionName, 3));
-      expect(workspace.toastView.shown).toEqual([]);
+      expect(workspace.toast).toBeNull();
       appFollows[0]?.emit(prMerged("10", sessionName, 3));
       expect(toastKeys()).toEqual([`pullRequestMerged:${sessionName}:10`]);
     });
@@ -1459,7 +1477,7 @@ describe("Workspace notifications", () => {
         seq: 4,
         session: "",
       });
-      expect(workspace.notifications.map((item) => item.kind)).toEqual(["fleet"]);
+      expect(workspace.notifications.map((item) => item.kind)).toEqual(["alert"]);
       expect(workspace.unreadNotifications).toBe(1);
       expect(toastKeys()).toEqual([]);
     });
@@ -1482,12 +1500,10 @@ describe("Workspace notifications", () => {
       });
       expect(workspace.notifications).toMatchObject([
         {
-          kind: "fleet",
-          title: "notifications.fleet.checksRed",
-          tone: "err",
+          kind: "checksRed",
           session: sessionName,
           at,
-          params: { name: sessionName, number: "716" },
+          number: "716",
         },
       ]);
       expect(toastKeys()).toEqual([]);
@@ -1521,7 +1537,7 @@ describe("Workspace notifications", () => {
         session: "",
       });
       const item = workspace.notifications[0];
-      if (item?.kind !== "fleet" || item.session === null) {
+      if (item?.kind !== "checksRed") {
         throw new Error("no checks-red notice with a session");
       }
       workspace.openNotification({ key: item.key, session: item.session });
@@ -1544,7 +1560,7 @@ describe("Workspace notifications", () => {
         session: "",
       });
       const item = workspace.notifications[0];
-      if (item?.kind !== "fleet" || item.session === null) {
+      if (item?.kind !== "checksRed") {
         throw new Error("no checks-red notice with a session");
       }
       up = false;
@@ -1584,7 +1600,7 @@ describe("Workspace notifications", () => {
       workspace.mutedNotices = ["pr.merged"];
       await workspace.refresh();
       appFollows[0]?.emit(prMerged("9", "other", 1));
-      expect(workspace.toastView.shown).toEqual([]);
+      expect(workspace.toast).toBeNull();
     });
 
     const vendorDown = (seq: number) => ({
@@ -1618,8 +1634,8 @@ describe("Workspace notifications", () => {
       appFollows[0]?.emit(vendorDown(1));
       appFollows[0]?.emit(fallbackDown(2));
       expect(toastKeys()).toEqual([
-        `sessionNotice:${sessionName}:2`,
         `sessionNotice:${sessionName}:1`,
+        `sessionNotice:${sessionName}:2`,
       ]);
     });
 
@@ -1653,20 +1669,20 @@ describe("Workspace notifications", () => {
       await workspace.refresh();
       workspace.select(sessionName);
       follows[0]?.emit(turnDone(sessionName, 1));
-      expect(workspace.toastView.shown).toEqual([]);
+      expect(workspace.toast).toBeNull();
     });
 
     it("does not toast a turn the user interrupted", async () => {
       await workspace.refresh();
       appFollows[0]?.emit(turnDone("other", 4, "interrupted"));
-      expect(workspace.toastView.shown).toEqual([]);
+      expect(workspace.toast).toBeNull();
     });
 
     it("keeps a finished turn out of the toasts when its category is muted", async () => {
       workspace.mutedNotices = ["turn.finished"];
       await workspace.refresh();
       appFollows[0]?.emit(turnDone("other", 4));
-      expect(workspace.toastView.shown).toEqual([]);
+      expect(workspace.toast).toBeNull();
     });
 
     it("keeps a finished turn out of the toasts during quiet hours", async () => {
@@ -1676,7 +1692,7 @@ describe("Workspace notifications", () => {
       workspace.quietHours = true;
       await workspace.refresh();
       appFollows[0]?.emit(turnDone("other", 4));
-      expect(workspace.toastView.shown).toEqual([]);
+      expect(workspace.toast).toBeNull();
     });
 
     it("toasts a finished turn during the day while quiet hours are on", async () => {
@@ -1686,7 +1702,7 @@ describe("Workspace notifications", () => {
       workspace.quietHours = true;
       await workspace.refresh();
       appFollows[0]?.emit(turnDone("other", 4));
-      expect(workspace.toastView.shown).toHaveLength(1);
+      expect(workspace.toasts).toHaveLength(1);
     });
 
     it("always toasts a finished turn of a followed thread, muted category and open screen included", async () => {
@@ -1979,7 +1995,7 @@ describe("Workspace notifications", () => {
       workspace.select(sessionName);
       workspace.windowFocused = true;
       appFollows[0]?.emit(turnDone(sessionName, 4));
-      expect(workspace.toastView.shown).toEqual([]);
+      expect(workspace.toast).toBeNull();
     });
 
     it("still toasts a turn of another session while the window has focus", async () => {
@@ -3053,6 +3069,31 @@ describe("Workspace settings of a running session", () => {
       kind: "refused",
       reason: "mode refusé",
     });
+  });
+
+  it("lists the sessions again only once the follow is accepted", async () => {
+    const telegram = {
+      name: "telegram",
+      title: "Telegram",
+      ready: true,
+      bound: true,
+      follow: null,
+    };
+    outcomes.follow = refusedWith("passerelle éteinte");
+    await workspace.follow(sessionName, telegram, "transfer");
+    expect(commandCalls("follow")[0]?.[0]).toEqual(
+      expect.arrayContaining([
+        `--name=${sessionName}`,
+        "--gateway=telegram",
+        "--mode=transfer",
+        "--level=all",
+      ]),
+    );
+    expect(listCalls()).toBe(0);
+    expect(workspace.sendNotices[sessionName]).toMatchObject({ reason: "passerelle éteinte" });
+    outcomes.follow = accepted;
+    await workspace.follow(sessionName, telegram, "transfer");
+    expect(listCalls()).toBe(1);
   });
 
   it("lists the sessions again only once the move is accepted", async () => {

@@ -9,6 +9,7 @@ import {
   previousAgentsCount,
   pullRequestMarkOf,
   type Session,
+  shortTitleOf,
   skippedNoticeOf,
   sortRecent,
   statusTone,
@@ -467,6 +468,17 @@ describe("titleOf", () => {
 
   it("falls back to the session name when neither a title nor a task is set", () => {
     expect(titleOf({ ...sessionNamed("revue", {}), task: "", title: "" })).toBe("revue");
+  });
+});
+
+describe("shortTitleOf", () => {
+  it.each([
+    ["Inventaire du protocole client", "Inventaire du protocole"],
+    ["Relire le protocole client", "Relire le protocole"],
+    ["Relire le schéma", "Relire le schéma"],
+    ["Herrscherd/herrscher-desktop#529 suite", "Herrscherd/herrscher-desktop#529"],
+  ])("keeps the first whole words of %s", (title, short) => {
+    expect(shortTitleOf({ ...sessionNamed("revue", {}), title })).toBe(short);
   });
 });
 

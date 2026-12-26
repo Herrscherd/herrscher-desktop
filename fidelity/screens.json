@@ -70,6 +70,22 @@
       "maxPixelsDiffering": 12
     },
     {
+      "name": "Notifications",
+      "maquette": "design/maquettes/Notifications.dc.html",
+      "route": "/?fixture=Notifications",
+      "ready": "notifications",
+      "status": "conforme",
+      "maxPixelsDiffering": 55
+    },
+    {
+      "name": "Palette",
+      "maquette": "design/maquettes/Palette.dc.html",
+      "route": "/?fixture=Palette",
+      "ready": "palette",
+      "status": "conforme",
+      "maxPixelsDiffering": 24
+    },
+    {
       "name": "ReviewOpen",
       "maquette": "design/maquettes/Revue.dc.html",
       "route": "/?fixture=ReviewOpen",
