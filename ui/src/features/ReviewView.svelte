@@ -34,6 +34,7 @@ import {
   MessageSquare,
   Notice,
   Pane,
+  PanelLeft,
   PanelRight,
   panelElementId,
   RefreshCw,
@@ -60,7 +61,7 @@ import { daemonResource, readAbandonMilliseconds } from "../model/daemonResource
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { sessionBadge } from "../model/groups";
-import { collapsesSidebar, overlaysPanel } from "../model/layout";
+import { collapsesSidebar, fitsSingleColumn, overlaysPanel } from "../model/layout";
 import { type ListboxMoveAction, moveActive, reviewKeyAction } from "../model/listbox";
 import type { ChecksState } from "../model/pr";
 import type { LineNote } from "../model/preReview";
@@ -190,6 +191,8 @@ let viewportWidth = $state(window.innerWidth);
 let filesShown = $state(false);
 let reviewersShown = $state(false);
 const filesOverlay = $derived(reviewersPanel || collapsesSidebar(viewportWidth));
+const singleColumn = $derived(!reviewersPanel && fitsSingleColumn(viewportWidth));
+const filesCoverDiff = $derived(singleColumn && filesShown && tab === "files");
 const reviewersOverlay = $derived(overlaysPanel(viewportWidth));
 const fileList = new ListboxState();
 const visibleFolders = $derived(load.state === "ready" ? visibleFolderRows(load.review.changes.files, query) : []);
@@ -197,6 +200,7 @@ const visibleFiles = $derived(visibleFolders.flatMap((group) => group.files.map(
 const activeFile = $derived(selectedFile(visibleFiles, picked));
 const activePatch = $derived(activeFile?.patch ?? "");
 const currentLines = $derived(patchLines(activePatch));
+const commentStart = $derived(firstChangedNewLine(currentLines));
 const activeIndex = $derived(activeFile === null ? -1 : visibleFiles.indexOf(activeFile));
 
 $effect(() => {
@@ -241,8 +245,8 @@ $effect(() => {
     reviewGit: () => {
       sharingWork = true;
     },
-    ...(currentLines.length > 0 && file !== null && {
-      reviewComment: () => startComment(firstChangedNewLine(currentLines)),
+    ...(file !== null && commentStart !== null && {
+      reviewComment: () => startComment(commentStart),
     }),
     ...(tab !== "commits" && {
       reviewCommits: () => {
@@ -482,6 +486,7 @@ function onkeydown(event: KeyboardEvent) {
     count: visibleFiles.length,
     dialogOpen: openingPr || sharingWork || commenting !== null,
     canOpenPullRequest: name !== null && load.review.pullRequest === null,
+    canComment: commentStart !== null,
   });
   if (action === null) {
     return;
@@ -492,7 +497,7 @@ function onkeydown(event: KeyboardEvent) {
     return;
   }
   if (action === "comment") {
-    startComment(firstChangedNewLine(currentLines));
+    startComment(commentStart);
     return;
   }
   moveFile(visibleFiles, activeFile, action);
@@ -662,7 +667,11 @@ function onkeydown(event: KeyboardEvent) {
     {/snippet}
     <Stack direction="column" grow relative>
       {#if reviewersPanel || changedFiles === 0 || filesOverlay}
-      <Stack direction="row" gap={2} align="center" paddingCss="0 var(--space-16)" height="var(--space-40)" underlined fid="review-tabs-bar">
+      <Stack direction="row" gap={2} align="center" paddingCss="0 var(--space-16)" height="var(--space-40)" minHeight="var(--space-40)" underlined fid="review-tabs-bar">
+        {#if !reviewersPanel && tab === "files" && filesOverlay}
+          <IconButton glyph={PanelLeft} size="sm" label={filesShown ? t("review.files.hide") : t("review.files.show")} active={filesShown} expanded={filesShown} onclick={() => { filesShown = !filesShown; }} />
+        {/if}
+        <Stack direction="row" align="center" scrollX={singleColumn}>
         <Tabs
           variant="bar"
           id="review-tabs"
@@ -678,11 +687,7 @@ function onkeydown(event: KeyboardEvent) {
             tab = value;
           }}
         />
-        {#if !reviewersPanel && tab === "files" && filesOverlay}
-          <Button variant="ghost" size="sm" onclick={() => { filesShown = !filesShown; }}>
-            {filesShown ? t("review.files.hide") : t("review.files.show")}
-          </Button>
-        {/if}
+        </Stack>
         <Spacer />
         {#if reviewersPanel}
           <Stack direction="row" gap={2} align="center" minWidthCss="0">
@@ -694,7 +699,7 @@ function onkeydown(event: KeyboardEvent) {
             <Text size="caption" tone="di" mono truncate minWidth="{Math.min(changes.base.length, 8)}ch" title={changes.base}>{changes.base}</Text>
           </Stack>
         {/if}
-        {#if tab === "files" && !(reviewersPanel && reviewersOverlay)}
+        {#if tab === "files" && changedFiles > 0 && !singleColumn && !(reviewersPanel && reviewersOverlay)}
           <Stack direction="row" align="center" marginCss={reviewersPanel ? "0 0 0 var(--space-10)" : undefined}>
             {@render nextFileHint()}
           </Stack>
@@ -742,7 +747,12 @@ function onkeydown(event: KeyboardEvent) {
                 </ListboxOption>
           {/each}
           {/snippet}
-          <Sidebar label={t("review.filesLabel")} width={264} footPadding="var(--space-12)" sunk>
+          {#snippet listNote(message: string, tone: "di" | "warn")}
+            <Stack paddingCss="var(--space-4) var(--space-12)">
+              <Text size="xs" {tone} wrap="words">{message}</Text>
+            </Stack>
+          {/snippet}
+          <Sidebar label={t("review.filesLabel")} width={264} wide={filesCoverDiff} footPadding="var(--space-12)" sunk>
             {#snippet header()}
               <Stack direction="column" grow>
                 <Stack paddingCss="var(--space-10) 0 var(--space-6)">
@@ -761,12 +771,10 @@ function onkeydown(event: KeyboardEvent) {
               </Stack>
             {/snippet}
             {#if changes.truncated}
-              <Text size="xs" tone="warn">{t("review.truncated")}</Text>
+              {@render listNote(t("review.truncated"), "warn")}
             {/if}
-            {#if changes.files.length === 0}
-              <Text size="xs" tone="di">{t("review.none")}</Text>
-            {:else if visible.length === 0}
-              <Text size="xs" tone="di">{t("review.noMatch")}</Text>
+            {#if changes.files.length > 0 && visible.length === 0}
+              {@render listNote(t("review.noMatch"), "di")}
             {/if}
             <Listbox id={listId} label={t("review.filesLabel")} list={fileList} unbounded>
             <Stack direction="column" paddingCss="0 var(--space-4)">
@@ -790,6 +798,7 @@ function onkeydown(event: KeyboardEvent) {
             {/snippet}
           </Sidebar>
       {/if}
+      {#if !filesCoverDiff}
       <Stack direction="column" grow>
     <TabPanel id={panelElementId("review-tabs")} labelledBy={tabElementId("review-tabs", tab)} grow>
     {#if tab === "conversation"}
@@ -849,7 +858,7 @@ function onkeydown(event: KeyboardEvent) {
       <Stack direction="row" align="stretch" grow>
           <Stack direction="column" grow>
             {#if current !== null}
-              <Stack direction="row" gap={2} align="center" paddingCss="0 var(--space-16)" minHeight="var(--space-40)" narrowWrap sunk underlined>
+              <Stack direction="row" gap={2} align="center" paddingCss={singleColumn ? "var(--space-6) var(--space-16)" : "0 var(--space-16)"} minHeight="var(--space-40)" narrowWrap sunk underlined>
                 <Icon glyph={FileCode} size={14} tone="warn" />
                 <Text size="sm" tone="fg" mono truncate title={fileLabel(current)}>{fileLabel(current)}</Text>
                 <Stack direction="row" gapCss={reviewersPanel ? "var(--space-4)" : "var(--space-14)"} align="center" marginCss={reviewersPanel ? undefined : "0 0 0 var(--space-6)"}>
@@ -896,7 +905,7 @@ function onkeydown(event: KeyboardEvent) {
             {/if}
             <Stack direction="column" grow>
               {#if current === null}
-                {@render diffNote(t("review.selectFile"), "di")}
+                {@render diffNote(t(changes.files.length === 0 ? "review.none" : "review.selectFile"), "di")}
               {:else}
                 {#each fileNotes as note, index (index)}
                   {@render noteCard(note, "var(--space-6) var(--space-16) var(--space-8)")}
@@ -928,7 +937,7 @@ function onkeydown(event: KeyboardEvent) {
               {/if}
             </Stack>
             {#if !reviewersPanel}
-              <Footer minHeight="var(--size-52)" paddingX={4} fid="review-footer">
+              <Footer minHeight="var(--size-52)" paddingX={4} paddingY={singleColumn ? 2 : 0} fid="review-footer">
                 <Stack direction="row" gap={2} align="center" grow basisCss="var(--space-120)" minWidthCss="var(--size-140)">
                   <Text size="sm" tone="mu" wrap="nowrap">
                     <Stack direction="row" gap={1} align="center" height="var(--size-16-67)" minWidthCss="0" fid="review-branch">
@@ -980,6 +989,7 @@ function onkeydown(event: KeyboardEvent) {
     {/if}
     </TabPanel>
       </Stack>
+      {/if}
     </Stack>
     </Stack>
     {#if openingPr && name !== null && review.pullRequest === null}

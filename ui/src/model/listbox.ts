@@ -18,6 +18,7 @@ export interface ReviewKeyContext {
   readonly count: number;
   readonly dialogOpen: boolean;
   readonly canOpenPullRequest: boolean;
+  readonly canComment: boolean;
 }
 
 const alwaysKeyActions = new Map<string, ListboxKeyAction>([
@@ -74,7 +75,7 @@ export function reviewKeyAction(
     return null;
   }
   if (press.key === viewKeys.reviewComment.toLowerCase()) {
-    return "comment";
+    return context.canComment ? "comment" : null;
   }
   return letterKeyActions.get(press.key) ?? null;
 }

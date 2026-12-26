@@ -1433,7 +1433,6 @@
   "review.gate.check.running": "running",
   "review.thread.resolved": "Resolved",
   "review.thread.resolve": "Resolve",
-  "review.thread.fileLevel": "Comments on the file",
   "review.tabsLabel": "Review view",
   "review.tab.conversation": "Conversation {count}",
   "review.tab.files": "Files {count}",

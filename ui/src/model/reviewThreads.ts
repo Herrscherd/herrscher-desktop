@@ -92,14 +92,6 @@ export function messageCount(threads: ReviewThread[]): number {
   return threads.reduce((total, thread) => total + thread.comments.length, 0);
 }
 
-export function threadCountByPath(threads: ReviewThread[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const thread of threads) {
-    counts.set(thread.path, (counts.get(thread.path) ?? 0) + 1);
-  }
-  return counts;
-}
-
 export function anchoredToFile<T extends Anchored>(
   anchored: readonly T[],
   path: string,

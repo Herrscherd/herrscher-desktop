@@ -9,6 +9,7 @@ interface Props extends Fidable {
   footer?: Snippet | undefined;
   overlay?: boolean;
   width?: number;
+  wide?: boolean;
   headPadding?: string | undefined;
   footPadding?: string | undefined;
   fill?: boolean;
@@ -17,10 +18,10 @@ interface Props extends Fidable {
   element?: HTMLElement | undefined;
 }
 
-let { label, header, children, footer, overlay = false, width = undefined, headPadding = undefined, footPadding = undefined, fill = false, flush = false, sunk = false, element = $bindable(), fid = undefined }: Props = $props();
+let { label, header, children, footer, overlay = false, width = undefined, wide = false, headPadding = undefined, footPadding = undefined, fill = false, flush = false, sunk = false, element = $bindable(), fid = undefined }: Props = $props();
 </script>
 
-<aside bind:this={element} data-popover-column class="sidebar" class:overlay class:fill class:flush class:sunk style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label} data-fid={fid}>
+<aside bind:this={element} data-popover-column class="sidebar" class:overlay class:fill class:flush class:sunk class:wide style:flex-basis={width === undefined ? undefined : `${width}px`} aria-label={label} data-fid={fid}>
   <div class="head" style:padding={headPadding}>{@render header()}</div>
   <div class="body">{@render children()}</div>
   {#if footer}
@@ -42,6 +43,11 @@ let { label, header, children, footer, overlay = false, width = undefined, headP
 
   .sidebar.sunk {
     background: var(--rail);
+  }
+
+  .sidebar.wide {
+    flex-grow: 1;
+    border-right: 0;
   }
 
   .sidebar.overlay {

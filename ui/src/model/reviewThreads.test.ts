@@ -7,7 +7,6 @@ import {
   openThreadCount,
   parseThreads,
   type ReviewThread,
-  threadCountByPath,
   threadPlace,
 } from "./reviewThreads";
 
@@ -55,6 +54,12 @@ describe("parseThreads", () => {
     });
   });
 
+  it("tells the comments of the person from the others", () => {
+    const comments = [{ author: "shan", mine: true }, { author: "ana" }];
+    const read = parseThreads(JSON.stringify([{ id: "t", path: "a.go", comments }]));
+    expect(read?.[0]?.comments.map((comment) => comment.mine)).toEqual([true, false]);
+  });
+
   it("keeps a thread that has no line as a file-level thread", () => {
     expect(parseThreads(threadsJson)?.[1]?.line).toBeNull();
   });
@@ -87,9 +92,8 @@ describe("thread selection", () => {
     expect(messageCount([answered, second])).toBe(3);
   });
 
-  it("counts the open threads and the threads per file", () => {
+  it("counts the open threads", () => {
     expect(openThreadCount(threads)).toBe(1);
-    expect(threadCountByPath(threads).get("core/contracts/schema.go")).toBe(2);
   });
 });
 
