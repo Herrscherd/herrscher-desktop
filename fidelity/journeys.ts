@@ -636,6 +636,22 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "la confirmation de fusion ne passe pas à une autre pull request du même commit",
+    async (page) => {
+      await page.clock.install();
+      await open(page, "ModeRevuePullRequestRemplacee");
+      await button(page, "Fusionner la PR").click();
+      await button(page, "Confirmer la fusion").waitFor({ state: "visible" });
+      await refreshReviewWithNextReplies(page);
+      await page
+        .getByText(/^#291 /)
+        .first()
+        .waitFor({ state: "visible" });
+      await button(page, "Fusionner la PR").waitFor({ state: "visible" });
+      await button(page, "Confirmer la fusion").waitFor({ state: "detached" });
+    },
+  ],
+  [
     "une fenêtre étroite s'ouvre sans anneau de focus, que la touche Tab fait venir",
     async (page) => {
       await page.setViewportSize({ width: 880, height: 800 });

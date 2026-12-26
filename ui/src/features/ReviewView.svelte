@@ -140,6 +140,7 @@ const load = $derived(
   reviewLoadOf({ named: name !== null, online: workspace.online, value: reviewRead.value, failure: reviewRead.failure }),
 );
 const pullRequest = $derived(load.state === "ready" ? load.review.pullRequest : null);
+const reviewSubject = $derived(`${name ?? ""} ${pullRequest?.number ?? ""}`);
 const reviewedHead = $derived(load.state === "ready" ? load.review.reviewedHead : null);
 const headLock = $derived(
   pullRequest?.state === "open" && reviewedHead?.kind === "locked" ? reviewedHead.lock : null,
@@ -511,7 +512,7 @@ function onkeydown(event: KeyboardEvent) {
       <Chip tone={chipTone(pullRequest.checks)} icon={checksGlyph(pullRequest.checks)} iconSize={11}>{t(`review.checksChip.${pullRequest.checks}`)}</Chip>
       <Spacer />
       {#if pullRequest.state === "open" && reviewedHead !== null}
-        {#key name}
+        {#key reviewSubject}
           <ReviewDecision
             {agents}
             head={reviewedHead}
@@ -957,20 +958,22 @@ function onkeydown(event: KeyboardEvent) {
             {/if}
           </Stack>
           {#if reviewersPanel && (!reviewersOverlay || reviewersShown)}
-            <ReviewPanel
-              threads={review.threads}
-              pullRequest={review.pullRequest}
-              approval={review.approval}
-              head={review.reviewedHead}
-              {agents}
-              {session}
-              sessionState={session === null ? null : sessionBadge(session, workspace.signalsOf(session.name)).kind}
-              personName={workspace.person?.name ?? ""}
-              now={workspace.now}
-              busy={actionBusy}
-              overlay={reviewersOverlay}
-              onmerge={mergeRequest}
-            />
+            {#key reviewSubject}
+              <ReviewPanel
+                threads={review.threads}
+                pullRequest={review.pullRequest}
+                approval={review.approval}
+                head={review.reviewedHead}
+                {agents}
+                {session}
+                sessionState={session === null ? null : sessionBadge(session, workspace.signalsOf(session.name)).kind}
+                personName={workspace.person?.name ?? ""}
+                now={workspace.now}
+                busy={actionBusy}
+                overlay={reviewersOverlay}
+                onmerge={mergeRequest}
+              />
+            {/key}
           {/if}
       </Stack>
     {/if}

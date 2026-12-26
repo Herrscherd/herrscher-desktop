@@ -2040,6 +2040,25 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       }),
     },
   },
+  ModeRevuePullRequestRemplacee: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("revue").params,
+    session: mainSession,
+    replies: {
+      ...reviewModeReplies(),
+      [`session pr reviewers --name=${mainSession} --json`]: JSON.stringify({
+        known: true,
+        reviewers: [{ state: "approved", self: true, stale: false }],
+      }),
+    },
+    repliesOnceReleased: {
+      [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("passed", {
+        number: 291,
+        url: "https://github.com/Herrscherd/herrscher-desktop/pull/291",
+      }),
+    },
+  },
   ReviewGitUnavailable: {
     kind: "session",
     session: mainSession,
