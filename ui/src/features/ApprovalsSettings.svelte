@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Chip,
+  DashedNote,
   type DataColumn,
   DataTable,
   Eye,
@@ -59,6 +60,7 @@ import {
 } from "../model/executionDefaults";
 import { failureDetail, failureLead } from "../model/failure";
 import { dollarSign, formatDollars } from "../model/format";
+import { SettingsWrite } from "../model/settingsWrite.svelte";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 import SettingsPage from "./SettingsPage.svelte";
@@ -75,7 +77,7 @@ const rules = daemonResource(() => loadScopedApprovalRules(language), { online: 
 const spend = daemonResource(() => loadSpendLastDay(language), { online: () => daemonOnline });
 const month = daemonResource(() => loadSpendMonth(language), { online: () => daemonOnline });
 const execution = daemonResource(() => loadExecutionDefaults(language), { online: () => daemonOnline });
-let executionFailure = $state<Failure | null>(null);
+const executionWrite = new SettingsWrite(() => execution.reload());
 let removal = $state<Failure | null>(null);
 let adding = $state(false);
 let projectDetail = $state(false);
@@ -138,11 +140,8 @@ const columns = $derived<DataColumn[]>([
   { key: "actions", label: "", width: "6%", compactWidth: "auto" },
 ]);
 
-async function changeExecution(change: ExecutionDefaultsChange): Promise<boolean> {
-  const failure = await callFailure(executionDefaultsWriteCall(change), language);
-  executionFailure = failure;
-  await execution.reload();
-  return failure === null;
+function changeExecution(change: ExecutionDefaultsChange): Promise<boolean> {
+  return executionWrite.run("execution", () => callFailure(executionDefaultsWriteCall(change), language));
 }
 
 function modeOption(choice: DefaultModeChoice) {
@@ -233,10 +232,9 @@ const projectsDescription = $derived(
 
 {#snippet subagentsControl()}
   <Switch
-    checked={current?.subagents ?? false}
+    bind:checked={() => current?.subagents ?? false, (next) => void changeExecution({ subagents: next })}
     label={t("approvals.execution.subagents")}
     disabled={current === null}
-    onchange={(next) => void changeExecution({ subagents: next })}
   />
 {/snippet}
 
@@ -286,10 +284,9 @@ const projectsDescription = $derived(
 
 {#snippet subscriptionsControl()}
   <Switch
-    checked={current?.subscriptions ?? false}
+    bind:checked={() => current?.subscriptions ?? false, (next) => void changeExecution({ subscriptions: next })}
     label={t("approvals.execution.subscriptions")}
     disabled={current === null}
-    onchange={(next) => void changeExecution({ subscriptions: next })}
   />
 {/snippet}
 
@@ -341,11 +338,11 @@ const projectsDescription = $derived(
 
   <SettingsSection title={t("approvals.section.approvals")}>
     <Card bare>
-      {#if executionFailure !== null}
+      {#if executionWrite.failure !== null}
         <Stack paddingCss="var(--space-12) var(--space-14)">
           <Notice
-            lead={failureLead(executionFailure, t)}
-            detail={failureDetail(executionFailure, t)}
+            lead={failureLead(executionWrite.failure, t)}
+            detail={failureDetail(executionWrite.failure, t)}
           />
         </Stack>
       {/if}
@@ -377,16 +374,17 @@ const projectsDescription = $derived(
       {/if}
       <DaemonSection resource={rules} loadingKey="approvals.loading" offlineKey="approvals.offline" paddingCss="var(--space-12) var(--space-14)">
         {#snippet content()}
-          <DataTable
-            label={t("approvals.rules.tableLabel")}
-            {columns}
-            {rows}
-            rowKey={(row) => row.id}
-            compactMaxWidth={640}
-            {cell}
-          />
           {#if rows.length === 0}
-            <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="xs" tone="di">{t("approvals.rules.none")}</Text></Stack>
+            <Stack paddingCss="var(--space-12) var(--space-14)"><DashedNote>{t("approvals.rules.none")}</DashedNote></Stack>
+          {:else}
+            <DataTable
+              label={t("approvals.rules.tableLabel")}
+              {columns}
+              {rows}
+              rowKey={(row) => row.id}
+              compactMaxWidth={640}
+              {cell}
+            />
           {/if}
         {/snippet}
       </DaemonSection>

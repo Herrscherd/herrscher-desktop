@@ -1,8 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, Notice, SettingRow, Text } from "../lib/ui";
+import { Card, Notice, Segmented, SettingRow } from "../lib/ui";
 import { loadConfigValues } from "../model/configValues";
-import { daemonLanguages } from "../model/daemonLanguage";
+import { type DaemonLanguage, daemonLanguages } from "../model/daemonLanguage";
 import { daemonResource } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 import { SettingsWrite } from "../model/settingsWrite.svelte";
@@ -12,12 +12,9 @@ import ConfigFields from "./ConfigFields.svelte";
 import type { ConfigField } from "./configFields";
 import ResourcePage from "./ResourcePage.svelte";
 import SettingsSection from "./SettingsSection.svelte";
+import type { SettingsPageProps } from "./settingsPageProps";
 
-interface Props {
-  daemonOnline: boolean;
-}
-
-let { daemonOnline }: Props = $props();
+let { daemonOnline, health }: Pick<SettingsPageProps, "daemonOnline" | "health"> = $props();
 
 const fields = [
   {
@@ -32,12 +29,14 @@ const fields = [
 const { language, t } = useLocale();
 const values = daemonResource(() => loadConfigValues(fields.map((field) => field.key), language), { online: () => daemonOnline });
 const write = new SettingsWrite(() => values.reload());
-const languageWrite = new SettingsWrite(async () => undefined);
-let chosen = $state<string | null>(null);
+const languageWrite = new SettingsWrite(() => health.refresh(language));
+let written = $state<DaemonLanguage | null>(null);
+const languageOptions = daemonLanguages.map((entry) => ({ value: entry.value, label: t(entry.label) }));
+const active = $derived(health.snapshot?.daemon.language ?? written);
 
-async function choose(value: string) {
+async function choose(value: DaemonLanguage) {
   if (await languageWrite.run(value, () => act(setLang, { lang: value }, language))) {
-    chosen = value;
+    written = value;
   }
 }
 </script>
@@ -45,23 +44,24 @@ async function choose(value: string) {
 <ResourcePage title={t("settings.nav.general")} description={t("general.description")} resource={values} {write}>
   {#snippet before()}
     <Card bare>
-      <SettingRow title={t("general.language")} description={t("general.language.description")} wrap>
+      <SettingRow
+        title={t("general.language")}
+        description={t(active === null ? "general.language.unknown" : "general.language.description")}
+        wrap
+      >
         {#snippet control()}
-          {#each daemonLanguages as entry (entry.value)}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!daemonOnline || languageWrite.busy !== null}
-              onclick={() => void choose(entry.value)}
-            >{t(entry.label)}</Button>
-          {/each}
+          <Segmented
+            wrap
+            label={t("general.language")}
+            options={languageOptions}
+            value={active ?? undefined}
+            onselect={(value) => void choose(value)}
+          />
         {/snippet}
       </SettingRow>
     </Card>
     {#if languageWrite.failure !== null}
       <Notice lead={failureLead(languageWrite.failure, t)} detail={failureDetail(languageWrite.failure, t)} />
-    {:else if chosen !== null}
-      <Text size="sm" tone="ok" role="status">{t("general.language.saved")}</Text>
     {/if}
   {/snippet}
   {#snippet content(read)}

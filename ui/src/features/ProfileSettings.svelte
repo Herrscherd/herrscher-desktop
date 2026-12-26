@@ -76,7 +76,7 @@ function saveLayout() {
 
   <SettingsSection title={t("layouts.title")} description={t("layouts.description")}>
     {#snippet actions()}
-      <TextField bind:value={layoutName} label={t("layouts.name")} placeholder={t("layouts.name")} compact />
+      <TextField bind:value={layoutName} label={t("layouts.name")} placeholder={t("layouts.name")} width="var(--size-220)" />
       <Button variant="outline" size="sm" disabled={!registry.canSaveLayout(layoutName)} onclick={saveLayout}>{t("layouts.save")}</Button>
     {/snippet}
     {#if layoutFull}

@@ -66,6 +66,8 @@ export const approveDefaultsWrite = approve.act("defaults", {
 
 const config = family("config");
 
+export const configUnset = config.act("unset", { params: { key: text(true) } });
+
 export const configSet = config.act("set", {
   params: { key: text(true), value: text(true) },
 });

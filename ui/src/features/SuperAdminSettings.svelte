@@ -53,7 +53,7 @@ function changeRole(grant: RoleGrant, next: string) {
     <Card bare>
       <SettingRow title={t("superAdmin.grant")} description={t("superAdmin.grant.description")} wrap>
         {#snippet control()}
-          <TextField bind:value={principal} label={t("superAdmin.principal")} placeholder={t("superAdmin.principal.placeholder")} compact />
+          <TextField bind:value={principal} label={t("superAdmin.principal")} placeholder={t("superAdmin.principal.placeholder")} width="var(--size-220)" />
           <Select framed label={t("superAdmin.role")} groups={roleGroups} bind:value={role} />
           <Button variant="outline" size="sm" disabled={frozen || principal.trim() === ""} onclick={() => void grantNew()}>{t("superAdmin.grant.action")}</Button>
         {/snippet}

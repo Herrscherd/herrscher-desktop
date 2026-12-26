@@ -69,7 +69,7 @@ function saveShortcut(id: BuiltinShortcutId) {
               bind:value={drafts[id]}
               label={t(shortcutLabelOf(id))}
               placeholder={shortcutOf(id) ?? t("shortcuts.none")}
-              compact
+              width="var(--size-140)"
             />
             <Button variant="outline" size="sm" onclick={() => saveShortcut(id)}>{t("shortcuts.save")}</Button>
           {/snippet}

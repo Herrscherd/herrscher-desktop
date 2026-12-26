@@ -9,6 +9,7 @@ import {
   Chip,
   CircleCheck,
   Coins,
+  DashedNote,
   Dialog,
   Download,
   Globe,
@@ -528,7 +529,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
             <DaemonSection resource={registryRead} loadingKey="mcp.loading" offlineKey="mcp.loading" emptyKey="mcp.servers.none" isEmpty={(rows) => rows.length === 0}>
               {#snippet content()}
                 {#if registryRows.length > 0 && visibleRows.length === 0}
-                  <Text tone="di">{t("mcp.servers.noMatch")}</Text>
+                  <DashedNote>{t("mcp.servers.noMatch")}</DashedNote>
                 {/if}
               {/snippet}
             </DaemonSection>

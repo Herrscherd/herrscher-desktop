@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, type DataColumn, DataTable, Preformatted, Stack, Text } from "../lib/ui";
+import { Button, Card, DashedNote, type DataColumn, DataTable, Preformatted, Stack, Text } from "../lib/ui";
 import { loadDeviceListing } from "../model/creation";
 import { daemonResource } from "../model/daemonResource.svelte";
 import { formatDateTime } from "../model/format";
@@ -105,22 +105,22 @@ function pendingLabel(pending: PendingPairing): string {
         </Stack>
       </Card>
     {/if}
-    <Card bare>
-      <DataTable
-        fid="privacy-devices"
-        rowHeight={72}
-        label={t("privacy.devices.tableLabel")}
-        columns={deviceColumns}
-        rows={devices.devices}
-        rowKey={(device) => device.id}
-        cell={deviceCell}
-        wrap
-        compactWrap
-      />
-    </Card>
     {#if devices.devices.length === 0}
-      <Text size="xs" tone="di">{t("privacy.devices.none")}</Text>
+      <DashedNote>{t("privacy.devices.none")}</DashedNote>
     {:else}
+      <Card bare>
+        <DataTable
+          fid="privacy-devices"
+          rowHeight={72}
+          label={t("privacy.devices.tableLabel")}
+          columns={deviceColumns}
+          rows={devices.devices}
+          rowKey={(device) => device.id}
+          cell={deviceCell}
+          wrap
+          compactWrap
+        />
+      </Card>
       <Text size="xs" tone="di">{t("privacy.devices.revoke.hint")}</Text>
       <Preformatted text={deviceRevokeCommand(t)} />
     {/if}

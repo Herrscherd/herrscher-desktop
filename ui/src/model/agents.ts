@@ -6,6 +6,7 @@ import { decodeJson, flagsOf, isRow, text, textList } from "./wire";
 
 export interface AgentOption {
   name: string;
+  isDefault: boolean;
   tags: string[];
   backend: string;
   color: string;
@@ -31,6 +32,7 @@ export function parseAgentList(json: string): AgentOption[] | null {
     }
     agents.push({
       name,
+      isDefault: row.default === true,
       tags: textList(row, "tags"),
       backend: text(row, "backend"),
       color: text(row, "color"),

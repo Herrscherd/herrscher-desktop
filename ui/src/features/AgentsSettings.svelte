@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, SettingRow } from "../lib/ui";
+import { Button, Card, Chip, SettingRow } from "../lib/ui";
 import { agentDetail } from "../model/agents";
 import { loadAgents } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
@@ -42,14 +42,18 @@ const write = new SettingsWrite(() => agents.reload());
       {#each listed as agent, index (agent.name)}
         <SettingRow title={agent.name} description={agentDetail(agent, (vendor) => health.vendorName(vendor))} divided={index > 0}>
           {#snippet control()}
-            <AgentMonogram name={agent.name} color={agent.color} size="sm" />
-            <Button
-              variant="outline"
-              size="sm"
-              label={t("agentSettings.defaultNamed", { name: agent.name })}
-              disabled={!daemonOnline || write.busy !== null}
-              onclick={() => void write.run(agent.name, () => act(agentSetDefault, { name: agent.name }, language))}
-            >{t("agentSettings.default")}</Button>
+            <AgentMonogram name={agent.name} color={agent.color} />
+            {#if agent.isDefault}
+              <Chip tone="neutral" outline>{t("agentSettings.isDefault")}</Chip>
+            {:else}
+              <Button
+                variant="outline"
+                size="sm"
+                label={t("agentSettings.defaultNamed", { name: agent.name })}
+                disabled={!daemonOnline || write.busy !== null}
+                onclick={() => void write.run(agent.name, () => act(agentSetDefault, { name: agent.name }, language))}
+              >{t("agentSettings.default")}</Button>
+            {/if}
           {/snippet}
         </SettingRow>
       {/each}

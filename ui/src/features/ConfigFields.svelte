@@ -4,11 +4,12 @@ import { useLocale } from "../i18n/context";
 import { Card, SettingRow, Switch, Text, TextField } from "../lib/ui";
 import {
   type AmountBounds,
+  amountEdit,
   amountValue,
   type ConfigValues,
   flagValue,
-  parseBoundedAmount,
   setConfigValue,
+  unsetConfigValue,
 } from "../model/configValues";
 import type { SettingsWrite } from "../model/settingsWrite.svelte";
 import type { ConfigField } from "./configFields";
@@ -34,20 +35,23 @@ function savedText(key: string): string {
 }
 
 async function saveAmount(key: string, bounds: AmountBounds) {
-  const draft = drafts[key];
-  if (draft === undefined || draft.trim() === savedText(key)) {
-    delete drafts[key];
-    refused = null;
-    return;
-  }
-  const amount = parseBoundedAmount(draft, bounds);
-  if (amount === null) {
-    refused = key;
-    return;
-  }
-  refused = null;
-  if (await save(key, amount)) {
-    delete drafts[key];
+  const edit = amountEdit(drafts[key] ?? savedText(key), amountValue(values, key), bounds);
+  refused = edit.kind === "refused" ? key : null;
+  switch (edit.kind) {
+    case "refused":
+      return;
+    case "unchanged":
+      delete drafts[key];
+      return;
+    case "cleared":
+      if (await write.run(key, () => unsetConfigValue(key, language))) {
+        delete drafts[key];
+      }
+      return;
+    case "changed":
+      if (await save(key, edit.amount)) {
+        delete drafts[key];
+      }
   }
 }
 
@@ -68,10 +72,9 @@ function boundsText(key: MessageKey, bounds: AmountBounds): string {
       {#snippet control()}
         {#if field.kind === "flag"}
           <Switch
-            checked={flagValue(values, field.key, field.fallback)}
+            bind:checked={() => flagValue(values, field.key, field.fallback), (checked) => void save(field.key, checked)}
             label={t(field.title)}
             disabled={write.busy !== null}
-            onchange={(checked) => void save(field.key, checked)}
           />
         {:else}
           <TextField

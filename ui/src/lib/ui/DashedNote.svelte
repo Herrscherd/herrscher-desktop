@@ -13,7 +13,7 @@ let { children }: Props = $props();
 <style>
   .note {
     min-height: 44px;
-    padding: 0 var(--space-14);
+    padding: var(--space-8) var(--space-14);
     display: flex;
     align-items: center;
     border-radius: 10px;

@@ -2,7 +2,6 @@
 import { appVersion } from "../bridge/appVersion";
 import { useLocale } from "../i18n/context";
 import { Button, Card, SettingRow, Text } from "../lib/ui";
-import { shortVersion } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
@@ -16,7 +15,7 @@ interface Props {
 let { registry, health }: Props = $props();
 
 const { t } = useLocale();
-const daemonVersion = $derived(health.snapshot === null ? "" : shortVersion(health.snapshot.daemon.version));
+const daemonVersion = $derived(health.snapshot?.daemon.version ?? "");
 </script>
 
 <SettingsPage title={t("settings.nav.about")} description={t("about.description")}>

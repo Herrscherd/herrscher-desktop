@@ -7,7 +7,6 @@ import { decodeRows, type Row, text } from "./wire";
 export interface ConnectorAccount {
   name: string;
   kind: string;
-  isDefault: boolean;
   needsReconnect: boolean;
 }
 
@@ -23,7 +22,6 @@ function parseAccount(row: Row): ConnectorAccount | null {
   return {
     name,
     kind: text(row, "kind"),
-    isDefault: row.default === true,
     needsReconnect: row.needs_reconnect === true,
   };
 }

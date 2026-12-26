@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
 import {
+  amountEdit,
   amountValue,
   flagValue,
   loadConfigValues,
   parseBoundedAmount,
   setConfigValue,
+  unsetConfigValue,
 } from "./configValues";
 import { connectionTitle, parseConnections } from "./connections";
 import { loadConnectorAccounts } from "./connectorAccounts";
@@ -13,6 +15,7 @@ import { isOrganisationName, loadOrganisations } from "./organisations";
 import { parseRoleGrants } from "./roles";
 import { emptyScheduleDraft, scheduleDraftReady, scheduleOfDraft } from "./schedules";
 import { diskByRepo } from "./storage";
+import { parseVault } from "./vault";
 import type { WorktreeRow } from "./worktrees";
 
 const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
@@ -56,6 +59,11 @@ describe("loadConfigValues", () => {
     answers({ "config set --key=telemetry.enabled --value=false": "" });
     expect(await setConfigValue("telemetry.enabled", false, "en")).toBeNull();
   });
+
+  it("gives a key back to the daemon default", async () => {
+    answers({ "config unset --key=compactAt": "" });
+    expect(await unsetConfigValue("compactAt", "en")).toBeNull();
+  });
 });
 
 describe("config values", () => {
@@ -79,6 +87,46 @@ describe("config values", () => {
   });
 });
 
+describe("amountEdit", () => {
+  const bounds = { min: 0, max: 100 };
+
+  it.each([
+    ["80", 80, { kind: "unchanged" }],
+    [" ", null, { kind: "unchanged" }],
+    ["", 80, { kind: "cleared" }],
+    ["70", 80, { kind: "changed", amount: 70 }],
+    ["101", 80, { kind: "refused" }],
+  ])("reads %j over %j", (typed, saved, edit) => {
+    expect(amountEdit(typed, saved, bounds)).toEqual(edit);
+  });
+});
+
+describe("parseVault", () => {
+  const where = "la clé du coffre est dans le trousseau système";
+
+  it("reads each secret and keeps what the daemon says around them", () => {
+    const listed = [
+      where,
+      "GITHUB TOKEN  token  2026-12-26T10:00:00Z",
+      "drive_studio  oauth  2026-12-20T08:30:00Z",
+    ].join("\n");
+    expect(parseVault(listed)).toEqual({
+      secrets: [
+        { name: "GITHUB TOKEN", kind: "token", updatedAt: "2026-12-26T10:00:00Z" },
+        { name: "drive_studio", kind: "oauth", updatedAt: "2026-12-20T08:30:00Z" },
+      ],
+      notes: [where],
+    });
+  });
+
+  it("leaves the sentence of an empty vault to the page", () => {
+    expect(parseVault(`${where}\nle coffre ne contient aucune entrée\n`)).toEqual({
+      secrets: [],
+      notes: [where],
+    });
+  });
+});
+
 describe("loadConnectorAccounts", () => {
   const listed = JSON.stringify([{ path: ["drive", "list"], help: "" }]);
 
@@ -95,8 +143,8 @@ describe("loadConnectorAccounts", () => {
     answers({
       "commands --json": listed,
       "drive list --json": JSON.stringify([
-        { name: "studio", kind: "gdrive", default: true },
-        { name: "archives", kind: "dropbox", default: false, needs_reconnect: true },
+        { name: "studio", kind: "gdrive" },
+        { name: "archives", kind: "dropbox", needs_reconnect: true },
       ]),
     });
     expect(await loadConnectorAccounts("drive", "en")).toEqual({
@@ -104,8 +152,8 @@ describe("loadConnectorAccounts", () => {
       value: {
         served: true,
         accounts: [
-          { name: "studio", kind: "gdrive", isDefault: true, needsReconnect: false },
-          { name: "archives", kind: "dropbox", isDefault: false, needsReconnect: true },
+          { name: "studio", kind: "gdrive", needsReconnect: false },
+          { name: "archives", kind: "dropbox", needsReconnect: true },
         ],
       },
     });

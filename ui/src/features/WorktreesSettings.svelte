@@ -2,7 +2,7 @@
 import { tick } from "svelte";
 import { type CommandOutcome, type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Badge, Button, Card, Check, Chip, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, useLayer, X } from "../lib/ui";
+import { Badge, Button, Card, Check, Chip, DashedNote, type DataColumn, DataTable, Dot, GitBranch, Icon, IconButton, Notice, Play, Segmented, Stack, Text, useLayer, X } from "../lib/ui";
 import { wordInitials } from "../model/agents";
 import { whileBusy } from "../model/busy";
 import { removeWorktrees } from "../model/cleanup";
@@ -278,7 +278,7 @@ async function reloadAll() {
             {/snippet}
             {#if visible.length === 0}
               <Stack paddingCss="var(--space-10) var(--space-14)">
-                <Text size="sm" tone="di">{t("worktrees.filter.none")}</Text>
+                <DashedNote>{t("worktrees.filter.none")}</DashedNote>
               </Stack>
             {:else}
               <DataTable

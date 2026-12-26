@@ -72,6 +72,14 @@ describe("parseHealth", () => {
     expect(snapshot?.checks[0]).toMatchObject({ displayName: "" });
   });
 
+  it("reads the language the daemon speaks, and none when it says nothing it knows", () => {
+    const speaking = (language: string) =>
+      parseHealth(JSON.stringify({ pid: 1, version: "v1", socket: "/s", language, checks: [] }));
+    expect(speaking("fr")?.daemon.language).toBe("fr");
+    expect(speaking("auto")?.daemon.language).toBe("auto");
+    expect(speaking("es")?.daemon).not.toHaveProperty("language");
+  });
+
   it("skips a check whose state is not one the daemon sends and keeps the others", () => {
     const snapshot = parseHealth(
       snapshotJson(`${daemonRow},{"group":"core","name":"rtk","state":"maybe"}`),

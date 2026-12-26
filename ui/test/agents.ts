@@ -37,6 +37,7 @@ export function agentProfile(patch: Partial<AgentProfile> = {}): AgentProfile {
 export function agentOption(patch: Partial<AgentOption> = {}): AgentOption {
   return {
     name: "reviewer",
+    isDefault: false,
     tags: [],
     backend: "",
     color: "",

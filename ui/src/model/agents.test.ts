@@ -35,6 +35,11 @@ describe("parseAgentList", () => {
     ]);
   });
 
+  it("knows which agent the daemon takes by default", () => {
+    const json = JSON.stringify([{ name: "reviewer", default: true }, { name: "builder" }]);
+    expect(parseAgentList(json)?.map((agent) => agent.isDefault)).toEqual([true, false]);
+  });
+
   it("accepts an empty list", () => {
     expect(parseAgentList("[]")).toEqual([]);
   });

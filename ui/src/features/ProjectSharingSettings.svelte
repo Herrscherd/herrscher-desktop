@@ -83,7 +83,7 @@ async function changeVisibility() {
       </SettingRow>
       <SettingRow title={t("projectSharing.member")} description={t("projectSharing.member.description")} divided wrap>
         {#snippet control()}
-          <TextField bind:value={member} label={t("projectSharing.member")} placeholder={t("projectSharing.member.placeholder")} compact />
+          <TextField bind:value={member} label={t("projectSharing.member")} placeholder={t("projectSharing.member.placeholder")} width="var(--size-220)" />
           <Select framed label={t("projectSharing.role")} groups={roleGroups} bind:value={role} />
           <Button variant="outline" size="sm" disabled={frozen || member.trim() === ""} onclick={() => void grant()}>{t("projectSharing.grant")}</Button>
           <ConfirmButton

@@ -2,7 +2,7 @@
 import type { Snippet } from "svelte";
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Notice, Stack, Text } from "../lib/ui";
+import { DashedNote, Notice, Stack, Text } from "../lib/ui";
 import { type DaemonResource, sectionState } from "../model/daemonResource.svelte";
 import { failureDetail, failureLead } from "../model/failure";
 
@@ -59,6 +59,12 @@ const staleLead = $derived(stale && staleKey !== undefined ? t(staleKey) : null)
   {@render framed(text)}
 {/snippet}
 
+{#snippet emptyNote()}
+  {#if emptyKey !== undefined}
+    <DashedNote>{t(emptyKey)}</DashedNote>
+  {/if}
+{/snippet}
+
 {#snippet staleNotice()}
   {#if staleLead !== null}
     <Notice lead={staleLead} />
@@ -82,7 +88,7 @@ const staleLead = $derived(stale && staleKey !== undefined ? t(staleKey) : null)
     {@render content(value)}
   {/if}
   {#if emptyKey !== undefined && isEmpty?.(value)}
-    {@render line(emptyKey)}
+    {@render framed(emptyNote)}
   {/if}
 {:else if view === "loading"}
   {#if loading !== undefined}

@@ -76,13 +76,13 @@ async function join() {
     <Card bare>
       <SettingRow title={t("organisation.create")} description={t("organisation.create.description")} wrap>
         {#snippet control()}
-          <TextField bind:value={created} label={t("organisation.create")} placeholder={t("organisation.create.placeholder")} compact />
+          <TextField bind:value={created} label={t("organisation.create")} placeholder={t("organisation.create.placeholder")} width="var(--size-220)" />
           <Button variant="outline" size="sm" disabled={frozen || !isOrganisationName(created.trim())} onclick={() => void create()}>{t("organisation.create.action")}</Button>
         {/snippet}
       </SettingRow>
       <SettingRow title={t("organisation.join")} description={t("organisation.join.description")} divided wrap>
         {#snippet control()}
-          <TextField bind:value={invitation} label={t("organisation.join")} placeholder={t("organisation.join.placeholder")} compact secret />
+          <TextField bind:value={invitation} label={t("organisation.join")} placeholder={t("organisation.join.placeholder")} width="var(--size-220)" secret />
           <Button variant="outline" size="sm" disabled={frozen || invitation.trim() === ""} onclick={() => void join()}>{t("organisation.join.action")}</Button>
         {/snippet}
       </SettingRow>

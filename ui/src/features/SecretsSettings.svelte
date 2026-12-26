@@ -1,7 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Card, Preformatted, SettingRow, TextField } from "../lib/ui";
+import { Card, DashedNote, SettingRow, Text } from "../lib/ui";
 import { daemonResource } from "../model/daemonResource.svelte";
+import { formatDateTime } from "../model/format";
 import { SettingsWrite } from "../model/settingsWrite.svelte";
 import { vaultListVerb } from "../model/vault";
 import { act, callOf, displayLine, read } from "../verbs/call";
@@ -19,37 +20,42 @@ let { daemonOnline }: Props = $props();
 const { language, t } = useLocale();
 const secrets = daemonResource(() => read(vaultListVerb, {}, language), { online: () => daemonOnline });
 const write = new SettingsWrite(() => secrets.reload());
-let name = $state("");
 const frozen = $derived(!daemonOnline || write.busy !== null);
 const setCommand = $derived(displayLine(callOf(vaultSet, { name: t("command.token.name") })));
-
-async function remove() {
-  const removed = name.trim();
-  if (await write.run("remove", () => act(vaultRemove, { name: removed }, language))) {
-    name = "";
-  }
-}
 </script>
 
 <ResourcePage title={t("settings.nav.secrets")} description={t("secrets.description")} resource={secrets} {write}>
   {#snippet content(listed)}
-    <Preformatted text={listed} />
+    {#if listed.secrets.length === 0}
+      <DashedNote>{t("secrets.none")}</DashedNote>
+    {:else}
+      <Card bare>
+        {#each listed.secrets as secret, index (secret.name)}
+          <SettingRow
+            title={secret.name}
+            description={t("secrets.stored", { kind: secret.kind, date: formatDateTime(language, secret.updatedAt) })}
+            divided={index > 0}
+          >
+            {#snippet control()}
+              <ConfirmButton
+                action={t("secrets.remove.action")}
+                confirm={t("secrets.remove.confirm")}
+                label={t("secrets.remove.named", { name: secret.name })}
+                disabled={frozen}
+                onconfirm={() => void write.run(secret.name, () => act(vaultRemove, { name: secret.name }, language))}
+              />
+            {/snippet}
+          </SettingRow>
+        {/each}
+      </Card>
+    {/if}
+    {#each listed.notes as note (note)}
+      <Text size="sm" tone="di">{note}</Text>
+    {/each}
   {/snippet}
   {#snippet after()}
     <Card bare>
       <CommandRow title={t("secrets.set")} description={t("secrets.set.description")} command={setCommand} />
-      <SettingRow title={t("secrets.remove")} description={t("secrets.remove.description")} divided wrap>
-        {#snippet control()}
-          <TextField bind:value={name} label={t("secrets.name")} placeholder={t("secrets.name")} compact />
-          <ConfirmButton
-            action={t("secrets.remove.action")}
-            confirm={t("secrets.remove.confirm")}
-            label={name.trim() === "" ? t("secrets.remove") : name.trim()}
-            disabled={frozen || name.trim() === ""}
-            onconfirm={() => void remove()}
-          />
-        {/snippet}
-      </SettingRow>
       <SettingRow title={t("secrets.rotate")} description={t("secrets.rotate.description")} divided wrap>
         {#snippet control()}
           <ConfirmButton

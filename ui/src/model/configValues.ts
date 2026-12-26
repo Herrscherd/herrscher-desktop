@@ -1,7 +1,7 @@
 import type { Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { act, reply } from "../verbs/call";
-import { configSet } from "../verbs/catalog";
+import { configSet, configUnset } from "../verbs/catalog";
 import { family, text, verbatim } from "../verbs/declare";
 import type { Reading } from "./listing";
 import { readingOutcome } from "./listing";
@@ -67,6 +67,10 @@ export function setConfigValue(
   return act(configSet, { key, value: String(value) }, language);
 }
 
+export function unsetConfigValue(key: string, language: Language): Promise<Failure | null> {
+  return act(configUnset, { key }, language);
+}
+
 export function flagValue(values: ConfigValues, key: string, fallback: boolean): boolean {
   const value = values[key];
   return typeof value === "boolean" ? value : fallback;
@@ -80,6 +84,24 @@ export function amountValue(values: ConfigValues, key: string): number | null {
 export interface AmountBounds {
   min: number;
   max: number;
+}
+
+export type AmountEdit =
+  | { kind: "unchanged" }
+  | { kind: "cleared" }
+  | { kind: "refused" }
+  | { kind: "changed"; amount: number };
+
+export function amountEdit(typed: string, saved: number | null, bounds: AmountBounds): AmountEdit {
+  const word = typed.trim();
+  if (word === (saved?.toString() ?? "")) {
+    return { kind: "unchanged" };
+  }
+  if (word === "") {
+    return { kind: "cleared" };
+  }
+  const amount = parseBoundedAmount(word, bounds);
+  return amount === null ? { kind: "refused" } : { kind: "changed", amount };
 }
 
 export function parseBoundedAmount(typed: string, bounds: AmountBounds): number | null {

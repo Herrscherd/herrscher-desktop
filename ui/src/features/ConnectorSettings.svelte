@@ -34,9 +34,6 @@ const served = $derived(connector.value?.served !== false);
         {#each read.accounts as account, index (account.name)}
           <SettingRow title={account.name} description={account.kind} divided={index > 0}>
             {#snippet control()}
-              {#if account.isDefault}
-                <Chip tone="neutral" outline>{t("connector.default")}</Chip>
-              {/if}
               <Chip tone={account.needsReconnect ? "warn" : "ok"}>{t(account.needsReconnect ? "connector.reconnect" : "connector.connected")}</Chip>
             {/snippet}
           </SettingRow>

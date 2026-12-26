@@ -5,8 +5,7 @@ import {
   ArrowLeft,
   Button,
   Card,
-  EmptyState,
-  FilePen,
+  DashedNote,
   Frozen,
   Icon,
   LoaderCircle,
@@ -182,7 +181,7 @@ void loadList();
         <Text size="sm" tone="mu">{t("userApps.loading")}</Text>
       </Stack>
     {:else if apps.length === 0}
-      <EmptyState glyph={FilePen} title={t("userApps.empty")} />
+      <DashedNote>{t("userApps.empty")}</DashedNote>
     {:else}
       <Card bare clip>
         {#each apps as app, index (app.id)}
