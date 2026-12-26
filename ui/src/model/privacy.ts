@@ -3,7 +3,7 @@ import { callOf, type VerbCall } from "../verbs/call";
 import { family, flag, number as numberParam, text as textParam } from "../verbs/declare";
 import { oneOf } from "./health";
 import { type Elapsed, elapsedSince } from "./time";
-import { decodeJson, instant, isRow, text } from "./wire";
+import { decodeJson, instant, isRow, positiveNumber, text } from "./wire";
 
 export const deviceStatuses = ["active", "expired", "revoked", "unknown"] as const;
 export type DeviceStatus = (typeof deviceStatuses)[number];
@@ -43,6 +43,7 @@ export interface PendingPairing {
 export interface DeviceListing {
   devices: DeviceRow[];
   pending: PendingPairing | null;
+  linkSeconds?: number;
 }
 
 export interface ApprovalRequest {
@@ -105,11 +106,13 @@ export function parseDeviceListing(json: string): DeviceListing | null {
     }
     devices.push(device);
   }
+  const linkSeconds = positiveNumber(decoded, "linkSeconds");
+  const link = linkSeconds === 0 ? {} : { linkSeconds };
   if (decoded.pending === undefined) {
-    return { devices, pending: null };
+    return { devices, pending: null, ...link };
   }
   const pending = parsePending(decoded.pending);
-  return pending === null ? null : { devices, pending };
+  return pending === null ? null : { devices, pending, ...link };
 }
 
 function parseRequest(value: unknown): ApprovalRequest | null {

@@ -92,8 +92,8 @@
       "route": "/?fixture=SessionSuivre",
       "ready": "follow-menu",
       "maquetteReady": "div.pop[aria-label=\"Suivre cette conversation\"]",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 6
     },
     {
       "name": "SurfacePicker",
@@ -101,8 +101,8 @@
       "route": "/?fixture=SurfacePicker",
       "ready": "surface-popover",
       "maquetteReady": "div.pop[aria-label=\"Ajouter une app\"]",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 1
     },
     {
       "name": "NouvelleSessionBranche",

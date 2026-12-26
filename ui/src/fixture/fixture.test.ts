@@ -12,10 +12,12 @@ import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
 import { buildSettings } from "../model/registry";
 import { parseDailySpend, spendSince } from "../model/spend";
+import { isPlainSvg } from "../model/svgPlain";
 import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
 import type { SessionRow } from "../protocol/types";
 import { validateSessionRow } from "../protocol/validators";
+import { hiddenAppIds } from "./apps";
 import { clockStoppedAt } from "./clock";
 import { loadFixture } from "./gate";
 import { acceptZoom, currentFixture, fixtureOf } from "./mode";
@@ -441,6 +443,17 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
       "telegram",
     ]) {
       expect(brandMarkOf(bundles, kind), kind).not.toBeNull();
+    }
+  });
+
+  it("donne une icône de rail et une marque lisibles aux apps du sélecteur", () => {
+    const bundles = bundlesOf(fixtureScreens.SurfacePicker?.replies["ui contributions --json"]);
+    for (const kind of ["mail", "calendar", "linear", "notion", "discord"]) {
+      expect(brandMarkOf(bundles, kind), kind).not.toBeNull();
+    }
+    for (const kind of hiddenAppIds) {
+      const [icon] = Object.values(bundles.find((bundle) => bundle.kind === kind)?.icons ?? {});
+      expect(isPlainSvg(icon ?? ""), kind).toBe(true);
     }
   });
 });

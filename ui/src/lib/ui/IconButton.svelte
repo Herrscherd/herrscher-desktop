@@ -9,6 +9,7 @@ interface Props {
   glyphSize?: 11 | 12 | 14 | 15 | 16 | undefined;
   active?: boolean;
   expanded?: boolean | undefined;
+  expandedFill?: boolean;
   controls?: string | undefined;
   disabled?: boolean;
   marked?: boolean;
@@ -25,6 +26,7 @@ let {
   glyphSize = undefined,
   active = false,
   expanded,
+  expandedFill = true,
   controls,
   disabled = false,
   marked = false,
@@ -39,7 +41,7 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
 <button
   bind:this={element}
   class="icon-button"
-  class:active
+  class:active={active || (expandedFill && expanded === true)}
   class:marked
   data-size={size}
   data-variant={variant}
@@ -94,8 +96,7 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
     color: var(--tx);
   }
 
-  .active,
-  .icon-button[aria-expanded="true"] {
+  .active {
     background: var(--active);
     color: var(--fg);
   }

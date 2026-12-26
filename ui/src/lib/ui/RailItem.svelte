@@ -88,7 +88,7 @@ let {
       color var(--motion) ease-out;
   }
 
-  .rail-item.dim:not(:hover, .active) {
+  .rail-item.dim:not(:hover) {
     color: var(--rail-add);
   }
 
