@@ -16,9 +16,9 @@ let { title, places, projects, frozen, onflow }: Props = $props();
 
 const { t } = useLocale();
 const columns = $derived<DataColumn[]>([
-  { key: "project", label: t("gateways.column.project"), width: "24%", compactWidth: "130px" },
-  { key: "place", label: t("gateways.column.place"), width: "31%", compactWidth: "220px" },
-  ...placeFlows.map((flow) => ({ key: flow, label: t(`gateways.column.${flow}`), width: "15%", compactWidth: "90px" })),
+  { key: "project", label: t("gateways.column.project"), width: "24%", compactWidth: "var(--size-132)" },
+  { key: "place", label: t("gateways.column.place"), width: "31%", compactWidth: "var(--size-220)" },
+  ...placeFlows.map((flow) => ({ key: flow, label: t(`gateways.column.${flow}`), width: "15%", compactWidth: "var(--size-92)" })),
 ]);
 </script>
 

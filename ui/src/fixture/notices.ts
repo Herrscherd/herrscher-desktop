@@ -1,4 +1,4 @@
-import { noticePaths, noticeRoutesCall } from "../model/noticeRoutes";
+import { noticePaths, noticeRoutesCall } from "../model/noticePaths";
 import { argvOfCall } from "../verbs/call";
 import { verb, verbParam } from "./daemonVerbs";
 

@@ -2,6 +2,7 @@ import type { Language } from "../i18n";
 import { list, type PluginCall, pluginCall, pluginRead } from "../verbs/call";
 import { type DaemonVerb, loadDaemonVerbs, verbAt } from "./commands";
 import { loadDeviceListing } from "./creation";
+import { gatewayListCall, gatewayPaths } from "./gatewayPaths";
 import type { GatewayCheck } from "./gateways";
 import { oneOf } from "./health";
 import type { HealthSource } from "./health.svelte";
@@ -9,15 +10,6 @@ import type { Reading } from "./listing";
 import type { DeviceListing } from "./privacy";
 import { type ProjectRow, projectListVerb } from "./projects";
 import { decodeJson, isRow, type Row, text, textList } from "./wire";
-
-export const gatewayPaths = {
-  list: ["gateway", "list"],
-  defaults: ["gateway", "defaults"],
-  set: ["gateway", "set"],
-  place: ["gateway", "place"],
-  allow: ["gateway", "allow"],
-  access: ["gateway", "access"],
-} as const;
 
 export type GatewayCapability = keyof typeof gatewayPaths;
 
@@ -305,8 +297,6 @@ export function surfaceSets(
 function switched(on: boolean): string {
   return on ? "on" : "off";
 }
-
-export const gatewayListCall: PluginCall = pluginCall(gatewayPaths.list, {}, true);
 
 export function surfacesCall(surfaces: readonly string[]): PluginCall {
   return pluginCall(gatewayPaths.defaults, { surfaces: surfaces.join(",") || "app" }, false);

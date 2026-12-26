@@ -1,4 +1,4 @@
-import { gatewayPaths } from "../model/gatewayBoard";
+import { gatewayPaths } from "../model/gatewayPaths";
 import matrixMark from "./brands/matrix.svg?raw";
 import slackMark from "./brands/slack-ink.svg?raw";
 import { verb, verbParam } from "./daemonVerbs";

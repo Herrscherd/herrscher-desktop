@@ -114,5 +114,7 @@ describe("QuietSource", () => {
     expect(quiet.refusal?.kind).toBe("window");
     expect(quiet.settings?.window).toEqual({ from: "23:30", to: "07:00" });
     expect(quiet.busy).toBe(false);
+    await quiet.change({ kind: "remind", remind: "5m0s" }, "fr");
+    expect(quiet.refusal?.kind).toBe("remind");
   });
 });

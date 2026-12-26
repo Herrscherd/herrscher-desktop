@@ -2,7 +2,7 @@ import { colorPresets } from "../model/agentFields";
 import { reviewAxes } from "../model/agentReview";
 import { botListCall } from "../model/botList";
 import type { FixtureOverlay, SessionFormSeed } from "../model/fixtureOverlay";
-import { gatewayListCall } from "../model/gatewayBoard";
+import { gatewayListCall } from "../model/gatewayPaths";
 import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
 import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";

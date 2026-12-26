@@ -1733,6 +1733,23 @@ describe("Workspace notifications", () => {
       expect(workspace.notifications).toHaveLength(1);
     });
 
+    it("lists a provider outage of the session on screen without a toast", async () => {
+      await workspace.refresh();
+      workspace.select(sessionName);
+      workspace.windowFocused = true;
+      appFollows[0]?.emit(vendorDown(1));
+      expect(workspace.toast).toBeNull();
+      expect(workspace.notifications).toHaveLength(1);
+    });
+
+    it("stays silent for a muted failure, though it is listed", async () => {
+      workspace.mutedNotices = ["failure"];
+      await workspace.refresh();
+      appFollows[0]?.emit(turnDone("other", 5, "failed"));
+      expect(workspace.notifications).toHaveLength(1);
+      expect(sound.playNoticeSound).not.toHaveBeenCalled();
+    });
+
     it("rings for a failure and stays silent for a finished turn", async () => {
       workspace.noticeSound = "clear";
       await workspace.refresh();

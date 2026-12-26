@@ -2,15 +2,11 @@ import type { Language } from "../i18n";
 import { type PluginCall, pluginCall, pluginRead } from "../verbs/call";
 import { loadDaemonVerbs, verbAt } from "./commands";
 import type { Reading } from "./listing";
+import { noticePaths, noticeRoutesCall } from "./noticePaths";
 import { type NoticeEvent, noticeEvents } from "./notifications";
 import { decodeJson, isRow, textList } from "./wire";
 
 export const phoneSurface = "phone";
-
-export const noticePaths = {
-  read: ["notice", "routes"],
-  write: ["notice", "route"],
-} as const;
 
 export type NoticeRoutes = Readonly<Partial<Record<NoticeEvent, readonly string[]>>>;
 
@@ -42,8 +38,6 @@ export function routeState(
 ): boolean | "unknown" {
   return routes[event]?.includes(surface) ?? "unknown";
 }
-
-export const noticeRoutesCall: PluginCall = pluginCall(noticePaths.read, {}, true);
 
 export async function loadNoticeRouting(language: Language): Promise<Reading<NoticeRouting>> {
   const verbs = await loadDaemonVerbs(language);
