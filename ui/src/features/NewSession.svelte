@@ -48,6 +48,7 @@ import {
   type NewBranch,
   projectsOf,
   type SessionDraft,
+  type SessionForm,
   withProject,
   withStart,
 } from "../model/newSession";
@@ -76,38 +77,37 @@ import SkillCard from "./SkillCard.svelte";
 interface Props {
   workspace: Workspace;
   onclose: () => void;
-  onaddprovider: (prompt: string) => void;
-  presetAgent?: string;
-  presetPrompt?: string;
+  onaddprovider: (form: SessionForm) => void;
+  preset?: SessionForm;
 }
 
-let { workspace, onclose, onaddprovider, presetAgent = "", presetPrompt = "" }: Props = $props();
+let { workspace, onclose, onaddprovider, preset = {} }: Props = $props();
 
 const { language, t } = useLocale();
 const platform = globalThis.navigator?.platform ?? "";
 const launchKeys = $derived(shortcutKeysOf(launchShortcutOf(platform), t));
 const overlay = fixtureOverlay();
-const seed = overlay?.form;
+const seed: SessionForm = untrack(() => ({ ...overlay?.form, ...preset }));
 const attachments = new Attachments();
 const choices = new ProjectChoices(language);
-let prompt = $state(untrack(() => presetPrompt || (seed?.prompt ?? "")));
-let project = $state(overlay?.project ?? "");
+let prompt = $state(seed.prompt ?? "");
+let project = $state(seed.project ?? "");
 let placedStart = $state("");
-let base = $state("");
-let branch = $state<NewBranch | null>(null);
-let modelChoice = $state(seed?.model === undefined ? "" : modelKey(seed.model));
-let effort = $state(seed?.model?.effort ?? "");
-let accountChoice = $state(seed?.account ?? "");
-let approvals = $state<string>(seed?.approvals ?? "ask");
-let shared = $state(false);
-let host = $state(seed?.host ?? "");
-let gateways = $state<string[]>(seed?.gateways ?? []);
+let base = $state(seed.base ?? "");
+let branch = $state<NewBranch | null>(seed.branch ?? null);
+let modelChoice = $state(seed.model == null ? "" : modelKey(seed.model));
+let effort = $state(seed.model?.effort ?? "");
+let accountChoice = $state(seed.account ?? "");
+let approvals = $state<string>(seed.approvals ?? "ask");
+let shared = $state(seed.shared ?? false);
+let host = $state(seed.host ?? "");
+let gateways = $state<string[]>(seed.gateways ?? []);
 let gatewayChoices = $state<GatewayCheck[]>([]);
 let skills = $state.raw<Listing<SkillOption> | null>(null);
-let costCap = $state(seed?.costCap ?? "");
+let costCap = $state(seed.costCap ?? "");
 let models = $state<ModelOption[]>([]);
 let agents = $state<AgentOption[]>([]);
-let agent = $derived(presetAgent === "" ? defaultAgentNameOf(agents) : presetAgent);
+let agent = $derived(seed.agent || defaultAgentNameOf(agents));
 let modelMenuOpen = $state(false);
 let listingFailure = $state<Failure | null>(null);
 let branchDeleteFailure = $state<BranchDeleteNotice | null>(null);
@@ -372,7 +372,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           accounts={workspace.usageLimits}
           {models}
           snapshot={workspace.health.snapshot}
-          onaddprovider={() => onaddprovider(prompt)}
+          onaddprovider={() => onaddprovider(draft)}
         />
         <ChoicePicker bind:value={approvals} label={t("newSession.approvals")} options={modeOptions(approvalModes, t)} icon={Pencil} />
         <HostPicker bind:value={host} hosts={workspace.hostRows} />

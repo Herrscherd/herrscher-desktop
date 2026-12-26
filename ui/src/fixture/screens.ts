@@ -723,6 +723,7 @@ const newSessionReplies: Record<string, string> = {
 };
 
 const newSessionForm: SessionFormSeed = {
+  project: "herrscher",
   prompt: `Supprime les trois modes legacy du fichier d’état, voir #${legacyIssue} @core/internal/state/`,
   model: { id: "claude-opus-5-5", vendor: "claude", effort: "high" },
   account: "Personnel",
@@ -1400,7 +1401,6 @@ const fleetPlace: Place = { route: nativeRoute("fleet"), session: null };
 
 const newSessionOverlay = {
   newSession: true,
-  project: "herrscher",
   form: newSessionForm,
   visited: [fleetPlace],
 };
@@ -2048,13 +2048,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    overlay: { newSession: true, branch: true, project: "herrscher", form: newSessionForm },
+    overlay: { newSession: true, branch: true, form: newSessionForm },
     events: mainTurns,
     replies: {
       ...mainReplies,
       ...newSessionReplies,
       [branchesCommand]: JSON.stringify({ ...branchChoices, acceptsBranchName: undefined }),
     },
+  },
+  NouvelleSessionVide: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { newSession: true },
+    events: mainTurns,
+    replies: { ...mainReplies, ...newSessionReplies, ...sessionAgents, ...modelMenuReplies },
   },
   NouvelleSessionSansProjet: {
     kind: "session",

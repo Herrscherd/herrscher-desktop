@@ -308,13 +308,23 @@ const journeys: Journey[] = [
     },
   ],
   [
-    "ajouter un provider ouvre ses réglages et garde la consigne déjà écrite",
+    "ajouter un provider ouvre ses réglages et garde tout le formulaire déjà rempli",
     async (page) => {
-      await open(page, "NouvelleSessionModele");
-      const typed = "Garde cette consigne pendant l'ajout";
+      await open(page, "NouvelleSessionVide");
+      const typed = "Garde ce formulaire pendant l'ajout";
+      await button(page, "Choisis un projet").click();
+      await page.getByRole("option", { name: /^herrscher/ }).click();
+      await button(page, "origin/master").click();
+      await page.locator('[data-fid="branch-fix/state-legacy"]').click();
+      await button(page, "Agent : Sans agent").click();
+      await page.getByRole("option", { name: /^Rin/ }).click();
       await page.locator("textarea").fill(typed);
-      await page.locator('[data-fid="model-popover"]').waitFor({ state: "hidden" });
-      await button(page, "Modèle : Opus 5.5").click();
+      const menu = page.locator('[data-fid="model-popover"]');
+      await button(page, "Modèle : Modèle par défaut").click();
+      await menu.getByRole("option", { name: /^Sonnet 5\.5/ }).click();
+      await button(page, "Modèle : Sonnet 5.5").click();
+      await menu.getByRole("radio", { name: "max", exact: true }).click();
+      await menu.getByRole("button", { name: /VSK Studio/ }).click();
       await button(page, "Ajouter un provider").click();
       await page.getByRole("heading", { name: "Providers" }).first().waitFor({ state: "visible" });
       await button(page, "Retour aux sessions").click();
@@ -322,6 +332,16 @@ const journeys: Journey[] = [
       if (kept !== typed) {
         throw new Error(`consigne au retour : ${kept}`);
       }
+      await button(page, "Agent : Rin").waitFor({ state: "visible" });
+      await launchesWith(
+        page,
+        "--project=herrscher",
+        "fix/state-legacy",
+        "--agent=Rin",
+        "--model=claude-sonnet-5-5",
+        "--effort=max",
+        "VSK Studio",
+      );
     },
   ],
   [
