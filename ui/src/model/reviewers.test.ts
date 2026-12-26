@@ -12,7 +12,7 @@ function thread(id: string, author: string, createdAt: string, resolved = false)
     line: 1,
     resolved,
     axis: null,
-    comments: [{ author, body: "note", createdAt, byReviewer: author === "Grok" }],
+    comments: [{ author, body: "note", createdAt, mine: false, byReviewer: author === "Grok" }],
   };
 }
 

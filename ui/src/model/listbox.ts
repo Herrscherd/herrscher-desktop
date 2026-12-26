@@ -12,7 +12,7 @@ export interface ListboxKeyPress {
   readonly launch: boolean;
 }
 
-export type ReviewKeyAction = ListboxMoveAction | "launch";
+export type ReviewKeyAction = ListboxMoveAction | "launch" | "comment";
 
 export interface ReviewKeyContext {
   readonly count: number;
@@ -72,6 +72,9 @@ export function reviewKeyAction(
   }
   if (context.dialogOpen || context.count === 0) {
     return null;
+  }
+  if (press.key === viewKeys.reviewComment.toLowerCase()) {
+    return "comment";
   }
   return letterKeyActions.get(press.key) ?? null;
 }

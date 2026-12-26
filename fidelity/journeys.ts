@@ -1029,7 +1029,7 @@ const journeys: Journey[] = [
   [
     "la palette ouvre les commits d'une revue de session, qui n'a pas d'onglet pour eux",
     async (page) => {
-      await open(page, "ReviewOpen");
+      await open(page, "Changements");
       await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
       await page.keyboard.press("Control+k");
       await page.keyboard.type("voir les commits");

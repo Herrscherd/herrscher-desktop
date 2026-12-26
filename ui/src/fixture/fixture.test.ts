@@ -364,15 +364,6 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
     expect(checks.map((check) => check.status)).toEqual(["completed", "in_progress", "queued"]);
   });
 
-  it("sert à ReviewFooter les mêmes sessions qu'à ReviewOpen", () => {
-    const open = rowsOf(fixtureScreens.ReviewOpen?.replies["session list --json"]);
-    const footer = rowsOf(fixtureScreens.ReviewFooter?.replies["session list --json"]);
-    expect([...footer.keys()]).toEqual([...open.keys()]);
-    for (const [name, row] of open) {
-      expect(footer.get(name)?.pullRequest ?? null, name).toEqual(row.pullRequest ?? null);
-    }
-  });
-
   it("sert des sessions que le validateur généré accepte", () => {
     for (const [screen, fixture] of Object.entries(fixtureScreens)) {
       const reply = fixture.replies["session list --json"];

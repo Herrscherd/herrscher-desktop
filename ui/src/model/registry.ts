@@ -81,8 +81,14 @@ export function subagentsModeOf(value: string | undefined): SubagentsMode {
   return value === "fil" || value === "lignee" ? value : "salon";
 }
 
+function isSessionReview(route: Route): boolean {
+  return route.view === "review" && reviewScopeOf(route) === "changes";
+}
+
 export function railRouteOf(route: Route): Route {
-  return route.source === "native" && route.view === "subagents" ? sessionsRoute : route;
+  return route.source === "native" && (route.view === "subagents" || isSessionReview(route))
+    ? sessionsRoute
+    : route;
 }
 
 export function sameScreen(left: Route, right: Route): boolean {

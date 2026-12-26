@@ -193,6 +193,9 @@ export const sessionSend = session.act("send", {
 export const prReply = sessionPr.act("reply", {
   params: { thread: text(true), body: text(true) },
 });
+export const prCommentLine = sessionPr.act("comment-line", {
+  params: { path: text(true), line: number(true), body: text(true) },
+});
 export const prResolve = sessionPr.act("resolve", { params: { thread: text(true) } });
 export const prOpen = sessionPr.act("open", { params: { title: text(true) } });
 export const prReady = sessionPr.act("ready");

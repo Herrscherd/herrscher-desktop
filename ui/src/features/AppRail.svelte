@@ -25,7 +25,7 @@ const top = $derived(shown.filter((entry) => !entry.footer));
 const bottom = $derived(shown.filter((entry) => entry.footer));
 
 function open(entry: RailEntry) {
-  if (!registry.isRouteActive(entry.route)) {
+  if (!registry.isRouteActive(entry.route) || !registry.isRailActive(entry.route)) {
     registry.open(entry.route);
   }
 }

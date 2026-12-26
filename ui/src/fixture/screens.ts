@@ -1,4 +1,5 @@
 import { colorPresets } from "../model/agentFields";
+import { reviewAxes } from "../model/agentReview";
 import type { FixtureOverlay, SessionFormSeed } from "../model/fixtureOverlay";
 import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
@@ -1061,7 +1062,8 @@ const footerThread = {
   comments: [
     {
       author: "Toi",
-      body: "Garde le sentinel derrière FieldError pour que errors.Is marche encore côté passerelles.",
+      mine: true,
+      body: "Garde le sentinel derrière `FieldError` pour que `errors.Is` marche encore côté passerelles.",
       createdAt: minutesAgo(0),
     },
   ],
@@ -1877,6 +1879,34 @@ function reviewReplies(
   };
 }
 
+const reviewedNote = {
+  path: "core/contracts/schema.go",
+  line: 47,
+  agent: "Claude",
+  body: "Le chemin `status_v1` n’est lu que par le TUI, qui passe à `session.delta` dans le même commit. Rien d’autre ne l’appelle, vérifié sur les 14 fichiers clients.",
+  createdAt: minutesAgo(3),
+};
+
+const changesReplies: Record<string, string> = {
+  ...reviewReplies(footerBase, footerBranch, [footerThread]),
+  [`session changes --name=${mainSession} --json`]: JSON.stringify({
+    ...reviewedChanges,
+    base: footerBase,
+    headSha: pullRequestHead,
+    notes: [reviewedNote],
+    preReview: {
+      axes: reviewAxes.map((axis) => ({ axis, blocking: 0 })),
+      check: { command: "scripts/check.sh", state: "passed" },
+    },
+  }),
+  "agent list --json": JSON.stringify([
+    ...agentChoices,
+    { name: reviewedNote.agent, tags: [], backend: "claude", color: "" },
+  ]),
+  "ui contributions --json": JSON.stringify([...fleetBrands, ...galleryBundles]),
+  ...unreadMailReply,
+};
+
 function withoutReply(replies: Record<string, string>, command: string): Record<string, string> {
   return Object.fromEntries(Object.entries(replies).filter(([key]) => key !== command));
 }
@@ -2592,13 +2622,14 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     session: mainSession,
     replies: reviewReplies(longReviewedBase, longReviewedBranch),
   },
-  ReviewFooter: {
+  Changements: {
     kind: "view",
     view: "review",
     params: reviewRoute("changes").params,
     session: mainSession,
+    overlay: { visited: [conversationPlace] },
     pinned: protocolPins,
-    replies: reviewReplies(footerBase, footerBranch, [footerThread]),
+    replies: changesReplies,
   },
   ModeRevue: {
     kind: "view",
@@ -2666,14 +2697,6 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     session: mainSession,
     refused: [unavailableGit],
     replies: withoutReply(reviewReplies(reviewedChanges.base, reviewedGit.branch), unavailableGit),
-  },
-  ReviewOpen: {
-    kind: "view",
-    view: "review",
-    params: reviewRoute("changes").params,
-    session: mainSession,
-    pinned: protocolPins,
-    replies: reviewReplies(reviewedChanges.base, reviewedGit.branch, [footerThread]),
   },
   Flotte: {
     kind: "view",

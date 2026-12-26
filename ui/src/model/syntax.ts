@@ -67,7 +67,7 @@ function grammar(
 }
 
 const go = grammar(
-  "any bool break byte case chan const continue default defer else error fallthrough false float32 float64 for func go goto if import int int32 int64 interface iota map nil package range return rune select string struct switch true type uint uint32 uint64 var",
+  "any bool break byte case chan const continue default defer else fallthrough false float32 float64 for func go goto if import int int32 int64 interface iota map nil package range return rune select string struct switch true type uint uint32 uint64 var",
   [blockComment, span("string", "`", "`", false)],
   [quoted, runeLiteral],
   slashComment,
