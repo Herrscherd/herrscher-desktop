@@ -3,6 +3,7 @@ import { useLocale } from "../i18n/context";
 import {
   Card,
   Chip,
+  DashedNote,
   type DataColumn,
   DataTable,
   Dot,
@@ -116,6 +117,7 @@ $effect(() => {
     staleKey="memory.stale"
     emptyKey="memory.none"
     isEmpty={(snap) => memoryBackends(snap).length === 0}
+    emptyReplacesContent
   >
     {#snippet content(snap)}
       <SettingsSection title={t("memory.backends")}>
@@ -177,65 +179,62 @@ $effect(() => {
       </Card>
     </SettingsSection>
   {/if}
-  <Card bare>
-    {#snippet header()}
-      <Stack grow><Text size="md" weight={500} tone="fg">{t("memory.table.title")}</Text></Stack>
+  <SettingsSection title={t("memory.table.title")}>
+    {#snippet actions()}
       <SearchField bind:value={query} label={t("memory.search.label")} placeholder={t("memory.search.label")} width={180} />
     {/snippet}
     {#if searched === ""}
-      <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="sm" tone="di">{t("memory.search.hint")}</Text></Stack>
+      <DashedNote>{t("memory.search.hint")}</DashedNote>
     {:else if found === null}
-      <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="sm" tone="di">{t("memory.search.loading")}</Text></Stack>
+      <Text size="sm" tone="di">{t("memory.search.loading")}</Text>
     {:else if !found.ok}
-      <Stack paddingCss="var(--space-12) var(--space-14)">
-        <Notice
-          lead={failureLead(found.failure, t)}
-          detail={failureDetail(found.failure, t)}
-        />
-      </Stack>
+      <Notice lead={failureLead(found.failure, t)} detail={failureDetail(found.failure, t)} />
     {:else if found.items.length === 0}
-      <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="sm" tone="di">{t("memory.search.none")}</Text></Stack>
+      <DashedNote>{t("memory.search.none")}</DashedNote>
     {:else}
-      <DataTable label={t("memory.table.title")} columns={memoryColumns} rows={found.items} rowKey={(hit) => hit.key}>
-        {#snippet cell(hit: MemoryHit, key: string)}
-          {#if key === "kind"}
-            <Chip size="xs">{memoryKindText(hit.kind, t)}</Chip>
-          {:else}
-            <Text tone="fg" size="sm" truncate>{hit.title}</Text>
-          {/if}
-        {/snippet}
-      </DataTable>
+      <Card bare>
+        <DataTable label={t("memory.table.title")} columns={memoryColumns} rows={found.items} rowKey={(hit) => hit.key}>
+          {#snippet cell(hit: MemoryHit, key: string)}
+            {#if key === "kind"}
+              <Chip size="xs">{memoryKindText(hit.kind, t)}</Chip>
+            {:else}
+              <Text tone="fg" size="sm" truncate>{hit.title}</Text>
+            {/if}
+          {/snippet}
+        </DataTable>
+      </Card>
     {/if}
-  </Card>
+  </SettingsSection>
   {#if skills.reading?.ok === true}
-    <Card bare>
-      {#snippet header()}
-        <Stack grow><Text size="md" weight={500} tone="fg">{t("memory.skills.title")}</Text></Stack>
+    <SettingsSection title={t("memory.skills.title")}>
+      {#snippet actions()}
         <Chip tone="warn">{awaiting.length}</Chip>
       {/snippet}
       {#if awaiting.length === 0}
-        <Stack paddingCss="var(--space-12) var(--space-14)"><Text size="sm" tone="di">{t("memory.skills.none")}</Text></Stack>
+        <DashedNote>{t("memory.skills.none")}</DashedNote>
       {:else}
-        {#each awaiting as skill (skill.name)}
-          <Stack direction="row" gap={3} align="center" paddingCss="var(--space-10) var(--space-14)">
-            <Monogram letter="/" size="sm" />
-            <Stack direction="column" grow>
-              <Stack direction="row" gap={2} align="center">
-                <Text size="sm" tone="fg" mono>{skill.label}</Text>
-                {#if qualifiers.has(skill.name)}
-                  <Text size="xs" tone="di" mono>{qualifiers.get(skill.name)}</Text>
+        <Card bare>
+          {#each awaiting as skill (skill.name)}
+            <Stack direction="row" gap={3} align="center" paddingCss="var(--space-10) var(--space-14)">
+              <Monogram letter="/" size="sm" />
+              <Stack direction="column" grow>
+                <Stack direction="row" gap={2} align="center">
+                  <Text size="sm" tone="fg" mono>{skill.label}</Text>
+                  {#if qualifiers.has(skill.name)}
+                    <Text size="xs" tone="di" mono>{qualifiers.get(skill.name)}</Text>
+                  {/if}
+                </Stack>
+                {#if skill.description !== ""}
+                  <Text size="sm" tone="di">{skill.description}</Text>
                 {/if}
+                <Text size="xs" tone="di" numeric>
+                  {skill.lastSeen === null ? t("memory.skills.neverUsed") : t("memory.skills.lastUsed", { when: formatDateTime(language, skill.lastSeen) })}
+                </Text>
               </Stack>
-              {#if skill.description !== ""}
-                <Text size="sm" tone="di">{skill.description}</Text>
-              {/if}
-              <Text size="xs" tone="di" numeric>
-                {skill.lastSeen === null ? t("memory.skills.neverUsed") : t("memory.skills.lastUsed", { when: formatDateTime(language, skill.lastSeen) })}
-              </Text>
             </Stack>
-          </Stack>
-        {/each}
+          {/each}
+        </Card>
       {/if}
-    </Card>
+    </SettingsSection>
   {/if}
 </SettingsPage>

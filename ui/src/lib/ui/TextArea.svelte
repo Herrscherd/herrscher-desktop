@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { onMount, type Snippet } from "svelte";
 import type { Fidable } from "./fid";
 
 interface Props extends Fidable {
@@ -7,10 +7,11 @@ interface Props extends Fidable {
   label: string;
   placeholder: string;
   focusOnMount?: boolean;
-  variant?: "default" | "composer";
+  variant?: "default" | "composer" | "inline";
   framed?: boolean;
   onkeydown?: (event: KeyboardEvent) => void;
   onblur?: (() => void) | undefined;
+  resting?: Snippet | undefined;
 }
 
 let {
@@ -23,9 +24,17 @@ let {
   framed = false,
   onkeydown,
   onblur = undefined,
+  resting = undefined,
 }: Props = $props();
 
+const rowsOf = { default: 3, composer: 2, inline: 1 };
+
 let field: HTMLTextAreaElement | undefined = $state();
+
+function leave() {
+  field?.scrollTo({ top: 0 });
+  onblur?.();
+}
 
 onMount(() => {
   if (focusOnMount) {
@@ -34,19 +43,30 @@ onMount(() => {
 });
 </script>
 
+{#snippet input()}
 <textarea
   bind:this={field}
   class="field"
   data-fid={fid}
   class:framed
   data-variant={variant}
-  rows={variant === "composer" ? 2 : 3}
+  rows={rowsOf[variant]}
   aria-label={label}
   {placeholder}
   bind:value
   {onkeydown}
-  {onblur}
+  onblur={leave}
 ></textarea>
+{/snippet}
+
+{#if resting === undefined}
+  {@render input()}
+{:else}
+  <div class="layered" class:filled={value !== ""}>
+    {@render input()}
+    <div class="resting" data-variant={variant} aria-hidden="true">{@render resting()}</div>
+  </div>
+{/if}
 
 <style>
   .field {
@@ -79,9 +99,49 @@ onMount(() => {
   }
 
   .field[data-variant="composer"] {
-    min-height: 62px;
-    padding: var(--space-12) var(--space-14) var(--space-6);
+    min-height: var(--size-62);
     resize: none;
+  }
+
+  .field[data-variant="inline"] {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    resize: none;
+    field-sizing: content;
+    font: var(--fs-12) / 1.4 var(--font);
+    color: var(--tx);
+  }
+
+  :is(.field, .resting)[data-variant="composer"] {
+    padding: var(--space-12) var(--space-14) var(--space-6);
+  }
+
+  .layered {
+    position: relative;
+  }
+
+  .resting {
+    position: absolute;
+    inset: 0;
+    padding: var(--space-2) var(--space-8) 0;
+    overflow: hidden;
+    pointer-events: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--fg);
+    font: var(--fs-13-5) / 1.55 var(--font);
+  }
+
+  .layered.filled .field:not(:focus) {
+    color: transparent;
+  }
+
+  .layered:not(.filled) .resting,
+  .field:focus + .resting {
+    display: none;
   }
 
   .field::placeholder {

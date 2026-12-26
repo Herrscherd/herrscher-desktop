@@ -15,6 +15,7 @@ import { number as numberParam, text as textParam } from "../verbs/declare";
 import { sessionPr } from "../verbs/families";
 import type { Reading } from "./listing";
 import { type PullRequestCheck, parseChecks } from "./pr";
+import { attachmentsParam, type StagedFile } from "./stagedCopies";
 import { decodeJson, isRow, positiveNumber, text } from "./wire";
 
 export const checksVerb = sessionPr.read("checks", (json) => parseChecks(json) ?? null, {
@@ -54,8 +55,9 @@ export function sendToAgent(
   name: string,
   text: string,
   language: Language,
+  attached: readonly StagedFile[] = [],
 ): Promise<Failure | null> {
-  return act(sessionSend, { name, text }, language);
+  return act(sessionSend, { name, text, attachments: attachmentsParam(attached) }, language);
 }
 
 export function approvePullRequest(

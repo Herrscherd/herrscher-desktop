@@ -53,7 +53,6 @@ function choose(row: Row, close: () => void) {
 </script>
 
 <Picker
-  chevronSize={12}
   label={t("newSession.agent")}
   triggerLabel={triggerLabel}
   bind:open
@@ -65,7 +64,7 @@ function choose(row: Row, close: () => void) {
       <Monogram glyph={MessageSquare} size="sm" tone="avatar" />
       {t("session.noAgent")}
     {:else}
-      <AgentMonogram name={chosen.name} color={chosen.color} size="sm" />
+      <AgentMonogram name={chosen.name} color={chosen.color} size={16} />
       {chosen.name}
     {/if}
   {/snippet}

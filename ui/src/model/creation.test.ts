@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { agentOption } from "../../test/agents";
 import type { CommandOutcome } from "../daemon";
 import { loadAgents, loadConnectionJournal, loadModels, loadScopedApprovalRules } from "./creation";
 import { modelOption } from "./modelOption.testing";
@@ -66,7 +67,7 @@ describe("loadAgents", () => {
     expect(daemon.runCommand).toHaveBeenCalledWith(["agent", "list", "--json"], "en");
     expect(listing).toEqual({
       ok: true,
-      items: [{ name: "reviewer", tags: [], backend: "", color: "" }],
+      items: [agentOption()],
     });
   });
 

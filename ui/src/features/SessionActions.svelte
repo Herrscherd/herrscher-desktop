@@ -1,7 +1,20 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { useLocale } from "../i18n/context";
-import { Ellipsis, IconButton, PanelRight, PanelRightOpen, Separator, SquareTerminal, Stack } from "../lib/ui";
+import {
+  ActionMenu,
+  CodeGlyph,
+  IconButton,
+  type MenuAction,
+  PanelRight,
+  PanelRightOpen,
+  Search,
+  Separator,
+  SquareTerminal,
+  Stack,
+} from "../lib/ui";
+import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
+import { editableFolder, openInEditor } from "../model/editor";
 import { terminalCommand } from "../model/follow";
 import { settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
@@ -16,9 +29,10 @@ interface Props {
   registry: Registry;
   surfaces: SurfacePickerState;
   panelOpen: boolean;
-  copyFailed: boolean;
+  failure: string;
   ontogglepanel: () => void;
   onopenpalette: () => void;
+  entries?: MenuAction[];
   children?: Snippet | undefined;
 }
 
@@ -28,21 +42,31 @@ let {
   registry,
   surfaces,
   panelOpen,
-  copyFailed = $bindable(),
+  failure = $bindable(),
   ontogglepanel,
   onopenpalette,
+  entries = [],
   children = undefined,
 }: Props = $props();
 
 const { t } = useLocale();
+const paletteKeys = $derived(
+  shortcutKeysOf(shortcutOf("palette", globalThis.navigator?.platform ?? "", registry.shortcuts), t),
+);
+const folder = $derived(editableFolder(session));
 
 async function copyTerminal() {
   try {
     await navigator.clipboard.writeText(terminalCommand);
-    copyFailed = false;
+    failure = "";
   } catch {
-    copyFailed = true;
+    failure = t("follow.copyFailed");
   }
+}
+
+async function edit(path: string) {
+  const refusal = await openInEditor(path);
+  failure = refusal === null ? "" : t(`follow.editor.${refusal.code}`, { detail: refusal.detail });
 }
 </script>
 
@@ -58,11 +82,19 @@ async function copyTerminal() {
   glyph={PanelRightOpen}
   label={t("surfaces.open")}
   expanded={surfaces.open}
+  expandedFill={false}
   controls="surface-picker"
   onclick={() => surfaces.toggle()}
 />
+{#if folder !== null}
+  <IconButton glyph={CodeGlyph} label={t("follow.editor")} onclick={() => edit(folder)} />
+{/if}
 <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
-<IconButton glyph={Ellipsis} label={t("conversation.moreActions")} onclick={onopenpalette} />
+<ActionMenu
+  label={t("conversation.moreActions")}
+  width={240}
+  actions={[...entries, { label: t("palette.label"), glyph: Search, keys: paletteKeys, onselect: onopenpalette }]}
+/>
 <Stack direction="row" align="center" marginCss="0 var(--space-2)"><Separator orientation="vertical" length={18} /></Stack>
 <IconButton
   glyph={PanelRight}

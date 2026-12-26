@@ -1,5 +1,5 @@
 import type { Translate } from "../i18n";
-import { callOf, type VerbCall } from "../verbs/call";
+import { callOf, type DaemonCall, type VerbCall } from "../verbs/call";
 import { agentCreate } from "../verbs/catalog";
 import { family } from "../verbs/declare";
 import { copyEdits, editCall } from "./agentFields";
@@ -46,7 +46,7 @@ export function agentCreateCall(draft: AgentDraft): VerbCall {
 
 export interface DuplicatePlan {
   create: VerbCall;
-  followUps: VerbCall[];
+  followUps: DaemonCall[];
 }
 
 export function duplicateAgentPlan(source: AgentProfile, name: string): DuplicatePlan {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inlineRuns, markdownBlocks } from "./markdown";
+import { inlineRuns, isCheck, markdownBlocks } from "./markdown";
 
 describe("inlineRuns", () => {
   it("returns the whole text as one run when there is no marker", () => {
@@ -35,6 +35,7 @@ describe("markdownBlocks", () => {
       { kind: "text", text: "Avant" },
       {
         kind: "table",
+        title: "",
         header: ["Message", "Verdict"],
         rows: [
           ["session.delta", "garder"],
@@ -45,7 +46,36 @@ describe("markdownBlocks", () => {
     ]);
   });
 
+  it.each([
+    ["### Messages lus", "Messages lus"],
+    ["**Messages lus**", "Messages lus"],
+    ["## Lus par `tui`", "Lus par tui"],
+  ])("gives the table the heading written just above it: %s", (line, title) => {
+    expect(markdownBlocks(`Avant\n\n${line}\n\n| a |\n|---|\n| 1 |\n\nAprès`)).toEqual([
+      { kind: "text", text: "Avant" },
+      { kind: "table", title, header: ["a"], rows: [["1"]] },
+      { kind: "text", text: "Après" },
+    ]);
+  });
+
+  it("leaves an ordinary sentence above a table in the text", () => {
+    expect(markdownBlocks("Il lit **23** messages\n\n| a |\n|---|")).toEqual([
+      { kind: "text", text: "Il lit **23** messages" },
+      { kind: "table", title: "", header: ["a"], rows: [] },
+    ]);
+  });
+
   it("does not read a line with a pipe and no separator as a table", () => {
     expect(markdownBlocks("a | b\nc")).toEqual([{ kind: "text", text: "a | b\nc" }]);
+  });
+});
+
+describe("isCheck", () => {
+  it.each(["✓", "✔", "✔\uFE0F", "✅"])("reads %s as a check mark", (cell) => {
+    expect(isCheck(cell)).toBe(true);
+  });
+
+  it.each(["", "oui", "✓ garder", "✗"])("leaves %j as text", (cell) => {
+    expect(isCheck(cell)).toBe(false);
   });
 });

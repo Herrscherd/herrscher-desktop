@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectLanguage, translator } from ".";
+import { detectLanguage, joinedClauses, translator } from ".";
 import en from "./en.json";
 import fr from "./fr.json";
 
@@ -21,6 +21,11 @@ describe("message catalogs", () => {
     expect(straight).toEqual([]);
   });
 
+  it("put a space before every double punctuation mark in French", () => {
+    const glued = Object.values(fr).filter((message) => /[^\s"][:;?!](\s|$)/.test(message));
+    expect(glued).toEqual([]);
+  });
+
   it("translate a key in the chosen language", () => {
     expect(translator("en")("daemon.retry")).toBe("Retry");
     expect(translator("fr")("daemon.retry")).toBe("Réessayer");
@@ -37,6 +42,16 @@ describe("message catalogs", () => {
     for (const key of Object.keys(fr) as (keyof typeof fr)[]) {
       expect(placeholders(en[key])).toEqual(placeholders(fr[key]));
     }
+  });
+});
+
+describe("joinedClauses", () => {
+  it("joins the filled clauses in their order", () => {
+    const t = translator("fr");
+    expect(joinedClauses(["2 tâches", "", "aucune session", "libre"], t)).toBe(
+      "2 tâches, aucune session, libre",
+    );
+    expect(joinedClauses(["", ""], t)).toBe("");
   });
 });
 

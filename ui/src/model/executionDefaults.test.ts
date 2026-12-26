@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   costFromDraft,
+  defaultModeChoices,
   durationSeconds,
   type ExecutionDefaults,
   executionDefaultsWriteCall,
@@ -75,6 +76,27 @@ describe("executionDefaultsWriteCall", () => {
   it("writes the default mode", () => {
     expect(executionDefaultsWriteCall({ mode: "accept-edits" }).input).toEqual({
       mode: "accept-edits",
+    });
+  });
+});
+
+describe("defaultModeChoices", () => {
+  const quick = ["plan", "accept-edits", "auto"].map((mode) => ({ kind: "quick", mode }));
+
+  it("offers the three quick modes when the daemon keeps one of them or none", () => {
+    expect(defaultModeChoices("auto")).toEqual(quick);
+    expect(defaultModeChoices("")).toEqual(quick);
+  });
+
+  it("adds the stored mode as a fourth choice, never passed off as a quick one", () => {
+    expect(defaultModeChoices("ask")).toEqual([
+      ...quick,
+      { kind: "stored", mode: "ask", known: "ask" },
+    ]);
+    expect(defaultModeChoices("a-later-mode").at(-1)).toEqual({
+      kind: "stored",
+      mode: "a-later-mode",
+      known: null,
     });
   });
 });

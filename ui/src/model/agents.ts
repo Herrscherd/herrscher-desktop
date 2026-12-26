@@ -1,13 +1,20 @@
 import { family } from "../verbs/declare";
+import { type AvatarFrame, parseFrame } from "./avatarFrame";
+import { avatarIsImage } from "./avatarSource";
 import type { VendorNames } from "./vendors";
-import { decodeJson, isRow, text, textList } from "./wire";
+import { decodeJson, flagsOf, isRow, text, textList } from "./wire";
 
 export interface AgentOption {
   name: string;
+  isDefault: boolean;
   tags: string[];
   backend: string;
   color: string;
   defaultReviewer?: boolean;
+  description: string;
+  avatar: string;
+  avatarFrame: AvatarFrame | null;
+  tokens: Record<string, boolean>;
 }
 
 export function parseAgentList(json: string): AgentOption[] | null {
@@ -26,16 +33,24 @@ export function parseAgentList(json: string): AgentOption[] | null {
     }
     agents.push({
       name,
+      isDefault: row.default === true,
       tags: textList(row, "tags"),
       backend: text(row, "backend"),
       color: text(row, "color"),
       ...(row.defaultReviewer === true ? { defaultReviewer: true } : {}),
+      description: text(row, "description"),
+      avatar: text(row, "avatar"),
+      avatarFrame: parseFrame(row, "avatarFrame"),
+      tokens: flagsOf(row, "tokens"),
     });
   }
   return agents;
 }
 
-export function agentDetail(agent: AgentOption, vendorName: VendorNames): string {
+export function agentDetail(
+  agent: Pick<AgentOption, "tags" | "backend">,
+  vendorName: VendorNames,
+): string {
   const tags = agent.tags.filter((tag) => tag !== "").join(", ");
   const backend = agent.backend === "" ? "" : vendorName(agent.backend);
   return [tags, backend].filter((part) => part !== "").join(" · ");
@@ -47,7 +62,7 @@ export function agentInitial(name: string): string {
 
 export function agentGlyph(name: string, avatar: string): string {
   const image = avatar.trim();
-  return image === "" ? agentInitial(name) : image;
+  return image === "" || avatarIsImage(image) ? agentInitial(name) : image;
 }
 
 function upperLetter(letter: string): string {
@@ -78,7 +93,10 @@ export function wordInitials(label: string): string {
   return letters.toLocaleUpperCase();
 }
 
-export function currentAgent(visible: AgentOption[], picked: string | null): AgentOption | null {
+export function currentAgent<Agent extends { name: string }>(
+  visible: Agent[],
+  picked: string | null,
+): Agent | null {
   return visible.find((agent) => agent.name === picked) ?? visible[0] ?? null;
 }
 
@@ -88,7 +106,7 @@ export function filterAgents(agents: AgentOption[], query: string): AgentOption[
     return agents;
   }
   return agents.filter((agent) =>
-    [agent.name, agent.backend, ...agent.tags].some((field) =>
+    [agent.name, agent.backend, agent.description, ...agent.tags].some((field) =>
       field.toLocaleLowerCase().includes(needle),
     ),
   );

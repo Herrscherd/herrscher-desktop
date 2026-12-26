@@ -31,11 +31,34 @@ export function acceptZoom(level: ZoomLevel): Promise<boolean> {
   return Promise.resolve(level > 0);
 }
 
+export const releaseEvent = "fixture-release";
+let release: Promise<void> | undefined;
+
+function released(): Promise<void> {
+  release ??= new Promise((resolve) => {
+    globalThis.addEventListener(releaseEvent, () => resolve(), { once: true });
+  });
+  return release;
+}
+
+function isHeld(argv: readonly string[]): boolean {
+  const held = new URLSearchParams(globalThis.location?.search ?? "").get("held");
+  return held?.split(",").includes(argv[0] ?? "") ?? false;
+}
+
 export function fixtureCommand(argv: string[]): CommandOutcome | Promise<CommandOutcome> | null {
   const fixture = currentFixture();
   if (fixture === null) {
     return null;
   }
+  const outcome = fixtureOutcome(fixture, argv);
+  return isHeld(argv) ? released().then(() => outcome) : outcome;
+}
+
+function fixtureOutcome(
+  fixture: FixtureScreen,
+  argv: string[],
+): CommandOutcome | Promise<CommandOutcome> {
   if (isListed(fixture.unanswered, argv)) {
     return new Promise(() => undefined);
   }

@@ -177,8 +177,11 @@ interface StoredValueException {
 const storedValueExceptions: readonly StoredValueException[] = [
   {
     file: join("model", "agentFields.ts"),
-    declaration:
-      /const presetHues = new Map<string, Hue>\(\[\s*(?:\["#[0-9a-f]{6}", "(?:rose|amber|teal|fuchsia)"\],?\s*)*\]\);/,
+    declaration: /export const colorPresets: readonly string\[\] = \[(?:"#[0-9a-f]{6}",?\s*)*\];/,
+  },
+  {
+    file: join("fixture", "agentProfile.ts"),
+    declaration: /const storedColors = \{\s*(?:\w+: "#[0-9a-f]{6}",\s*)*\};/,
   },
   {
     file: join("model", "profile.ts"),
@@ -523,19 +526,16 @@ describe("app code outside lib/ui", () => {
   });
 
   it("accepts the stored presets of the profile only in their own declaration", () => {
-    const presets = 'const presetHues = new Map<string, Hue>([\n  ["#5eead4", "teal"],\n]);';
+    const presets = 'export const colorPresets: readonly string[] = ["#5eead4", "#fca5a5"];';
     expect(unexcepted(join("model", "agentFields.ts"), presets)).toEqual([]);
     expect(
       unexcepted(join("model", "agentFields.ts"), `${presets}\nconst other = "teal";`),
     ).toEqual(["teal"]);
-    expect(unexcepted(join("features", "agentFields.ts"), presets)).toEqual(["#5eead4", "teal"]);
-    const oneLine = 'const presetHues = new Map<string, Hue>([["#5eead4", "teal"]]);';
-    expect(unexcepted(join("model", "agentFields.ts"), oneLine)).toEqual([]);
-    const widened = presets.replace("]);", '  ["#ffffff", "white"],\n]);');
+    expect(unexcepted(join("features", "agentFields.ts"), presets)).toEqual(["#5eead4", "#fca5a5"]);
+    const widened = presets.replace("];", ', "white"];');
     expect(unexcepted(join("model", "agentFields.ts"), widened)).toEqual([
       "#5eead4",
-      "teal",
-      "#ffffff",
+      "#fca5a5",
       "white",
     ]);
   });

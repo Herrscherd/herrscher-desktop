@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Herrscher écoute le micro pendant que tu dictes une consigne. Herrscher listens to the microphone while you dictate a message.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>Herrscher transforme ta voix en texte dans la zone de saisie. Herrscher turns your voice into text in the message field.</string>
+</dict>
+</plist>

@@ -3,6 +3,7 @@ import type { Snippet } from "svelte";
 import Card from "./Card.svelte";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
+import Spacer from "./Spacer.svelte";
 import Stack from "./Stack.svelte";
 import Text from "./Text.svelte";
 
@@ -10,7 +11,6 @@ interface Props {
   label: string;
   value: number | string;
   hint?: string | undefined;
-  hintNumeric?: boolean;
   wrapHint?: boolean;
   tone?: "neutral" | "warn";
   dense?: boolean;
@@ -19,13 +19,13 @@ interface Props {
   glyphTone?: "ok" | "info" | "warn";
   valueSize?: "kpi" | "figure";
   lead?: Snippet;
+  trail?: Snippet;
 }
 
 let {
   label,
   value,
   hint = undefined,
-  hintNumeric = false,
   wrapHint = false,
   tone = "neutral",
   dense = false,
@@ -34,6 +34,7 @@ let {
   glyphTone = "ok",
   valueSize = "kpi",
   lead,
+  trail,
 }: Props = $props();
 </script>
 
@@ -43,9 +44,13 @@ let {
     {#if lead}
       {@render lead()}
     {/if}
-    <Text size={valueSize} weight={600} tone="fg" numeric>{value}</Text>
+    <Text size={valueSize} weight={600} tone="fg" numeric minWidth="max-content">{value}</Text>
     {#if hint !== undefined}
-      <Text size="sm" tone="di" numeric={hintNumeric} truncate={!wrapHint} title={wrapHint ? undefined : hint}>{hint}</Text>
+      <Text size="sm" tone="di" truncate={!wrapHint} title={wrapHint ? undefined : hint}>{hint}</Text>
+    {/if}
+    {#if trail}
+      <Spacer />
+      {@render trail()}
     {/if}
   </Stack>
 {/snippet}

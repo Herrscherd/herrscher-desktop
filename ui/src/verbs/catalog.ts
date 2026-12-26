@@ -12,6 +12,7 @@ export const agentCreate = agent.act("create", {
     tags: list(),
   },
 });
+export const agentDelete = agent.act("delete", { params: { name: text(true) } });
 export const agentRename = agent.act("rename", {
   params: { name: text(true), "new-name": text(true) },
 });
@@ -31,9 +32,9 @@ const agentSetFallback = agent.act("set-fallback", {
 });
 
 export const agentFieldVerbs = {
+  avatar: agent.act("set-avatar", { params: { name: text(true), value: text(true) } }),
   description: agent.act("set-description", { params: { name: text(true), value: text(true) } }),
   color: agent.act("set-color", { params: { name: text(true), value: text(true) } }),
-  avatar: agent.act("set-avatar", { params: { name: text(true), value: text(true) } }),
   language: agent.act("set-language", { params: { name: text(true), value: text(true) } }),
   tags: agent.act("set-tags", { params: { name: text(true), value: text(true) } }),
   model: agent.act("set-model", { params: { name: text(true), value: text(true) } }),
@@ -65,6 +66,8 @@ export const approveDefaultsWrite = approve.act("defaults", {
 
 const config = family("config");
 
+export const configUnset = config.act("unset", { params: { key: text(true) } });
+
 export const configSet = config.act("set", {
   params: { key: text(true), value: text(true) },
 });
@@ -73,6 +76,14 @@ const connection = family("connection");
 
 export const connectionUnshare = connection.act("unshare", {
   operands: ["connection", "target"] as const,
+});
+export const connectionDefault = connection.act("default", { params: { ref: text() } });
+export const connectionRemove = connection.act("remove", { params: { ref: text() } });
+
+const device = family("device");
+
+export const devicePair = device.act("pair", {
+  params: { name: text(), role: text(), platform: text() },
 });
 
 const env = family("env");
@@ -101,6 +112,7 @@ export const hostSet = host.act("set", {
 });
 export const hostCheck = host.act("check", { params: { name: text() } });
 export const hostProvision = host.act("provision", { params: { name: text() } });
+export const hostStart = host.act("start", { params: { name: text() } });
 export const hostRemove = host.act("rm", { params: { name: text() } });
 export const hostTrust = host.act("trust", {
   params: { name: text(), "host-key": text() },
@@ -130,6 +142,7 @@ export const sessionCreate = sessions.act("create", {
     name: text(true),
     project: text(),
     base: text(),
+    branch: text(),
     model: text(),
     vendor: text(),
     effort: text(),
@@ -155,6 +168,7 @@ export const sessionInterrupt = session.act("interrupt");
 export const sessionSetAccount = session.act("set-account", {
   params: { profile: text() },
 });
+export const sessionSetMode = session.act("set-mode", { params: { mode: text(true) } });
 export const sessionSetBudget = session.act("set-budget", {
   params: { "cost-cap": number() },
 });
@@ -165,7 +179,9 @@ export const sessionPush = session.act("push");
 export const sessionRevert = session.act("revert", {
   params: { path: text(true), hash: text(true) },
 });
-export const sessionSend = session.act("send", { params: { text: text(true) } });
+export const sessionSend = session.act("send", {
+  params: { text: text(true), attachments: text() },
+});
 
 export const prReply = sessionPr.act("reply", {
   params: { thread: text(true), body: text(true) },
@@ -201,8 +217,8 @@ const worktree = family("worktree");
 export const worktreeDeleteBranch = worktree.act("delete-branch", {
   params: { project: text(true), repo: text(), branch: text(true) },
 });
-export const worktreeRemove = worktree.act("remove", {
-  params: { repo: text(true), name: text(true), instance: text(true), force: flag() },
+export const worktreeDelete = worktree.act("delete", {
+  params: { path: text(true), force: flag() },
 });
 
 const settings = family("settings");
@@ -210,3 +226,60 @@ const settings = family("settings");
 export const settingsSet = settings.act("set", {
   params: { plugin: text(true), key: text(true), value: text() },
 });
+
+const org = family("org");
+
+export const orgCreate = org.act("create", { operands: ["organisation"] as const });
+export const orgJoin = org.act("join", { operands: ["token"] as const });
+export const orgLeave = org.act("leave", { operands: ["organisation"] as const });
+
+const project = family("project");
+
+export const projectAdd = project.act("add", {
+  params: { project: text(true), member: text(true), role: text(true) },
+});
+export const projectRemove = project.act("remove", {
+  params: { project: text(true), member: text(true) },
+});
+export const projectVisibility = project.act("visibility", {
+  params: { project: text(true), visibility: text(true) },
+});
+
+const role = family("role");
+
+export const roleGrant = role.act("grant", {
+  params: { principal: text(), role: text(), label: text() },
+});
+export const roleRevoke = role.act("revoke", { params: { principal: text() } });
+
+const schedule = family("schedule");
+
+export const scheduleAdd = schedule.act("add", {
+  params: {
+    name: text(true),
+    task: text(true),
+    session: text(),
+    agent: text(),
+    every: text(),
+    cron: text(),
+  },
+});
+export const schedulePause = schedule.act("pause", { params: { name: text(true) } });
+export const scheduleResume = schedule.act("resume", { params: { name: text(true) } });
+export const scheduleRun = schedule.act("run", { params: { name: text(true) } });
+export const scheduleRemove = schedule.act("rm", { params: { name: text(true) } });
+
+const service = family("service");
+
+export const serviceRestart = service.act("restart");
+export const serviceUpdate = service.act("update");
+
+export const modelsRefresh = family("models").act("refresh");
+
+export const setLang = family("set").act("lang", { params: { lang: text() } });
+
+const vault = family("vault");
+
+export const vaultRemove = vault.act("rm", { params: { name: text(true) } });
+export const vaultRotate = vault.act("rotate");
+export const vaultSet = vault.act("set", { params: { name: text(true) } });

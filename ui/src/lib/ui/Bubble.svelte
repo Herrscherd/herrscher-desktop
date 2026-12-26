@@ -2,7 +2,7 @@
 import type { Snippet } from "svelte";
 
 interface Props {
-  footer?: Snippet;
+  footer?: Snippet | undefined;
   children: Snippet;
 }
 
@@ -32,6 +32,6 @@ let { footer, children }: Props = $props();
   .foot {
     display: flex;
     align-items: center;
-    gap: var(--space-6);
+    gap: var(--space-8);
   }
 </style>

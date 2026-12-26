@@ -1,14 +1,13 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Card, ChannelSide, Code, Eye, Icon, LabelGroup, RosterRow, Separator, Stack, Text, UsersGlyph } from "../lib/ui";
-import { gatewayLabel } from "../model/agentProfile";
 import { humanPaint, principalPaint } from "../model/channel";
 import type { HumanPresence } from "../model/channelFeed";
-import { titleParts } from "../model/follow";
-import { type GatewayCheck, gatewayTitle } from "../model/gateways";
+import type { GatewayCheck } from "../model/gateways";
 import { isLive, type ThreadRow, type ThreadState } from "../model/threads";
 import { voiceLabel, voiceLetter } from "./channelVoice";
-import { threadWords } from "./status";
+import { gatewayPlace } from "./gatewayPlace";
+import { threadDotTones, threadWords } from "./status";
 
 interface Props {
   principal: string;
@@ -36,16 +35,6 @@ let {
   gatewayChecks,
 }: Props = $props();
 
-const dotTones: Record<ThreadState, "info" | "warn" | "idle"> = {
-  working: "info",
-  awaiting: "warn",
-  paused: "idle",
-  ready: "idle",
-  done: "idle",
-  archived: "idle",
-  unknown: "idle",
-};
-
 const { language, t } = useLocale();
 const principalLive = $derived(isLive(principalState));
 const live = $derived(rows.filter((row) => isLive(row.state)));
@@ -71,10 +60,6 @@ function rowDetail(row: ThreadRow): string {
   return joined([models.get(row.session.name) ?? "", word]);
 }
 
-function surfaceOf(origin: string): { surface: string; channel: string } {
-  return titleParts(gatewayTitle(gatewayChecks, origin, gatewayLabel(origin)));
-}
-
 function perAgentThreads(kind: string): boolean {
   return gatewayChecks.some((check) => check.name === kind && check.threadPerAgent === true);
 }
@@ -82,7 +67,7 @@ function perAgentThreads(kind: string): boolean {
 function presenceText(human: HumanPresence): string {
   const places = [
     ...(human.onApp ? [t("salon.onApp")] : []),
-    ...human.gateways.map((origin) => t("salon.onGateway", { gateway: surfaceOf(origin).surface })),
+    ...human.gateways.map((origin) => t("salon.onGateway", { gateway: gatewayPlace(gatewayChecks, origin).surface })),
   ];
   return new Intl.ListFormat(language, { type: "conjunction" }).format(places);
 }
@@ -95,7 +80,7 @@ function presenceText(human: HumanPresence): string {
     fill={principalPaint.color}
     ink={principalPaint.ink}
     mark={brand}
-    tone={dotTones[principalState]}
+    tone={threadDotTones[principalState]}
     detail={principalState === "awaiting"
       ? t(threadWords.awaiting)
       : joined([principalModel, t("salon.leads")])}
@@ -108,7 +93,7 @@ function presenceText(human: HumanPresence): string {
     letter={row.session.name.charAt(0).toUpperCase()}
     fill={row.paint?.color ?? humanPaint.color}
     ink={row.paint?.ink ?? humanPaint.ink}
-    tone={dotTones[row.state]}
+    tone={threadDotTones[row.state]}
     detail={rowDetail(row)}
   />
 {/snippet}
@@ -154,7 +139,7 @@ function presenceText(human: HumanPresence): string {
         <Text fontSize="var(--fs-12)" weight={500} tone="fg">{t("salon.alsoOn")}</Text>
       </Stack>
       {#each gateways as gateway (gateway)}
-        {@const place = surfaceOf(gateway)}
+        {@const place = gatewayPlace(gatewayChecks, gateway)}
         <Text fontSize="var(--fs-12)" tone="mu">
           {#if place.channel === ""}
             {place.surface}

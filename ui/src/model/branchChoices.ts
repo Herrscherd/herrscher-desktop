@@ -13,13 +13,19 @@ const statusMessages: Record<Exclude<BranchPickerStatus, "ready">, MessageKey> =
   failed: "newSession.branchUnavailable",
 };
 
-export interface BranchChoicesLoader {
+export interface ProjectLoader {
   request: (project: string) => Promise<void>;
   clear: () => void;
 }
 
 export function branchProjectOf(raw: string): string {
   return raw.trim();
+}
+
+const typingPauseMs = 300;
+
+export function branchLoadDelay(project: string, known: readonly string[]): number {
+  return known.includes(project) ? 0 : typingPauseMs;
 }
 
 export function branchPickerStatus(project: string, choices: BranchChoices): BranchPickerStatus {
@@ -30,6 +36,13 @@ export function branchPickerStatus(project: string, choices: BranchChoices): Bra
     return "loading";
   }
   return choices.ok ? "ready" : "failed";
+}
+
+export function announcedBranchNaming(
+  status: BranchPickerStatus,
+  list: BranchList | undefined,
+): boolean | null {
+  return status === "loading" ? null : list?.acceptsBranchName === true;
 }
 
 export function branchListMessage(
@@ -46,10 +59,10 @@ export function branchListMessage(
   return typed.trim() === "" ? "newSession.branchNone" : "newSession.branchNoMatch";
 }
 
-export function branchChoicesLoader(
-  load: (project: string) => Promise<Reading<BranchList>>,
-  apply: (choices: BranchChoices) => void,
-): BranchChoicesLoader {
+export function projectLoader<Choices>(
+  load: (project: string) => Promise<Choices>,
+  apply: (choices: Choices | null) => void,
+): ProjectLoader {
   const start = latestRequests();
   return {
     request: (project) => {

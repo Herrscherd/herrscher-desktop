@@ -1,7 +1,7 @@
 export const minuteMs = 60_000;
 export const hourMs = 60 * minuteMs;
 export const dayMs = 24 * hourMs;
-export const fixtureNowMs = Date.parse("2026-12-16T10:00:00Z");
+export const fixtureNowMs = Date.parse("2026-12-16T14:08:40Z");
 
 export function minutesAgo(minutes: number): string {
   return new Date(fixtureNowMs - minutes * minuteMs).toISOString();
@@ -22,6 +22,6 @@ export function clockStoppedAt(nowMs: number, base: DateConstructor): DateConstr
   });
 }
 
-export function stopClock(): void {
-  globalThis.Date = clockStoppedAt(fixtureNowMs, Date);
+export function stopClock(nowMs: number = fixtureNowMs): void {
+  globalThis.Date = clockStoppedAt(nowMs, Date);
 }

@@ -4,6 +4,8 @@ import { translator } from "../i18n";
 import type { EventCursor } from "../protocol/types";
 import { Workspace } from "./workspace.svelte";
 
+const staging = vi.hoisted(() => ({ handOverFiles: vi.fn(), discardFiles: vi.fn() }));
+
 const daemon = vi.hoisted(() => ({
   runCommand: vi.fn(),
   startDaemon: vi.fn(),
@@ -14,6 +16,11 @@ vi.mock("../daemon", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../daemon")>()),
   ...daemon,
 }));
+
+vi.mock("../bridge/commands", async (importOriginal) => {
+  const bridge = await importOriginal<typeof import("../bridge/commands")>();
+  return { ...bridge, commands: { ...bridge.commands, ...staging } };
+});
 
 interface FakeFollow {
   cursor: EventCursor | null;
@@ -39,6 +46,9 @@ const row = {
   resumable: true,
   usage: { cost: 0, tokens_in: 0, tokens_out: 0, turns: 0, cost_cap: 0 },
 };
+
+const journal = { name: "journal.log", path: "/staged/a/journal.log" };
+const capture = { name: "capture.png", path: "/staged/b/capture.png" };
 
 const unreachable: CommandOutcome = {
   ok: false,
@@ -182,6 +192,12 @@ function sentTexts(): string[] {
     .map(([argv]) => String(argv[3]));
 }
 
+function sentAttachments(): string[] {
+  return commandCalls("send").flatMap(([argv]) =>
+    (argv as string[]).filter((argument) => argument.startsWith("--attachments=")),
+  );
+}
+
 async function advanceTo(milliseconds: number) {
   await vi.advanceTimersByTimeAsync(milliseconds - Date.now());
 }
@@ -228,6 +244,8 @@ beforeEach(() => {
     const fallback = ["set-budget", "archive"].includes(verb) ? accepted : sendOutcome;
     return outcomes[verb] ?? fallback;
   });
+  staging.handOverFiles.mockReset().mockResolvedValue(null);
+  staging.discardFiles.mockReset().mockResolvedValue(null);
   daemon.startDaemon.mockReset().mockResolvedValue({ ok: true } satisfies StartOutcome);
   daemon.followEvents
     .mockReset()
@@ -389,7 +407,7 @@ describe("Workspace while the daemon is away", () => {
   it("resumes the followed session after the last event and replays nothing", async () => {
     await workspace.refresh();
     workspace.select(sessionName);
-    follows[0]?.emit({ t: "human", who: "shan", text: "one", seq: 1 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "one", seq: 1 });
     up = false;
     follows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
     await vi.advanceTimersByTimeAsync(0);
@@ -398,15 +416,15 @@ describe("Workspace while the daemon is away", () => {
     await advanceTo(2000);
     expect(workspace.connection.state).toBe("online");
     expect(follows[1]?.cursor).toEqual({ session: sessionName, since: 1 });
-    follows[1]?.emit({ t: "human", who: "shan", text: "one", seq: 1 });
-    follows[1]?.emit({ t: "human", who: "shan", text: "two", seq: 2 });
+    follows[1]?.emit({ t: "human", who: "alice", text: "one", seq: 1 });
+    follows[1]?.emit({ t: "human", who: "alice", text: "two", seq: 2 });
     expect(workspace.transcript.entries).toHaveLength(2);
   });
 
   it("sends a message written while offline once the daemon is back", async () => {
     await openSessionThenLoseDaemon();
     await workspace.send("hello");
-    expect(workspace.queued).toEqual({ session: sessionName, text: "hello" });
+    expect(workspace.queued).toEqual({ session: sessionName, text: "hello", attached: [] });
     expect(sentTexts()).toEqual([]);
     up = true;
     await advanceTo(2000);
@@ -427,6 +445,329 @@ describe("Workspace while the daemon is away", () => {
       session: sessionName,
       kind: "refused",
       reason: "turn running",
+    });
+  });
+
+  it("sends the attached files with the message written offline", async () => {
+    await openSessionThenLoseDaemon();
+    workspace.attachments.add([journal]);
+    await workspace.send("read this");
+    expect(workspace.attachments.files).toEqual([]);
+    up = true;
+    await advanceTo(2000);
+    expect(sentAttachments()).toEqual([`--attachments=["${journal.path}"]`]);
+  });
+
+  it("puts the files back with a queued message the daemon refuses or the writer takes back", async () => {
+    await openSessionThenLoseDaemon();
+    workspace.attachments.add([journal]);
+    await workspace.send("read this");
+    workspace.unqueue();
+    expect(workspace.attachments.files).toEqual([journal]);
+    await workspace.send("read this");
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "turn running", notice: null } };
+    up = true;
+    await advanceTo(2000);
+    expect(workspace.draft).toBe("read this");
+    expect(workspace.attachments.files).toEqual([journal]);
+  });
+
+  it("keeps the files until the daemon has taken the message", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.attachments.add([journal]);
+    sendOutcome = { ok: true, reply: { kind: "refused", reason: "turn running", notice: null } };
+    await workspace.send("read this");
+    expect(workspace.attachments.files).toEqual([journal]);
+    sendOutcome = accepted;
+    await workspace.send("read this");
+    expect(sentAttachments()).toHaveLength(2);
+    expect(workspace.attachments.files).toEqual([]);
+  });
+
+  it("keeps a draft per session, text and files, and finds it again on the way back", async () => {
+    listed = [row, otherRow];
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.draft = "for the first";
+    workspace.attachments.add([journal]);
+    workspace.select("other");
+    expect(workspace.draft).toBe("");
+    expect(workspace.attachments.files).toEqual([]);
+    workspace.draft = "for the other";
+    workspace.attachments.add([capture]);
+    workspace.select(sessionName);
+    expect(workspace.draft).toBe("for the first");
+    expect(workspace.attachments.files).toEqual([journal]);
+    workspace.select("other");
+    expect(workspace.draft).toBe("for the other");
+    expect(workspace.attachments.files).toEqual([capture]);
+    expect(staging.discardFiles).not.toHaveBeenCalled();
+  });
+
+  it("gives a refused queued message back to its own session when another was opened meanwhile", async () => {
+    listed = [row, otherRow];
+    await openSessionThenLoseDaemon();
+    workspace.attachments.add([journal]);
+    await workspace.send("hello");
+    workspace.draft = "typed since";
+    let answer: (outcome: CommandOutcome) => void = () => {};
+    scriptedReplies.send = new Promise((resolve) => (answer = resolve));
+    up = true;
+    await advanceTo(2000);
+    expect(workspace.queued).toBeNull();
+    workspace.select("other");
+    workspace.draft = "for the other";
+    answer(refusedWith("turn running"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(workspace.draft).toBe("for the other");
+    expect(workspace.attachments.files).toEqual([]);
+    workspace.select(sessionName);
+    expect(workspace.draft).toBe("hello\ntyped since");
+    expect(workspace.attachments.files).toEqual([journal]);
+  });
+
+  it("gives the message already waiting back to the draft when another takes its place", async () => {
+    await openSessionThenLoseDaemon();
+    workspace.draft = "first";
+    await workspace.send("first");
+    expect(workspace.draft).toBe("");
+    workspace.draft = "second";
+    await workspace.send("second");
+    expect(workspace.queued).toEqual({ session: sessionName, text: "second", attached: [] });
+    expect(workspace.draft).toBe("first");
+  });
+
+  it("keeps what is typed while a message is on its way, whether it is taken or refused", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    for (const [outcome, draft] of [
+      [accepted, "typed since"],
+      [unreachable, "hello\ntyped since"],
+    ] as const) {
+      let answer: (outcome: CommandOutcome) => void = () => {};
+      scriptedReplies.send = new Promise((resolve) => (answer = resolve));
+      workspace.draft = "hello";
+      const sending = workspace.send("hello");
+      workspace.draft = "typed since";
+      answer(outcome);
+      await sending;
+      expect(workspace.draft).toBe(draft);
+    }
+  });
+
+  it("sends one message at a time in a session, and stays busy until each has its answer", async () => {
+    listed = [row, otherRow];
+    await workspace.refresh();
+    const answers: Record<string, (outcome: CommandOutcome) => void> = {};
+    for (const name of [sessionName, "other"]) {
+      scriptedReplies[`send@${name}`] = new Promise((resolve) => {
+        answers[name] = resolve;
+      });
+    }
+    workspace.select(sessionName);
+    const first = workspace.send("one");
+    workspace.draft = "two";
+    await workspace.send("two");
+    expect(sentTexts()).toEqual(["--text=one"]);
+    expect(workspace.draft).toBe("two");
+    workspace.select("other");
+    expect(workspace.sending).toBe(false);
+    const second = workspace.send("three");
+    answers.other?.(accepted);
+    await second;
+    expect(workspace.sending).toBe(false);
+    workspace.select(sessionName);
+    expect(workspace.sending).toBe(true);
+    answers[sessionName]?.(accepted);
+    await first;
+    expect(workspace.sending).toBe(false);
+    expect(sentTexts()).toEqual(["--text=one", "--text=three"]);
+  });
+
+  it("drops the copies once the turn that reads them has ended", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    workspace.attachments.add([journal]);
+    await workspace.send("read this");
+    expect(staging.handOverFiles).toHaveBeenCalledWith([journal.path]);
+    const human = { t: "human", who: "alice", text: "read this", seq: 1, session: sessionName };
+    const reply = { t: "reply", text: "ok", done: true, outcome: "", cost: 0, seq: 2 };
+    appFollows[0]?.emit(human);
+    expect(staging.discardFiles).not.toHaveBeenCalled();
+    appFollows[0]?.emit({ ...reply, session: sessionName });
+    expect(staging.discardFiles).toHaveBeenCalledWith([journal.path]);
+  });
+
+  it("gives a channel message the daemon refuses back to the draft of its thread", async () => {
+    await workspace.refresh();
+    const thread = workspace.channelDraft(sessionName, "other");
+    thread.text = "look at this";
+    thread.attachments.add([journal]);
+    sendOutcome = unreachable;
+    const refusals = await workspace.sendToChannel(thread, "look at this", ["other"]);
+    expect(refusals.map(({ message, failure }) => [message.session, failure])).toEqual([
+      ["other", unreachable.failure],
+    ]);
+    expect(workspace.channelDraft(sessionName, "other").text).toBe("look at this");
+    expect(workspace.channelDraft(sessionName, "other").attachments.files).toEqual([journal]);
+    expect(workspace.channelDraft(sessionName).text).toBe("");
+    sendOutcome = accepted;
+    expect(await workspace.sendToChannel(thread, "look at this", ["other"])).toEqual([]);
+    expect(thread.text).toBe("");
+    expect(sentAttachments()).toHaveLength(2);
+  });
+
+  describe("a channel message sent to two sessions", () => {
+    const text = "look at this";
+    const both = [sessionName, "other"];
+
+    async function sendWhile(refusing: readonly string[]) {
+      listed = [row, otherRow];
+      await workspace.refresh();
+      refuse(refusing);
+      const draft = workspace.channelDraft(sessionName);
+      draft.text = text;
+      draft.attachments.add([journal]);
+      return { draft, refusals: await workspace.sendToChannel(draft, text, both) };
+    }
+
+    function refuse(names: readonly string[]) {
+      for (const name of both) {
+        scriptedReplies[`send@${name}`] = names.includes(name) ? unreachable : accepted;
+      }
+    }
+
+    function recipientsSent(): string[] {
+      return commandCalls("send").map(([argv]) => String((argv as string[])[2]));
+    }
+
+    function readsAndEnds(session: string) {
+      const human = { t: "human", who: "alice", text, seq: 1, session };
+      const reply = { t: "reply", text: "ok", done: true, outcome: "", cost: 0, seq: 2, session };
+      appFollows[0]?.emit(human);
+      appFollows[0]?.emit(reply);
+    }
+
+    const unserved = (draft: ReturnType<typeof workspace.channelDraft>) =>
+      draft.undelivered.map((refusals) => refusals.map(({ message }) => message.session));
+
+    it.each(both)("tells only %s was not served", async (refusing) => {
+      const { draft, refusals } = await sendWhile([refusing]);
+      expect(recipientsSent()).toEqual([`--name=${sessionName}`, "--name=other"]);
+      expect(refusals).toEqual([]);
+      expect(draft.text).toBe("");
+      expect(draft.attachments.files).toEqual([]);
+      expect(unserved(draft)).toEqual([[refusing]]);
+    });
+
+    it("comes back whole when nobody was served", async () => {
+      const { draft, refusals } = await sendWhile(both);
+      expect(refusals.map(({ message }) => message.session)).toEqual(both);
+      expect(draft.text).toBe(text);
+      expect(draft.attachments.files).toEqual([journal]);
+      expect(unserved(draft)).toEqual([]);
+    });
+
+    it("is sent again to the unserved session only, with its files", async () => {
+      const { draft } = await sendWhile(["other"]);
+      readsAndEnds(sessionName);
+      expect(staging.discardFiles).not.toHaveBeenCalled();
+      refuse([]);
+      daemon.runCommand.mockClear();
+      const [undelivered = []] = draft.undelivered;
+      const again = workspace.resend(draft, undelivered);
+      await workspace.resend(draft, undelivered);
+      await again;
+      expect(recipientsSent()).toEqual(["--name=other"]);
+      expect(sentTexts()).toEqual([`--text=${text}`]);
+      expect(sentAttachments()).toEqual([`--attachments=${JSON.stringify([journal.path])}`]);
+      expect(unserved(draft)).toEqual([]);
+      expect(staging.discardFiles).not.toHaveBeenCalled();
+      readsAndEnds("other");
+      expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]]]);
+    });
+
+    it("stays to be sent again while the session refuses it", async () => {
+      const { draft } = await sendWhile(["other"]);
+      const [undelivered = []] = draft.undelivered;
+      await workspace.resend(draft, undelivered);
+      expect(unserved(draft)).toEqual([["other"]]);
+      readsAndEnds(sessionName);
+      expect(staging.discardFiles).not.toHaveBeenCalled();
+    });
+
+    it("lets its files go when it is given up", async () => {
+      const { draft } = await sendWhile(["other"]);
+      readsAndEnds(sessionName);
+      const [undelivered = []] = draft.undelivered;
+      workspace.giveUp(draft, undelivered);
+      expect(unserved(draft)).toEqual([]);
+      expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]]]);
+    });
+  });
+
+  describe("what is written to a session", () => {
+    async function writeEverywhere() {
+      listed = [row, otherRow];
+      await workspace.refresh();
+      workspace.select("other");
+      workspace.draft = "to the session";
+      workspace.attachments.add([journal]);
+      workspace.select(sessionName);
+      const thread = workspace.channelDraft(sessionName, "other");
+      thread.text = "to the thread";
+      thread.attachments.add([capture]);
+      workspace.draft = "to the parent";
+    }
+
+    function written(): string[] {
+      const thread = workspace.channelDraft(sessionName, "other").text;
+      const parent = workspace.draft;
+      workspace.select("other");
+      return [workspace.draft, thread, parent];
+    }
+
+    it("goes with its files when the session leaves the listing", async () => {
+      await writeEverywhere();
+      listed = [row];
+      await workspace.refresh();
+      expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]], [[capture.path]]]);
+      expect(written()).toEqual(["", "", "to the parent"]);
+    });
+
+    it("takes along the message a vanished session never read", async () => {
+      await writeEverywhere();
+      const thread = workspace.channelDraft(sessionName, "other");
+      await workspace.sendToChannel(thread, "to the thread", ["other"]);
+      expect(staging.discardFiles).not.toHaveBeenCalled();
+      listed = [row];
+      await workspace.refresh();
+      expect(staging.discardFiles.mock.calls).toEqual([[[journal.path]], [[capture.path]]]);
+    });
+
+    it.each([
+      {
+        cause: "the daemon is lost",
+        lose: () => {
+          up = false;
+        },
+      },
+      {
+        cause: "a listed session cannot be read",
+        lose: () => {
+          listed = [row, { name: 3 }];
+        },
+      },
+    ])("stays when $cause", async ({ lose }) => {
+      await writeEverywhere();
+      lose();
+      await workspace.refresh();
+      up = true;
+      listed = [row, otherRow];
+      await workspace.refresh();
+      expect(staging.discardFiles).not.toHaveBeenCalled();
+      expect(written()).toEqual(["to the session", "to the thread", "to the parent"]);
     });
   });
 
@@ -469,7 +810,7 @@ describe("Workspace during a running turn", () => {
   async function openRunningTurn() {
     await workspace.refresh();
     workspace.select(sessionName);
-    follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 1 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "go", seq: 1 });
   }
 
   async function openCappedSession(extra: object[] = []) {
@@ -483,7 +824,7 @@ describe("Workspace during a running turn", () => {
     await workspace.send("next");
     expect(sentTexts()).toEqual(["--text=next"]);
     expect(workspace.pending).toEqual([{ session: sessionName, text: "next" }]);
-    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "next", seq: 2 });
     expect(workspace.pending).toEqual([]);
   });
 
@@ -539,9 +880,9 @@ describe("Workspace during a running turn", () => {
     await openRunningTurn();
     await workspace.send("next");
     await workspace.send("next");
-    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "next", seq: 2 });
     expect(workspace.pending).toHaveLength(1);
-    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "next", seq: 2 });
     expect(workspace.pending).toHaveLength(1);
   });
 
@@ -550,7 +891,7 @@ describe("Workspace during a running turn", () => {
     await workspace.send("next");
     follows[0]?.emit({ t: "reply", done: true, seq: 2 });
     expect(workspace.pending).toEqual([{ session: sessionName, text: "next" }]);
-    follows[0]?.emit({ t: "human", who: "shan", text: "next", seq: 3 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "next", seq: 3 });
     expect(workspace.pending).toEqual([]);
   });
 
@@ -740,9 +1081,45 @@ describe("Workspace during a running turn", () => {
     await workspace.interrupt();
     expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
+      interrupt: true,
       kind: "refused",
       reason: "no turn",
     });
+  });
+
+  it("shows a refused interrupt even when refused messages are muted", async () => {
+    await openRunningTurn();
+    outcomes = { interrupt: refusedWith("no turn") };
+    workspace.mutedNotices = ["send.refused"];
+    await workspace.interrupt();
+    expect(workspace.sendNoticeFor(sessionName)?.interrupt).toBe(true);
+  });
+
+  it("interrupts a session once however fast it is asked, and again once answered", async () => {
+    await openRunningTurn();
+    let answer: (outcome: CommandOutcome) => void = () => {};
+    scriptedReplies.interrupt = new Promise((resolve) => (answer = resolve));
+    const first = workspace.interrupt();
+    await workspace.interrupt();
+    expect(workspace.isInterrupting(sessionName)).toBe(true);
+    expect(workspace.isInterrupting("other")).toBe(false);
+    answer(refusedWith("no turn"));
+    await first;
+    expect(commandCalls("interrupt")).toHaveLength(1);
+    expect(workspace.isInterrupting(sessionName)).toBe(false);
+    scriptedReplies = {};
+    await workspace.interrupt();
+    expect(commandCalls("interrupt")).toHaveLength(2);
+    expect(workspace.sendNoticeFor(sessionName)).toBeNull();
+  });
+
+  it("can interrupt a session again after the call threw", async () => {
+    await openRunningTurn();
+    daemon.runCommand.mockRejectedValueOnce(new Error("bridge gone"));
+    await expect(workspace.interrupt()).rejects.toThrow("bridge gone");
+    expect(workspace.isInterrupting(sessionName)).toBe(false);
+    await workspace.interrupt();
+    expect(commandCalls("interrupt")).toHaveLength(2);
   });
 
   it("keeps a send failure on the session it was sent to", async () => {
@@ -849,6 +1226,8 @@ describe("Workspace session creation", () => {
     prompt: "  fix login  ",
     project: "herrscher",
     base: "",
+    branch: null,
+    acceptsBranchName: null,
     agent: "",
     model: null,
     account: "",
@@ -917,6 +1296,21 @@ describe("Workspace session creation", () => {
     expect(sentTexts()).toEqual([]);
   });
 
+  it("refuses a named branch the daemon does not announce, says so, and sends nothing", async () => {
+    await workspace.refresh();
+    const outcome = await workspace.createSession({
+      ...draft,
+      branch: { name: "fix/st", origin: "typed" },
+      acceptsBranchName: false,
+    });
+    expect(outcome).toEqual({
+      kind: "refused",
+      reason: translator("fr")("newSession.branchNotAnnounced"),
+    });
+    expect(commandCalls("create")).toEqual([]);
+    expect(sentTexts()).toEqual([]);
+  });
+
   it("does not reuse the name of an existing session", async () => {
     await workspace.refresh();
     const outcome = await workspace.createSession({ ...draft, prompt: sessionName });
@@ -945,12 +1339,13 @@ describe("Workspace session creation", () => {
     expect(workspace.selectedName).toBeNull();
   });
 
-  it("keeps the prompt as a draft when the first message cannot be delivered", async () => {
+  it("keeps the prompt and its files as a draft when the first message cannot be delivered", async () => {
     await workspace.refresh();
     outcomes = { send: unreachable };
-    await workspace.createSession(draft);
+    await workspace.createSession(draft, [capture]);
     expect(workspace.selectedName).toBe("fix-login");
     expect(workspace.draft).toBe("fix login");
+    expect(workspace.attachments.files).toEqual([capture]);
   });
 });
 
@@ -992,7 +1387,7 @@ describe("Workspace notifications", () => {
     await workspace.refresh();
     workspace.select(sessionName);
     follows[0]?.emit({ t: "caught_up", value: "idle", seq: 1 });
-    follows[0]?.emit({ t: "human", who: "shan", text: "go", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "go", seq: 2 });
     expect(workspace.turnRunning).toBe(true);
     const reply = {
       t: "reply",
@@ -1292,6 +1687,18 @@ describe("Workspace notifications", () => {
       await workspace.refresh();
       appFollows[0]?.emit(turnDone("other", 4));
       expect(workspace.toastView.shown).toHaveLength(1);
+    });
+
+    it("always toasts a finished turn of a followed thread, muted category and open screen included", async () => {
+      workspace.mutedNotices = ["turn.finished"];
+      workspace.toggleFollowedThread(sessionName);
+      await workspace.refresh();
+      workspace.select(sessionName);
+      appFollows[0]?.emit(turnDone(sessionName, 4));
+      expect(toastKeys()).toEqual([`turnFinished:${sessionName}:4`]);
+      workspace.toggleFollowedThread(sessionName);
+      appFollows[0]?.emit(turnDone(sessionName, 5));
+      expect(toastKeys()).toEqual([`turnFinished:${sessionName}:4`]);
     });
 
     it("follows the app-wide feed once, and again after the daemon comes back", async () => {
@@ -1723,6 +2130,24 @@ describe("Workspace signals", () => {
     await workspace.refresh();
     expect(workspace.spend24h).toBe(12.5);
     expect(callsTo("usage")[0]?.[0]).toEqual(["usage", "--range=24h", "--json"]);
+  });
+
+  it("keeps counting today's spend of a session archived since", async () => {
+    const now = Date.now();
+    listed = [{ ...row, status: "archived" }];
+    scriptedReplies.usage = replyWith(
+      JSON.stringify({
+        at: "x",
+        range: "24h",
+        spend: { cost: 4, buckets: [{ start: new Date(now).toISOString(), cost: 4 }] },
+        limits: {},
+      }),
+    );
+    await workspace.refresh();
+    workspace.now = now;
+    workspace.daemonClock.observe(now, now, true);
+    expect(workspace.sessions.map((session) => session.status)).toEqual(["archived"]);
+    expect(workspace.spendToday).toBe(4);
   });
 
   it("keeps a failed signal visible and clears it at the next readable reply", async () => {
@@ -2182,8 +2607,8 @@ describe("Workspace signals", () => {
   it("ignores an event that names another session and keeps one that names none", async () => {
     await workspace.refresh();
     workspace.select(sessionName);
-    follows[0]?.emit({ t: "human", who: "shan", text: "autre", seq: 1, session: "autre" });
-    follows[0]?.emit({ t: "human", who: "shan", text: "sans nom", seq: 2 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "autre", seq: 1, session: "autre" });
+    follows[0]?.emit({ t: "human", who: "alice", text: "sans nom", seq: 2 });
     expect(workspace.transcript.entries).toHaveLength(1);
   });
 });
@@ -2388,7 +2813,7 @@ describe("Workspace events from the daemon", () => {
     await selectFollowed();
     follows[0]?.emit({ t: "future_event", seq: 1 });
     follows[0]?.emit({ t: "future_event", seq: 2 });
-    follows[0]?.emit({ t: "human", who: "shan", text: "suite", seq: 3 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "suite", seq: 3 });
     expect(workspace.unknownEventTypes).toEqual(["future_event"]);
     expect(workspace.transcript.entries).toHaveLength(1);
   });
@@ -2404,7 +2829,7 @@ describe("Workspace events from the daemon", () => {
 
   it("flags a frame whose field has the wrong type and drops the frame", async () => {
     await selectFollowed();
-    follows[0]?.emit({ t: "human", who: "shan", text: "x", attachments: ["ok", 3], seq: 1 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "x", attachments: ["ok", 3], seq: 1 });
     expect(workspace.malformedEvent).toBe(true);
     expect(workspace.transcript.entries).toHaveLength(0);
   });
@@ -2414,7 +2839,7 @@ describe("Workspace events from the daemon", () => {
     for (let index = 0; index < 20; index += 1) {
       follows[0]?.emit({ t: `future_${index}`, seq: index + 1 });
     }
-    follows[0]?.emit({ t: "human", who: "shan", text: "suite", seq: 21 });
+    follows[0]?.emit({ t: "human", who: "alice", text: "suite", seq: 21 });
     expect(workspace.unknownEventTypes).toHaveLength(16);
     expect(workspace.unknownEventTypes).toContain("future_0");
     expect(workspace.unknownEventTypes).not.toContain("future_16");
@@ -2511,6 +2936,13 @@ describe("Workspace approval details and answers", () => {
     expect(workspace.answeringApproval).toBeNull();
   });
 
+  it("frees the answers when sending one throws", async () => {
+    const approval = await listingApproval(approvalJson);
+    daemon.runCommand.mockRejectedValueOnce(new Error("pont coupé"));
+    await workspace.answerApproval(approval, "once").catch(() => undefined);
+    expect(workspace.answeringApproval).toBeNull();
+  });
+
   it("forgets the details of an approval the list no longer shows", async () => {
     await listingApproval(approvalJson);
     follows[0]?.emit({ t: "approval_risk", value: "a1", text: "low", seq: 1 });
@@ -2551,7 +2983,7 @@ describe("Workspace granted approvals today", () => {
   it("reads the number of approvals granted today", async () => {
     scriptedReplies["approve granted"] = replyWith('{"granted":14}');
     await workspace.refresh();
-    expect(workspace.grantedToday).toBe(14);
+    expect(workspace.grantedToday?.total).toBe(14);
   });
 
   it("keeps the count unknown when the daemon refuses the read", async () => {
@@ -2571,7 +3003,7 @@ describe("Workspace granted approvals today", () => {
     await workspace.refresh();
     await vi.advanceTimersByTimeAsync(5000);
     expect(grantedCalls()).toBe(1);
-    expect(workspace.grantedToday).toBe(2);
+    expect(workspace.grantedToday?.total).toBe(2);
     await vi.advanceTimersByTimeAsync(55000);
     expect(grantedCalls()).toBe(2);
   });
@@ -2587,7 +3019,7 @@ describe("Workspace granted approvals today", () => {
     await newer;
     releaseOlder(replyWith('{"granted":1}'));
     await older;
-    expect(workspace.grantedToday).toBe(2);
+    expect(workspace.grantedToday?.total).toBe(2);
   });
 
   it("reads the count again right after an answer", async () => {
@@ -2601,7 +3033,36 @@ describe("Workspace granted approvals today", () => {
     scriptedReplies.approve = replyWith("[]");
     scriptedReplies["approve granted"] = replyWith('{"granted":2}');
     await workspace.answerApproval(approval, "session");
-    expect(workspace.grantedToday).toBe(2);
+    expect(workspace.grantedToday?.total).toBe(2);
+  });
+});
+
+describe("Workspace settings of a running session", () => {
+  beforeEach(async () => {
+    await workspace.refresh();
+    daemon.runCommand.mockClear();
+  });
+
+  it("shows the mode the daemon holds after a change, not the one asked for", async () => {
+    outcomes["set-mode"] = refusedWith("mode refusé");
+    outcomes["get-mode"] = replyWith("ask\n");
+    await workspace.setSessionMode(sessionName, "bypass");
+    expect(commandCalls("set-mode")).toHaveLength(1);
+    expect(workspace.sessionModes).toEqual({ [sessionName]: "ask" });
+    expect(workspace.sendNotices[sessionName]).toMatchObject({
+      kind: "refused",
+      reason: "mode refusé",
+    });
+  });
+
+  it("lists the sessions again only once the move is accepted", async () => {
+    outcomes.move = refusedWith("hôte injoignable");
+    await workspace.moveSession(sessionName, "atelier");
+    expect(listCalls()).toBe(0);
+    expect(workspace.sendNotices[sessionName]).toMatchObject({ reason: "hôte injoignable" });
+    outcomes.move = accepted;
+    await workspace.moveSession(sessionName, "atelier");
+    expect(listCalls()).toBe(1);
   });
 });
 
@@ -2733,6 +3194,8 @@ describe("Workspace after dispose", () => {
       prompt: "fix login",
       project: "herrscher",
       base: "",
+      branch: null,
+      acceptsBranchName: null,
       agent: "",
       model: null,
       account: "",
@@ -2816,7 +3279,7 @@ describe("Workspace follow identity", () => {
     const replaced = follows.at(-1);
     workspace.select("other");
     workspace.select(sessionName);
-    replaced?.emit({ t: "human", who: "shan", text: "perime", seq: 1 });
+    replaced?.emit({ t: "human", who: "alice", text: "perime", seq: 1 });
     expect(JSON.stringify(workspace.transcript.entries)).not.toContain("perime");
   });
 
@@ -2825,7 +3288,7 @@ describe("Workspace follow identity", () => {
     workspace.select(sessionName);
     const left = follows.at(-1);
     workspace.select("other");
-    left?.emit({ t: "human", who: "shan", text: "perime", seq: 1 });
+    left?.emit({ t: "human", who: "alice", text: "perime", seq: 1 });
     expect(JSON.stringify(workspace.transcript.entries)).not.toContain("perime");
   });
 });

@@ -5,7 +5,7 @@ import type { Fidable } from "./fid";
 interface Props extends Fidable {
   label: string;
   header?: Snippet;
-  footer?: Snippet;
+  footer?: Snippet | undefined;
   dock?: Snippet | undefined;
   children: Snippet;
   overlay?: boolean;

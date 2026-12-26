@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import {
+  accountInUse,
   checkReady,
   checksByGroup,
   daemonFacts,
@@ -69,6 +70,14 @@ describe("parseHealth", () => {
       snapshotJson('{"group":"gateways","name":"discord","state":"ok"}'),
     );
     expect(snapshot?.checks[0]).toMatchObject({ displayName: "" });
+  });
+
+  it("reads the language the daemon speaks, and none when it says nothing it knows", () => {
+    const speaking = (language: string) =>
+      parseHealth(JSON.stringify({ pid: 1, version: "v1", socket: "/s", language, checks: [] }));
+    expect(speaking("fr")?.daemon.language).toBe("fr");
+    expect(speaking("auto")?.daemon.language).toBe("auto");
+    expect(speaking("es")?.daemon).not.toHaveProperty("language");
   });
 
   it("skips a check whose state is not one the daemon sends and keeps the others", () => {
@@ -258,7 +267,7 @@ describe("noticeLook codes", () => {
       params: { vendor: "claude", model: "haiku" },
     });
     expect(translator("fr")(look.key, look.params)).toBe(
-      "Le fournisseur claude est en panne : une nouvelle session démarre sur le modèle de repli haiku",
+      "Le provider claude est en panne : une nouvelle session démarre sur le modèle de repli haiku",
     );
     expect(translator("en")(look.key, look.params)).toBe(
       "The provider claude is down: a new session starts on the fallback model haiku",
@@ -278,7 +287,7 @@ describe("noticeLook codes", () => {
       params: { vendor: "claude", fallbackvendor: "openai" },
     });
     expect(translator("fr")(look.key, look.params)).toBe(
-      "Le fournisseur claude et celui du modèle de repli openai sont en panne : une nouvelle session garde le modèle de son agent",
+      "Le provider claude et celui du modèle de repli openai sont en panne : une nouvelle session garde le modèle de son agent",
     );
     expect(translator("en")(look.key, look.params)).toBe(
       "The provider claude and the provider of the fallback model openai are down: a new session keeps the model of its agent",
@@ -555,5 +564,19 @@ describe("daemonFacts", () => {
     expect(daemonFacts({ pid: 1, version: "v0.130.1", socket: "" })).toEqual([
       { label: "health.daemon.version", value: "v0.130.1" },
     ]);
+  });
+});
+
+describe("accountInUse", () => {
+  const snapshot = parseHealth(
+    snapshotJson(
+      '{"group":"backends","name":"claude","account":"Personnel","default":true,"state":"ok"}',
+    ),
+  );
+
+  it("names the account of the session, or the default one of its vendor", () => {
+    expect(accountInUse(snapshot, { agent: "claude", account: "Travail" })).toBe("Travail");
+    expect(accountInUse(snapshot, { agent: "claude", account: "" })).toBe("Personnel");
+    expect(accountInUse(snapshot, { agent: "codex", account: "" })).toBe("");
   });
 });

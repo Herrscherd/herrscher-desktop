@@ -6,8 +6,10 @@ import {
   groupTranscript,
   runningSpanMs,
   stepCount,
+  stepRuns,
   stepsSpan,
   type ToolEntry,
+  withoutAwaitedTool,
 } from "./transcript";
 
 const user: Entry = {
@@ -41,6 +43,8 @@ const reply: Entry = {
   kind: "assistant",
   key: "a1",
   text: "Fait",
+  tables: [],
+  quote: null,
   at: null,
   done: true,
   cost: 0.02,
@@ -151,7 +155,7 @@ describe("step spans", () => {
     expect(runningSpanMs({ ...dated, since: null, endedAt: null } as ToolEntry, 12_000)).toBeNull();
   });
 
-  it("sums the finished steps of a turn and reports no run in progress", () => {
+  it("spans from the first start to the last end, waits included", () => {
     const items = [
       {
         kind: "steps" as const,
@@ -162,10 +166,10 @@ describe("step spans", () => {
         ],
       },
     ];
-    expect(stepsSpan(items)).toEqual({ milliseconds: 5_500, running: false });
+    expect(stepsSpan(items)).toEqual({ milliseconds: 11_000, running: false });
   });
 
-  it("flags the total as in progress while one step still runs", () => {
+  it("flags the span as in progress while one step still runs", () => {
     const items = [
       {
         kind: "steps" as const,
@@ -176,7 +180,7 @@ describe("step spans", () => {
         ],
       },
     ];
-    expect(stepsSpan(items)).toEqual({ milliseconds: 4_500, running: true });
+    expect(stepsSpan(items)).toEqual({ milliseconds: 10_000, running: true });
   });
 
   it("gives no span when no step has started or finished", () => {
@@ -188,5 +192,67 @@ describe("step spans", () => {
       },
     ];
     expect(stepsSpan(items)).toBeNull();
+  });
+});
+
+describe("stepRuns", () => {
+  const step = (key: string, name: string, detail: string, state: ToolState = "succeeded") =>
+    ({ ...tool(key, state), tool: name, detail }) as ToolEntry;
+  const reads = (name: string) => name === "Read" || name === "Agent";
+  const shapes = (entries: ToolEntry[]) =>
+    stepRuns(entries, reads).map((run) => [run.entries.map((entry) => entry.key), run.subjects]);
+
+  it("gathers neighbouring calls of one foldable tool and lists each subject once", () => {
+    expect(
+      shapes([
+        step("g", "Grep", "wire."),
+        step("r1", "Read", "a.go"),
+        step("r2", "Read", "b.go"),
+        step("r3", "Read", "a.go"),
+        step("s1", "Agent", "a.go"),
+      ]),
+    ).toEqual([
+      [["g"], ["wire."]],
+      [
+        ["r1", "r2", "r3"],
+        ["a.go", "b.go"],
+      ],
+      [["s1"], ["a.go"]],
+    ]);
+  });
+
+  it("keeps apart the calls of a tool that does not fold", () => {
+    expect(shapes([step("b1", "Bash", "ls"), step("b2", "Bash", "ls")])).toHaveLength(2);
+  });
+
+  it("leaves a running or failed call on its own line", () => {
+    expect(
+      shapes([
+        step("r1", "Read", "a.go"),
+        step("r2", "Read", "b.go", "failed"),
+        step("r3", "Read", "c.go"),
+        step("r4", "Read", "d.go", "started"),
+      ]).map(([keys]) => keys),
+    ).toEqual([["r1"], ["r2"], ["r3"], ["r4"]]);
+  });
+});
+
+describe("withoutAwaitedTool", () => {
+  const command = { ...tool("b", "started"), tool: "Bash", detail: "go test" } as ToolEntry;
+  const before = tool("a") as ToolEntry;
+  const request = { tool: "Bash", subject: "go test" };
+
+  it("leaves out the last call while its approval is asked", () => {
+    expect(withoutAwaitedTool([before, command], request)).toEqual([before]);
+  });
+
+  it.each([
+    ["nothing is asked", [before, command], null],
+    ["another command is asked", [before, command], { tool: "Bash", subject: "go vet" }],
+    ["another tool is asked", [before, command], { tool: "Write", subject: "go test" }],
+    ["the call is over", [before, { ...command, state: "succeeded" as const }], request],
+    ["something followed the call", [command, before], request],
+  ])("keeps every entry when %s", (_, entries, awaited) => {
+    expect(withoutAwaitedTool(entries, awaited)).toEqual(entries);
   });
 });

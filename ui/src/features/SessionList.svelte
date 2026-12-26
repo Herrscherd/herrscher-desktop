@@ -25,8 +25,8 @@ import {
 import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { groupSessions } from "../model/groups";
 import { shortVersion } from "../model/health";
+import { nameSetStorage, pinnedStorageKey, toggleName, writeNames } from "../model/nameSets";
 import type { NavigationHistory } from "../model/navigation.svelte";
-import { pinStorage, readPinned, togglePinned, writePinned } from "../model/pins";
 import type { Registry } from "../model/registry.svelte";
 import { searchSessions } from "../model/search";
 import type { Session } from "../model/sessions";
@@ -44,7 +44,9 @@ interface Props {
   version: string;
   selected: string | null;
   thread?: string | null;
+  threadsShown: boolean;
   search?: HTMLInputElement | null;
+  pinned: ReadonlySet<string>;
   history: NavigationHistory;
   turnRunning: boolean;
   onselect: (name: string) => void;
@@ -62,7 +64,9 @@ let {
   version,
   selected,
   thread = null,
+  threadsShown,
   search = $bindable(null),
+  pinned = $bindable(),
   history,
   turnRunning,
   onselect,
@@ -76,14 +80,13 @@ let {
 
 const { language, t } = useLocale();
 let query = $state("");
-const root = $derived(selected === null ? null : rootOf(workspace.sessions, selected));
+const root = $derived(selected === null || !threadsShown ? null : rootOf(workspace.sessions, selected));
 const matches = $derived(searchSessions(workspace.sessions, query));
-let pinned = $state<ReadonlySet<string>>(readPinned(pinStorage()));
 const groups = $derived(groupSessions(matches.roots, pinned));
 
 function togglePin(name: string) {
-  pinned = togglePinned(pinned, name);
-  writePinned(pinStorage(), pinned);
+  pinned = toggleName(pinned, name);
+  writeNames(nameSetStorage(), pinnedStorageKey, pinned);
 }
 const searchKeys = $derived(
   shortcutKeysOf(shortcutOf("palette", globalThis.navigator?.platform ?? "", registry.shortcuts), t),
@@ -147,7 +150,6 @@ let liveOnly = $state(false);
   {/snippet}
   <Stack direction="row" align="center" gapCss="var(--space-2)" paddingCss="0 var(--space-8) var(--space-4)">
     <SearchField
-      raised
       bind:value={query}
       bind:ref={search}
       label={t("sessions.searchLabel")}

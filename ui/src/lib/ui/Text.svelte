@@ -5,17 +5,20 @@ import type { Tone } from "./tone";
 
 interface Props extends Fidable {
   id?: string | undefined;
-  as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
+  as?: "span" | "div" | "p" | "h1" | "h2" | "h3" | "strong";
   size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "figure" | "subhead" | "display" | "reply" | "heading" | "title" | "dialog";
   tone?: Tone;
+  color?: string | undefined;
   weight?: 400 | 500 | 600 | undefined;
   mono?: boolean;
   italic?: boolean;
   numeric?: boolean;
   truncate?: boolean;
   dense?: boolean;
+  grow?: boolean;
   width?: string | undefined;
   minWidth?: string | undefined;
+  align?: "start" | undefined;
   maxWidthCss?: string | undefined;
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap" | "words" | "anywhere";
@@ -36,14 +39,17 @@ let {
   as = "span",
   size = "base",
   tone = "tx",
+  color = undefined,
   weight = undefined,
   mono = false,
   italic = false,
   numeric = false,
   truncate = false,
   dense = false,
+  grow = false,
   width,
   minWidth,
+  align = undefined,
   maxWidthCss,
   title,
   wrap = "normal",
@@ -65,8 +71,10 @@ let {
   data-fid={fid}
   {title}
   {role}
+  style:color={color === "" ? undefined : color}
   style:width={width}
   style:min-width={minWidth}
+  style:text-align={align}
   style:max-width={maxWidthCss}
   style:font-size={fontSize}
   style:line-height={lineHeight}
@@ -80,6 +88,7 @@ let {
   class:numeric
   class:truncate
   class:dense
+  class:grow
   class:loose
   data-size={size}
   data-tone={tone}
@@ -101,6 +110,10 @@ let {
 
   .text[data-size="xs"] {
     font-size: var(--fs-11);
+  }
+
+  .text.grow {
+    flex: 1;
   }
 
   .text.loose {
@@ -145,6 +158,7 @@ let {
   .text[data-size="kpi"] {
     font-size: var(--fs-18);
     line-height: 1.45;
+    letter-spacing: -0.02em;
   }
 
   .text[data-size="figure"] {

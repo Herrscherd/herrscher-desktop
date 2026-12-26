@@ -10,12 +10,13 @@ interface Props extends Fidable {
   placeholder: string;
   width?: number;
   height?: string;
-  raised?: boolean;
+  iconSize?: 13 | 14;
+  bare?: boolean;
   hint?: Snippet;
   ref?: HTMLInputElement | null;
 }
 
-let { fid = undefined, value = $bindable(""), label, placeholder, width, height = undefined, raised = false, hint, ref = $bindable(null) }: Props = $props();
+let { fid = undefined, value = $bindable(""), label, placeholder, width, height = undefined, iconSize = 14, bare = false, hint, ref = $bindable(null) }: Props = $props();
 
 function clearOnEscape(event: KeyboardEvent) {
   if (event.key === "Escape" && value !== "") {
@@ -25,17 +26,17 @@ function clearOnEscape(event: KeyboardEvent) {
 }
 </script>
 
-<div
+<label
   class="search"
   class:sized={height !== undefined}
-  class:raised
+  class:bare
   data-fid={fid}
   style:width={width === undefined ? undefined : `${width}px`}
   style:flex={width === undefined ? undefined : "none"}
   style:height={height}
   style:max-height={height}
 >
-  <Icon glyph={Search} size={14} tone="di" />
+  <Icon glyph={Search} size={iconSize} tone={bare ? "mu" : "di"} />
   <input
     class="field"
     type="search"
@@ -46,12 +47,11 @@ function clearOnEscape(event: KeyboardEvent) {
     bind:value
     bind:this={ref}
     onkeydown={clearOnEscape}
-    style:height={height === undefined ? undefined : "100%"}
   />
   {#if hint !== undefined}
     <span class="hint">{@render hint()}</span>
   {/if}
-</div>
+</label>
 
 <style>
   .search {
@@ -76,7 +76,20 @@ function clearOnEscape(event: KeyboardEvent) {
     box-shadow: inset 0 0 0 1px var(--search-line);
   }
 
-  .search:focus-within {
+  .search.bare {
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    gap: var(--space-8);
+  }
+
+  .search.bare:has(.field:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: var(--space-4);
+  }
+
+  .search:not(.bare):focus-within {
     box-shadow: 0 0 0 2px var(--focus);
   }
 
@@ -87,17 +100,12 @@ function clearOnEscape(event: KeyboardEvent) {
   .field {
     flex: 1 1 auto;
     min-width: 0;
-    height: 100%;
     padding: 0;
     border: 0;
     outline: none;
     background: none;
     color: var(--tx);
     font: inherit;
-  }
-
-  .search.raised .field {
-    padding-bottom: var(--space-1);
   }
 
   .hint {

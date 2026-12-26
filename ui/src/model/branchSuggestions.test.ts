@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  type BranchSources,
   branchGroups,
-  keepHighlight,
+  creatableBranch,
   knownBranches,
+  proposedIssue,
   rankBranches,
   resolveTypedBranch,
 } from "./branchSuggestions";
@@ -23,16 +25,12 @@ describe("rankBranches", () => {
     expect(names(rankBranches(options, "   "))).toEqual(["main-old", "main", "fix/État"]);
   });
 
-  it("matches without case or accents", () => {
-    expect(names(rankBranches(options, "etat"))).toEqual(["fix/État"]);
+  it("matches without case or accents, ahead of the rest", () => {
+    expect(names(rankBranches(options, "etat"))).toEqual(["fix/État", "main-old", "main"]);
   });
 
   it("puts the exact match first", () => {
-    expect(names(rankBranches(options, "main"))).toEqual(["main", "main-old"]);
-  });
-
-  it("returns nothing for an unknown name", () => {
-    expect(rankBranches(options, "feat/new")).toEqual([]);
+    expect(names(rankBranches(options, "main"))).toEqual(["main", "main-old", "fix/État"]);
   });
 });
 
@@ -76,29 +74,6 @@ describe("resolveTypedBranch", () => {
   });
 });
 
-describe("keepHighlight", () => {
-  it("keeps the highlight while the list of names is unchanged", () => {
-    expect(keepHighlight(["main", "main-old"], ["main", "main-old"], 1)).toBe(1);
-  });
-
-  it("drops the highlight when the same names come in another order", () => {
-    expect(keepHighlight(["main", "main-old"], ["main-old", "main"], 1)).toBe(-1);
-  });
-
-  it("drops the highlight when the names change", () => {
-    expect(keepHighlight(["main"], ["fix/x"], 0)).toBe(-1);
-  });
-
-  it("drops the highlight when the list grows or appears from empty", () => {
-    expect(keepHighlight(["main"], ["main", "main-old"], 0)).toBe(-1);
-    expect(keepHighlight([], ["main"], 0)).toBe(-1);
-  });
-
-  it("leaves no highlight alone", () => {
-    expect(keepHighlight(["main"], ["main"], -1)).toBe(-1);
-  });
-});
-
 function localBranch(name: string, checkedOut = false): LocalBranch {
   return { name, lastCommit: 0, checkedOut, ahead: null, behind: null, merged: null };
 }
@@ -112,10 +87,16 @@ const listing: BranchList = {
   local: [localBranch("feat/schema", true), localBranch("fix/legacy"), localBranch("master")],
 };
 
-function shownGroups(query: string, list = listing) {
-  return branchGroups(list, query).map(({ kind, rows }) => [
+const naming: BranchList = { ...listing, acceptsBranchName: true };
+
+function shownGroups(
+  query: string,
+  list = listing,
+  { worktrees = [], pulls = [] }: Partial<Omit<BranchSources, "list">> = {},
+) {
+  return branchGroups({ list, worktrees, pulls }, query).map(({ kind, rows }) => [
     kind,
-    rows.map(({ index, option }) => [index, option.name]),
+    rows.map(({ index, name }) => [index, name]),
   ]);
 }
 
@@ -160,5 +141,81 @@ describe("branchGroups", () => {
 
   it("has no group when nothing matches", () => {
     expect(shownGroups("feat/new")).toEqual([]);
+  });
+
+  it("keeps the other branches below the new name, and leaves out the base already said", () => {
+    expect(shownGroups("legacy-2", naming)).toEqual([
+      ["worktree", [[1, "feat/schema"]]],
+      [
+        "local",
+        [
+          [2, "fix/legacy"],
+          [3, "master"],
+        ],
+      ],
+    ]);
+  });
+
+  it("keeps the order of the groups when a new name only resembles a local branch", () => {
+    const pulls = [{ number: 1, title: "", head: "fix/sweep", author: "" }];
+    expect(shownGroups("legacy", naming, { pulls }).map(([kind]) => kind)).toEqual([
+      "worktree",
+      "local",
+      "pull",
+    ]);
+  });
+
+  it("lists a pull request only when its branch is not already here", () => {
+    const pulls = ["fix/legacy", "fix/sweep"].map((head, index) => ({
+      number: index + 1,
+      title: "",
+      head,
+      author: "",
+    }));
+    expect(shownGroups("fix", listing, { pulls })).toEqual([
+      ["local", [[0, "fix/legacy"]]],
+      ["pull", [[1, "fix/sweep"]]],
+    ]);
+  });
+
+  it("joins a checked out branch to its worktree in the same repository", () => {
+    const list = { ...listing, repo: "/repos/herrscher" };
+    const held = (repo: string, path: string) => ({
+      path,
+      repo,
+      session: null,
+      missing: false,
+      broken: false,
+      branch: "feat/schema",
+      base: "",
+      head: "",
+      dirty: false,
+      merged: null,
+      size: null,
+      freeSince: null,
+    });
+    const worktrees = [held("/repos/other", "/w/other"), held("/repos/herrscher", "/w/here")];
+    const [group] = branchGroups({ list, worktrees, pulls: [] }, "schema");
+    expect(group?.rows[0]).toMatchObject({ kind: "worktree", worktree: { path: "/w/here" } });
+  });
+});
+
+describe("proposedIssue", () => {
+  it("proposes the branch of the issue only to a daemon that accepts a branch name", () => {
+    const issue = { number: 277, title: "État", branch: "fix/277", tasks: null };
+    expect(proposedIssue(naming, issue)).toBe(issue);
+    expect(proposedIssue(listing, issue)).toBeNull();
+  });
+});
+
+describe("creatableBranch", () => {
+  it("offers the typed name only to a daemon that accepts a branch name", () => {
+    expect(creatableBranch(naming, " fix/st ")).toBe("fix/st");
+    expect(creatableBranch(listing, "fix/st")).toBeNull();
+  });
+
+  it("offers nothing for an empty name or a branch that exists in another case", () => {
+    expect(creatableBranch(naming, " ")).toBeNull();
+    expect(creatableBranch(naming, "FIX/legacy")).toBeNull();
   });
 });

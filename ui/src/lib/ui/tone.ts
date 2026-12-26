@@ -11,6 +11,8 @@ export type Tone =
   | "agent"
   | "sage"
   | "pri"
+  | "pri-soft"
+  | "merged"
   | "title"
   | "title-active"
   | "warn-soft"

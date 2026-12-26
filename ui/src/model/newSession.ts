@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
 import { sessionCreate } from "../verbs/catalog";
 import { parseAmountInput } from "./format";
@@ -23,10 +24,17 @@ export interface ModelChoice {
   effort: string;
 }
 
+export interface NewBranch {
+  name: string;
+  origin: "typed" | "issue";
+}
+
 export interface SessionDraft {
   prompt: string;
   project: string;
   base: string;
+  branch: NewBranch | null;
+  acceptsBranchName: boolean | null;
   agent: string;
   model: ModelChoice | null;
   account: string;
@@ -94,6 +102,8 @@ export function appSessionDraft(
     prompt,
     project,
     base: "",
+    branch: null,
+    acceptsBranchName: null,
     agent: "",
     model: null,
     account: "",
@@ -114,11 +124,40 @@ export function withProject(draft: SessionDraft, project: string): SessionDraft 
   if (next === draft.project.trim()) {
     return { ...draft, project };
   }
-  return { ...draft, project, base: "" };
+  const branch = draft.branch?.origin === "typed" ? draft.branch : null;
+  return { ...draft, project, base: "", branch };
+}
+
+function namedBranchOf(draft: SessionDraft): string {
+  return draft.shared || draft.branch === null ? "" : draft.branch.name;
 }
 
 export function canLaunch(draft: SessionDraft): boolean {
-  return draft.prompt.trim() !== "" && draft.project.trim() !== "" && isCostCap(draft.costCap);
+  const awaitingAnnouncement = namedBranchOf(draft) !== "" && draft.acceptsBranchName === null;
+  return (
+    draft.prompt.trim() !== "" &&
+    draft.project.trim() !== "" &&
+    isCostCap(draft.costCap) &&
+    !awaitingAnnouncement
+  );
+}
+
+const paragraphBreak = "\n\n";
+
+function startsParagraph(prompt: string, start: string): boolean {
+  const opening = start.trim();
+  return prompt
+    .split(paragraphBreak)
+    .some(
+      (paragraph) => paragraph.startsWith(opening) && !/^\S/.test(paragraph.slice(opening.length)),
+    );
+}
+
+export function withStart(prompt: string, placed: string, start: string): string {
+  if (prompt.trim() === "" || prompt === placed) {
+    return start;
+  }
+  return startsParagraph(prompt, start) ? prompt : `${prompt.trimEnd()}${paragraphBreak}${start}`;
 }
 
 function accountNamesOf(vendor: string, accounts: readonly AccountLimits[]): string[] {
@@ -154,12 +193,23 @@ export function shownAccountOf(
   return names.length === 1 && only !== undefined ? only : "";
 }
 
-export function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
+export type SessionCreation =
+  | { kind: "ready"; call: VerbCall }
+  | { kind: "refused"; reason: MessageKey };
+
+export function sessionCreation(name: string, draft: SessionDraft): SessionCreation {
+  return namedBranchOf(draft) === "" || draft.acceptsBranchName === true
+    ? { kind: "ready", call: sessionCreateCall(name, draft) }
+    : { kind: "refused", reason: "newSession.branchNotAnnounced" };
+}
+
+function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
   const host = draft.host.trim();
   return callOf(sessionCreate, {
     name,
     project: draft.project.trim(),
     base: orAbsent(draft.base.trim()),
+    branch: orAbsent(namedBranchOf(draft)),
     model: draft.model?.id,
     vendor: draft.model?.vendor,
     effort: orAbsent(draft.model?.effort ?? ""),

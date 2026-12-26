@@ -26,7 +26,7 @@ const current = $derived(snapshot.value);
 const verdict = $derived(current === null ? null : verdictLook(snapshotVerdict(current)));
 </script>
 
-<SettingsPage title={t("health.title")} description={t("health.intro")}>
+<SettingsPage title={t("settings.nav.diagnostic")} description={t("health.intro")}>
   {#snippet actions()}
     <SettingsReload
       readAt={snapshot.readAt === null ? null : t("health.lastRead", { time: clockOfDay(snapshot.readAt, language) })}

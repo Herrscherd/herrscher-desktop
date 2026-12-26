@@ -32,7 +32,7 @@ function closeReply() {
 }
 </script>
 
-<Card dense block surface="raised" fontSize="var(--fs-13)" fid="review-thread-card">
+<Card block surface="raised" paddingCss="var(--space-10) var(--space-12)" fontSize="var(--fs-13)" fid="review-thread-card">
   <Stack gap={2}>
     {#each thread.comments as comment, index (index)}
       <Stack gapCss="var(--space-4)">

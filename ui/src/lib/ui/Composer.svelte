@@ -2,21 +2,25 @@
 import type { Snippet } from "svelte";
 import { composerKeyAction } from "./composerKeys";
 import IconButton from "./IconButton.svelte";
-import { ArrowUp, Square } from "./icons";
+import { ArrowUp, Paperclip, Square } from "./icons";
 
 interface Props {
   value: string;
   label: string;
-  placeholder: string;
+  placeholder: string | Snippet;
   sendLabel: string;
+  attachLabel: string;
+  onattach: () => void;
   disabled?: boolean;
   busy?: boolean;
   running?: boolean;
   stopLabel?: string;
   onstop?: () => void;
   onsubmit: (text: string) => void;
-  flush?: boolean;
+  onempty: () => void;
   toolbar?: Snippet;
+  status?: Snippet;
+  dictate?: Snippet | undefined;
   hint?: Snippet;
 }
 
@@ -25,23 +29,36 @@ let {
   label,
   placeholder,
   sendLabel,
+  attachLabel,
+  onattach,
   disabled = false,
   busy = false,
   running = false,
   stopLabel = "",
   onstop,
   onsubmit,
-  flush = false,
+  onempty,
   toolbar,
+  status,
+  dictate = undefined,
   hint,
 }: Props = $props();
 
-const ready = $derived(!disabled && !busy && value.trim().length > 0);
+const narrowestWithStatus = 520;
+let width = $state(0);
+const roomy = $derived(width === 0 || width >= narrowestWithStatus);
+let field = $state<HTMLTextAreaElement | undefined>(undefined);
+const blocked = $derived(disabled || busy);
+const plainPlaceholder = $derived(typeof placeholder === "string" ? placeholder : undefined);
 const stoppable = $derived(running && onstop !== undefined);
 
 function submit() {
-  if (ready) {
-    onsubmit(value.trim());
+  const text = value.trim();
+  if (text === "") {
+    field?.focus();
+    onempty();
+  } else if (!blocked) {
+    onsubmit(text);
   }
 }
 
@@ -62,40 +79,50 @@ function onkeydown(event: KeyboardEvent) {
 <form
   class="composer"
   class:disabled
-  class:flush
+  bind:clientWidth={width}
   onsubmit={(event) => {
     event.preventDefault();
     submit();
   }}
 >
-  <textarea
-    class="field"
-    rows="2"
-    aria-label={label}
-    {placeholder}
-    {disabled}
-    bind:value
-    {onkeydown}
-  ></textarea>
+  <div class="entry">
+    {#if typeof placeholder !== "string" && value === ""}
+      <span class="lead" aria-hidden="true">{@render placeholder()}</span>
+    {/if}
+    <textarea
+      class="field"
+      rows="1"
+      aria-label={label}
+      placeholder={plainPlaceholder}
+      {disabled}
+      bind:value
+      bind:this={field}
+      {onkeydown}
+    ></textarea>
+  </div>
   <div class="bar">
+    <IconButton glyph={Paperclip} label={attachLabel} disabled={blocked} onclick={onattach} />
     {#if toolbar}
       {@render toolbar()}
     {/if}
     <span class="push"></span>
+    {#if status && roomy}
+      {@render status()}
+    {/if}
+    {@render dictate?.()}
     {#if stoppable}
-      {#if hint}
+      {#if hint && roomy}
         <span class="hint">{@render hint()}</span>
       {/if}
       <IconButton glyph={Square} label={stopLabel} variant="stop" onclick={() => onstop?.()} />
     {:else}
-      <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" disabled={!ready} />
+      <IconButton glyph={ArrowUp} label={sendLabel} variant="send" type="submit" disabled={blocked} />
     {/if}
   </div>
 </form>
 
 <style>
   .composer {
-    margin: 0 var(--space-24) var(--space-14);
     border-radius: 14px;
     background: var(--card);
     box-shadow:
@@ -110,12 +137,25 @@ function onkeydown(event: KeyboardEvent) {
     box-shadow: inset 0 0 0 1px var(--line3);
   }
 
-  .flush {
-    margin: 0 0 var(--space-14);
-  }
-
   .disabled {
     opacity: 0.6;
+  }
+
+  .entry {
+    position: relative;
+    display: grid;
+  }
+
+  .lead {
+    position: absolute;
+    inset: 0;
+    padding: var(--space-11) var(--space-14) var(--space-4);
+    overflow: hidden;
+    color: var(--di);
+    font: var(--fs-13-5) / 1.45 var(--font);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   .field {
@@ -124,23 +164,21 @@ function onkeydown(event: KeyboardEvent) {
     outline: none;
     background: none;
     color: var(--fg);
-    font: var(--fs-13) / 1.5 var(--font);
-    padding: var(--space-12) var(--space-14) var(--space-4);
+    font: var(--fs-13-5) / 1.45 var(--font);
+    padding: var(--space-11) var(--space-14) var(--space-4);
     max-height: 200px;
     field-sizing: content;
-    min-height: 44px;
   }
 
   .field::placeholder {
     color: var(--di);
-    font-size: var(--fs-13-5);
   }
 
   .bar {
     padding: var(--space-6) var(--space-8) var(--space-8);
     display: flex;
     align-items: center;
-    gap: var(--space-6);
+    gap: var(--space-2);
   }
 
   .push {
@@ -148,6 +186,7 @@ function onkeydown(event: KeyboardEvent) {
   }
 
   .hint {
+    margin-right: var(--space-6);
     display: inline-flex;
     align-items: center;
     gap: var(--space-6);

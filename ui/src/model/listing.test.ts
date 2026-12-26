@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cachedListing, type Listing, readingOutcome } from "./listing";
+import { cachedListing, type Listing, listingState, readingOutcome } from "./listing";
 
 const fresh: Listing<string> = { ok: true, items: ["overview"] };
 const failed: Listing<string> = {
@@ -17,6 +17,17 @@ function scripted(...results: Listing<string>[]) {
 }
 
 const parseWord = (text: string) => (text === "" ? null : text);
+
+describe("listingState", () => {
+  it("tells an answer still awaited and a failed one apart from an empty list", () => {
+    expect([null, failed, { ok: true as const, items: [] }, fresh].map(listingState)).toEqual([
+      "loading",
+      "unavailable",
+      "empty",
+      "listed",
+    ]);
+  });
+});
 
 describe("readingOutcome", () => {
   it("reports a command the daemon refused as refused, never as a service that did not start", () => {

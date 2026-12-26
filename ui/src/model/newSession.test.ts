@@ -11,10 +11,11 @@ import {
   isCostCap,
   projectsOf,
   type SessionDraft,
-  sessionCreateCall,
+  sessionCreation,
   sessionNameFor,
   shownAccountOf,
   withProject,
+  withStart,
 } from "./newSession";
 import type { AccountLimits } from "./providers";
 import type { Session } from "./sessions";
@@ -23,6 +24,8 @@ const draft: SessionDraft = {
   prompt: "Fix the login bug",
   project: "herrscher",
   base: "",
+  branch: null,
+  acceptsBranchName: null,
   agent: "",
   model: null,
   account: "",
@@ -127,12 +130,20 @@ describe("isCostCap", () => {
 });
 
 describe("withProject", () => {
-  const withBase = { ...draft, base: "main" };
+  const withBase: SessionDraft = {
+    ...draft,
+    base: "main",
+    branch: { name: "fix/st", origin: "typed" },
+  };
 
-  it("clears the base when another project is chosen", () => {
-    const next = withProject(withBase, "other");
-    expect(next.project).toBe("other");
-    expect(next.base).toBe("");
+  it("clears the base and keeps the typed branch when another project is chosen", () => {
+    expect(withProject(withBase, "other")).toEqual({ ...withBase, project: "other", base: "" });
+  });
+
+  it("drops the branch an issue of the former project proposed", () => {
+    const proposed: SessionDraft = { ...withBase, branch: { name: "fix/st", origin: "issue" } };
+    expect(withProject(proposed, "other").branch).toBeNull();
+    expect(withProject(proposed, "herrscher").branch).toEqual(proposed.branch);
   });
 
   it("keeps the base when the same project is chosen again", () => {
@@ -157,6 +168,13 @@ describe("canLaunch", () => {
     expect(canLaunch({ ...draft, project: "" })).toBe(false);
     expect(canLaunch({ ...draft, project: "   " })).toBe(false);
     expect(canLaunch(draft)).toBe(true);
+  });
+
+  it("waits for the daemon's announcement before launching on a named branch", () => {
+    const named: SessionDraft = { ...draft, branch: { name: "fix/st", origin: "typed" } };
+    expect(canLaunch(named)).toBe(false);
+    expect(canLaunch({ ...named, shared: true })).toBe(true);
+    expect(canLaunch({ ...named, acceptsBranchName: false })).toBe(true);
   });
 
   it("needs a valid cost cap", () => {
@@ -187,11 +205,48 @@ describe("accountDetailOf", () => {
   });
 });
 
-function inputOf(name: string, value: SessionDraft): VerbCall["input"] {
-  return sessionCreateCall(name, value).input;
+function readyCall(name: string, value: SessionDraft): VerbCall {
+  const creation = sessionCreation(name, value);
+  if (creation.kind !== "ready") {
+    throw new Error(creation.reason);
+  }
+  return creation.call;
 }
 
-describe("sessionCreateCall", () => {
+function inputOf(name: string, value: SessionDraft): VerbCall["input"] {
+  return readyCall(name, value).input;
+}
+
+describe("withStart", () => {
+  it("fills an empty prompt and replaces the start placed before it", () => {
+    expect(withStart(" \n", "", "/review ")).toBe("/review ");
+    expect(withStart("/review ", "/review ", "État, voir #277 ")).toBe("État, voir #277 ");
+  });
+
+  it("keeps what was typed and adds the start below it", () => {
+    expect(withStart("Corrige le test ", "", "/review ")).toBe("Corrige le test\n\n/review ");
+    expect(withStart("/review vite", "/review ", "État, voir #277 ")).toBe(
+      "/review vite\n\nÉtat, voir #277 ",
+    );
+  });
+
+  it("does not repeat a start the prompt already holds, even completed by hand", () => {
+    const start = "État, voir #277 ";
+    for (const prompt of [
+      `Corrige le test\n\n${start}`,
+      "État, voir #277\n\n/review ",
+      `Corrige le test\n\n${start}sans toucher au reste`,
+    ]) {
+      expect(withStart(prompt, start, start)).toBe(prompt);
+    }
+  });
+
+  it("adds a start whose text only begins like one already placed", () => {
+    expect(withStart("/reviewer vite", "", "/review ")).toBe("/reviewer vite\n\n/review ");
+  });
+});
+
+describe("sessionCreation", () => {
   it("sends the shared switch only when the draft works in the main copy", () => {
     expect(inputOf("fix-login", { ...draft, shared: true })).toMatchObject({ shared: true });
     expect(inputOf("fix-login", draft)).toMatchObject({ shared: false });
@@ -216,6 +271,31 @@ describe("sessionCreateCall", () => {
     expect(inputOf("fix-login", draft).base).toBeUndefined();
     expect(inputOf("fix-login", draft).agent).toBeUndefined();
     expect(inputOf("fix-login", draft)["cost-cap"]).toBeUndefined();
+  });
+
+  it("starts on the named branch when the daemon announces it, except in the main copy", () => {
+    const named: SessionDraft = {
+      ...draft,
+      base: "origin/master",
+      branch: { name: "fix/st", origin: "typed" },
+      acceptsBranchName: true,
+    };
+    expect(argvOfCall(readyCall("n", named))).toEqual(
+      expect.arrayContaining(["--base=origin/master", "--branch=fix/st"]),
+    );
+    const shared = argvOfCall(readyCall("n", { ...named, shared: true, acceptsBranchName: false }));
+    expect(shared.join(" ")).not.toContain("--branch");
+    expect(argvOfCall(readyCall("n", draft)).join(" ")).not.toContain("--branch");
+  });
+
+  it("refuses the named branch when the daemon does not announce it", () => {
+    const named: SessionDraft = { ...draft, branch: { name: "fix/st", origin: "typed" } };
+    for (const acceptsBranchName of [false, null]) {
+      expect(sessionCreation("n", { ...named, acceptsBranchName })).toEqual({
+        kind: "refused",
+        reason: "newSession.branchNotAnnounced",
+      });
+    }
   });
 
   it("trims the project it sends", () => {
@@ -308,8 +388,8 @@ describe("account choice", () => {
 });
 
 describe("argv", () => {
-  const sessionCreateArgv = (...args: Parameters<typeof sessionCreateCall>) =>
-    argvOfCall(sessionCreateCall(...args));
+  const sessionCreateArgv = (...args: Parameters<typeof readyCall>) =>
+    argvOfCall(readyCall(...args));
 
   it("adds base, agent and cost cap when given", () => {
     const argv = sessionCreateArgv("fix-login", {

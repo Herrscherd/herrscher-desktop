@@ -13,29 +13,34 @@ function cachedNumberFormat(locale: string, options: Intl.NumberFormatOptions): 
   return format;
 }
 
-export function formatDollars(dollars: number): string {
-  if (dollars !== 0 && Math.abs(dollars) < smallestShownDollars / 2) {
-    const bound = dollarFormat(0, 3).format(Math.sign(dollars) * smallestShownDollars);
-    return dollars > 0 ? `<${bound}` : `>${bound}`;
-  }
-  if (Number.isInteger(dollars)) {
-    return dollarFormat(0, 0).format(dollars === 0 ? 0 : dollars);
-  }
-  return dollarFormat(2, Math.abs(dollars) < 1 ? 3 : 2).format(dollars);
-}
-
 const dollarLocale = "en";
 
 export const dollarSign = "$";
 
-function dollarFormat(minimumFractionDigits: number, maximumFractionDigits: number) {
-  return cachedNumberFormat(dollarLocale, {
-    style: "currency",
-    currency: "USD",
-    currencyDisplay: "narrowSymbol",
-    minimumFractionDigits,
-    maximumFractionDigits,
-  });
+export interface DollarWriting {
+  writtenIn?: Language;
+}
+
+export function formatDollars(
+  dollars: number,
+  { writtenIn = dollarLocale }: DollarWriting = {},
+): string {
+  const figure = (least: number, most: number, amount: number) =>
+    cachedNumberFormat(writtenIn, {
+      style: "currency",
+      currency: "USD",
+      currencyDisplay: "narrowSymbol",
+      minimumFractionDigits: least,
+      maximumFractionDigits: most,
+    }).format(amount);
+  if (dollars !== 0 && Math.abs(dollars) < smallestShownDollars / 2) {
+    const bound = figure(0, 3, Math.sign(dollars) * smallestShownDollars);
+    return dollars > 0 ? `<${bound}` : `>${bound}`;
+  }
+  if (Number.isInteger(dollars)) {
+    return figure(0, 0, dollars === 0 ? 0 : dollars);
+  }
+  return figure(2, Math.abs(dollars) < 1 ? 3 : 2, dollars);
 }
 
 export function formatAmountInput(amount: number): string {
@@ -65,13 +70,33 @@ export function formatMemoryFigure(language: Language, bytes: number): string {
   );
 }
 
-export function formatMemory(language: Language, bytes: number): string {
+function formatGibibytes(language: Language, bytes: number, decimals: number): string {
   return cachedNumberFormat(language, {
     style: "unit",
     unit: "gigabyte",
     unitDisplay: "short",
-    maximumFractionDigits: 0,
-  }).format(bytes / bytesPerGibibyte);
+    maximumFractionDigits: decimals,
+  })
+    .format(bytes / bytesPerGibibyte)
+    .replace("\u202f", "\u00a0");
+}
+
+export function formatMemory(language: Language, bytes: number): string {
+  return formatGibibytes(language, bytes, 0);
+}
+
+export function formatDiskSize(language: Language, bytes: number): string {
+  return formatGibibytes(language, bytes, 1);
+}
+
+export function formatPercent(language: Language, percent: number): string {
+  return cachedNumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(
+    percent / 100,
+  );
+}
+
+export function formatRatio(language: Language, ratio: number): string {
+  return cachedNumberFormat(language, { maximumFractionDigits: 1 }).format(ratio);
 }
 
 export function formatSeconds(language: Language, milliseconds: number): string {
@@ -97,4 +122,8 @@ export function formatDateTime(language: Language, value: string | number): stri
     dateTimeFormats.set(language, format);
   }
   return format.format(date);
+}
+
+export function capitalized(words: string): string {
+  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
 }

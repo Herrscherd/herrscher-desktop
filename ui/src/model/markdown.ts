@@ -10,6 +10,7 @@ export interface TextBlock {
 
 export interface TableBlock {
   kind: "table";
+  title: string;
   header: string[];
   rows: string[][];
 }
@@ -17,6 +18,8 @@ export interface TableBlock {
 export type MarkdownBlock = TextBlock | TableBlock;
 
 const inlinePattern = /\*\*([^*\n]+)\*\*|`([^`\n]+)`/g;
+const titlePattern = /^(?:#{1,6}\s+(.+?)\s*#*|\*\*([^*]+)\*\*)$/;
+const checkPattern = /^[✓✔✅]\uFE0F?$/u;
 const separatorPattern = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
 
 export function inlineRuns(source: string): InlineRun[] {
@@ -54,19 +57,45 @@ function isTableStart(lines: readonly string[], index: number): boolean {
   return header.includes("|") && separatorPattern.test(separator.trim());
 }
 
+function withoutBlankEdges(lines: readonly string[]): string[] {
+  const filled = (line: string) => line.trim() !== "";
+  return lines.slice(lines.findIndex(filled), lines.findLastIndex(filled) + 1);
+}
+
+function takeTitle(lines: string[]): string {
+  const last = lines.findLastIndex((line) => line.trim() !== "");
+  const [, heading, bold] = titlePattern.exec((lines[last] ?? "").trim()) ?? [];
+  const title = heading ?? bold ?? "";
+  if (title !== "") {
+    lines.splice(last);
+  }
+  return plainRuns(title);
+}
+
+export function plainRuns(source: string): string {
+  return inlineRuns(source)
+    .map((run) => run.text)
+    .join("");
+}
+
 export function markdownBlocks(source: string): MarkdownBlock[] {
+  if (source.trim() === "") {
+    return [{ kind: "text", text: source }];
+  }
   const lines = source.split("\n");
   const blocks: MarkdownBlock[] = [];
   let pending: string[] = [];
   const flush = () => {
-    if (pending.length > 0) {
-      blocks.push({ kind: "text", text: pending.join("\n") });
-      pending = [];
+    const text = withoutBlankEdges(pending).join("\n");
+    if (text !== "") {
+      blocks.push({ kind: "text", text });
     }
+    pending = [];
   };
   let index = 0;
   while (index < lines.length) {
     if (isTableStart(lines, index)) {
+      const title = takeTitle(pending);
       flush();
       const header = cellsOf(lines[index] ?? "");
       const rows: string[][] = [];
@@ -79,7 +108,7 @@ export function markdownBlocks(source: string): MarkdownBlock[] {
         rows.push(cellsOf(lines[index] ?? ""));
         index += 1;
       }
-      blocks.push({ kind: "table", header, rows });
+      blocks.push({ kind: "table", title, header, rows });
     } else {
       pending.push(lines[index] ?? "");
       index += 1;
@@ -87,4 +116,8 @@ export function markdownBlocks(source: string): MarkdownBlock[] {
   }
   flush();
   return blocks;
+}
+
+export function isCheck(cell: string): boolean {
+  return checkPattern.test(cell);
 }

@@ -275,12 +275,34 @@ function ordered(drafts: RailDraft[], order: string[]): RailDraft[] {
 }
 
 const nativeSettingGroups = [
-  { key: "settings.group.agents", ids: ["providers", "skills", "mcp", "memory"] },
-  { key: "settings.group.execution", ids: ["approvals", "hosts", "worktrees", "surfaces"] },
-  { key: "settings.group.connections", ids: ["passerelles", "bots", "editors"] },
-  { key: "settings.group.sharing", ids: ["privacy"] },
-  { key: "settings.group.interface", ids: ["notifications", "appearance", "apps"] },
-  { key: "settings.group.system", ids: ["health"] },
+  {
+    key: "settings.group.application",
+    ids: ["general", "notifications", "appearance", "conversation", "shortcuts"],
+  },
+  {
+    key: "settings.group.agents",
+    ids: ["agents", "providers", "models", "skills", "mcp", "memory", "components"],
+  },
+  {
+    key: "settings.group.execution",
+    ids: ["approvals", "hosts", "worktrees", "surfaces", "schedules"],
+  },
+  {
+    key: "settings.group.connections",
+    ids: ["passerelles", "bots", "editors", "forges", "drives", "mails", "secrets"],
+  },
+  {
+    key: "settings.group.sharing",
+    ids: ["connections", "organisation", "project-sharing", "privacy", "plans", "pc-access"],
+  },
+  {
+    key: "settings.group.administration",
+    ids: ["super-admin"],
+  },
+  {
+    key: "settings.group.system",
+    ids: ["daemon", "diagnostic", "storage", "about"],
+  },
 ] as const satisfies readonly { key: MessageKey; ids: readonly string[] }[];
 
 export type NativeSettingId = (typeof nativeSettingGroups)[number]["ids"][number];

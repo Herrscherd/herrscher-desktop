@@ -244,7 +244,7 @@ function choose(entry: InboxEntry) {
   </Stack>
   {#if filtering}
     <Stack direction="row" paddingCss="0 var(--space-8) var(--space-4)">
-      <SearchField raised bind:value={query} label={t("inbox.searchLabel")} placeholder={t("inbox.search")} />
+      <SearchField bind:value={query} label={t("inbox.searchLabel")} placeholder={t("inbox.search")} />
     </Stack>
   {/if}
   {#if inbox.failure !== null}

@@ -2,7 +2,7 @@ import type { CommandOutcome, Failure } from "../daemon";
 import type { Language } from "../i18n";
 import { act, reply } from "../verbs/call";
 import { configSet } from "../verbs/catalog";
-import { family, text, verbatim } from "../verbs/declare";
+import { configGetVerb, noSuchKeyReason } from "./configValues";
 import { type Reading, readingOutcome } from "./listing";
 
 export const accountFallbackKey = "accounts.fallback";
@@ -18,8 +18,6 @@ export function parseAccountFallback(text: string): boolean | null {
   return null;
 }
 
-export const noSuchKeyReason = "config: no such key";
-
 function unsetReadsAsOff(outcome: CommandOutcome): CommandOutcome {
   if (
     outcome.ok &&
@@ -30,8 +28,6 @@ function unsetReadsAsOff(outcome: CommandOutcome): CommandOutcome {
   }
   return outcome;
 }
-
-const configGetVerb = family("config").read("get", verbatim, { params: { key: text() } });
 
 export async function loadAccountFallback(language: Language): Promise<Reading<boolean>> {
   const outcome = unsetReadsAsOff(

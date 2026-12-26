@@ -2,6 +2,7 @@ import type { AgentProfile } from "../model/agentProfile";
 import type { AgentTab } from "../model/agentTabs";
 import type { SessionRow } from "../protocol/types";
 import { daysAhead, hourMs, minutesAgo } from "./clock";
+import { verb, verbParam } from "./daemonVerbs";
 import type { FixtureScreen } from "./screens";
 
 type Replies = Record<string, string>;
@@ -31,7 +32,10 @@ function check(group: string, name: string, more: object = {}) {
   };
 }
 
-function healthReply({ health, connected, interfaceRejected }: PageBasis): string {
+export function healthReply(
+  { health, connected, interfaceRejected }: PageBasis,
+  gateways: readonly object[],
+): string {
   return JSON.stringify({
     ...health,
     checks: [
@@ -40,8 +44,7 @@ function healthReply({ health, connected, interfaceRejected }: PageBasis): strin
         self_tools: { enabled: true, exposure: "core", tools: 42, schema_bytes: 38_400 },
       }),
       ...health.checks,
-      check("gateways", "discord", { display_name: "Discord #protocole", detail: connected }),
-      check("gateways", "telegram", { display_name: "Telegram @herrscher_bot", state: "off" }),
+      ...gateways,
       check("memory", "sqlite", { detail: connected }),
       check("memory", "obsidian", { state: "off" }),
       check("compaction", "claude"),
@@ -52,6 +55,13 @@ function healthReply({ health, connected, interfaceRejected }: PageBasis): strin
       check("plugins", "agenda"),
     ],
   });
+}
+
+function pageGateways({ connected }: PageBasis): object[] {
+  return [
+    check("gateways", "discord", { display_name: "Discord #protocole", detail: connected }),
+    check("gateways", "telegram", { display_name: "Telegram @herrscher_bot", state: "off" }),
+  ];
 }
 
 type AgentWords = Pick<AgentProfile, "tags" | "description" | "reply" | "channels" | "tokens"> &
@@ -286,7 +296,7 @@ const skills = [
   }),
 ];
 
-function worktree(name: string, repo: string, more: object = {}) {
+export function worktree(name: string, repo: string, more: object = {}) {
   return {
     path: `/w/${name}`,
     repo,
@@ -426,16 +436,69 @@ const dashboardApp = {
   },
 };
 
+const plannedTasks = [
+  {
+    name: "veille-du-matin",
+    agent: "Veille",
+    task: "Résume l'actualité du matin",
+    cron: "0 8 * * 1-5",
+    createdAt: daysAhead(-12),
+  },
+  {
+    name: "revue-des-pr",
+    agent: "Rin",
+    task: "Relis les pull requests ouvertes",
+    every: "24h",
+    paused: true,
+    createdAt: daysAhead(-3),
+  },
+];
+
+const people = [
+  { id: "local", name: "Shan", identities: [] },
+  { id: "camille", name: "Camille", identities: [] },
+  { id: "noa", name: "Noa", identities: [] },
+];
+
+const ownerPerson = {
+  name: "Shan",
+  email: "",
+  handle: "",
+  person: "local",
+  personName: "Shan",
+  role: "owner",
+  organisations: ["vsk-studio"],
+};
+
+const organisationMembers = [
+  { person: "local", role: "admin" },
+  { person: "camille", role: "admin" },
+  { person: "noa", role: "member" },
+];
+
+const grantedRoles = {
+  "discord:camille": { role: "operator", label: "Camille" },
+  "discord:noa": { role: "member", label: "Noa" },
+  "telegram:invite": { role: "viewer" },
+};
+
+const vaultLines = [
+  "la clé du coffre est dans le trousseau système, compte herrscher : la sauvegarder avec l'outil du trousseau, vault.json seul ne déchiffre rien",
+  `GITHUB_TOKEN  api-key  ${daysAhead(-41)}`,
+  `TAVILY_API_KEY  api-key  ${daysAhead(-6)}`,
+].join("\n");
+
 export function pageReplies(basis: PageBasis): Replies {
   return {
     ...basis.replies,
     ...agentReplies(basis),
-    "health --json": healthReply(basis),
+    "health --json": healthReply(basis, pageGateways(basis)),
     "commands --json": JSON.stringify(verbs),
     "mcp list --json": JSON.stringify(mcpServers),
     "host list --json": JSON.stringify(hosts),
     "skill list --json": JSON.stringify(skills),
     "worktree list --json": JSON.stringify({ worktrees }),
+    "worktree delete --path=/w/ancienne-revue": "",
     "device list --json": JSON.stringify(devices),
     "connection list --json": JSON.stringify(connectionIds),
     "connection list --shared --json": JSON.stringify(shares),
@@ -446,6 +509,22 @@ export function pageReplies(basis: PageBasis): Replies {
     "connection log --ref=drive --limit=50 --json": callsOf("drive", [
       [17, "Noa", "synchro-studio-roblox"],
     ]),
+    "whoami --json": JSON.stringify(ownerPerson),
+    "person list --json": JSON.stringify(people),
+    "org members vsk-studio --json": JSON.stringify(organisationMembers),
+    "role list --json": JSON.stringify(grantedRoles),
+    "schedule list --json": JSON.stringify(plannedTasks),
+    "vault list": vaultLines,
+    "drive list --json": JSON.stringify([
+      { name: "studio", kind: "gdrive" },
+      { name: "archives", kind: "dropbox", needs_reconnect: true },
+    ]),
+    "mail list --json": JSON.stringify([{ name: "studio", kind: "gmail" }]),
+    "config get --key=telemetry.enabled": "false",
+    "config get --key=compactAt": "80",
+    "config get --key=contextDelta.enabled": "true",
+    "config get --key=stablePrefix.enabled": "false",
+    "config get --key=outboundFileMaxMB": "25",
     "env get --key=TERMINAL_LEARN": "TERMINAL_LEARN=true",
     "memory search --text=protocole": memoryHits,
     "ui apps list --json": JSON.stringify([
@@ -456,17 +535,11 @@ export function pageReplies(basis: PageBasis): Replies {
   };
 }
 
-function verb(path: string[], help: string, params: object[] = []) {
-  return { path, help, params };
-}
-
-function verbParam(name: string, help: string, required: boolean, valueRequired = required) {
-  return { Name: name, Help: help, Required: required, ValueRequired: valueRequired };
-}
-
 const verbs = [
   verb(["agent", "list"], "lister les agents compagnons durables (--json pour le catalogue)"),
   verb(["approve", "list"], "lister les actions qui attendent une réponse"),
+  verb(["drive", "list"], "lister les drives connectés"),
+  verb(["mail", "list"], "lister les boîtes connectées"),
   verb(["host", "list"], "lister les lieux où une session peut tourner"),
   verb(
     ["session", "close"],
@@ -488,20 +561,39 @@ const verbs = [
 ];
 
 const settingsPages = {
+  ReglagesGeneral: "general",
+  ReglagesNotifications: "notifications",
+  ReglagesApparence: "appearance",
+  ReglagesConversation: "conversation",
+  ReglagesRaccourcis: "shortcuts",
+  ReglagesAgents: "agents",
+  ReglagesModeles: "models",
   ReglagesSkills: "skills",
   ReglagesMcp: "mcp",
   ReglagesMemoire: "memory",
+  ReglagesComposants: "components",
   ReglagesHotes: "hosts",
   ReglagesWorktrees: "worktrees",
   ReglagesSurfaces: "surfaces",
+  ReglagesPlanification: "schedules",
   ReglagesPasserelles: "passerelles",
   ReglagesBots: "bots",
   ReglagesEditeurs: "editors",
+  ReglagesForges: "forges",
+  ReglagesDrives: "drives",
+  ReglagesMails: "mails",
+  ReglagesSecrets: "secrets",
+  ReglagesConnexions: "connections",
+  ReglagesOrganisation: "organisation",
+  ReglagesPartageProjet: "project-sharing",
   ReglagesConfidentialite: "privacy",
-  ReglagesNotifications: "notifications",
-  ReglagesApparence: "appearance",
-  ReglagesApps: "apps",
-  ReglagesSante: "health",
+  ReglagesForfaits: "plans",
+  ReglagesAccesPc: "pc-access",
+  ReglagesSuperAdmin: "super-admin",
+  ReglagesDaemon: "daemon",
+  ReglagesDiagnostic: "diagnostic",
+  ReglagesStockage: "storage",
+  ReglagesAPropos: "about",
 };
 
 const agentPages: Record<string, { agent: string; agentTab: AgentTab }> = {

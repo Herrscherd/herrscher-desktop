@@ -140,8 +140,31 @@ describe("parseApprovals", () => {
       ]),
     );
     expect(approvals).toEqual([
-      { id: "ap1", session: "fix-auth", tool: "Bash", subject: "rm -rf build", ageMs: 4000 },
+      {
+        id: "ap1",
+        session: "fix-auth",
+        tool: "Bash",
+        subject: "rm -rf build",
+
+        ageMs: 4000,
+      },
     ]);
+  });
+
+  it("reads the rule the daemon would keep for good", () => {
+    const [approval] =
+      parseApprovals(
+        JSON.stringify([
+          {
+            id: "ap1",
+            session: "s",
+            tool: "Bash",
+            subject: "go test ./...",
+            always_rule: "go test",
+          },
+        ]),
+      ) ?? [];
+    expect(approval?.alwaysRule).toBe("go test");
   });
 
   it("returns an empty list when nothing awaits approval", () => {

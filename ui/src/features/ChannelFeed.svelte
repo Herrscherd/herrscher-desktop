@@ -8,7 +8,9 @@ import type { Approval } from "../model/overview";
 import { clockOfDay, datedClock } from "../model/time";
 import type { ToolEntry } from "../model/transcript";
 import { voiceLabel, voiceLetter } from "./channelVoice";
-import { toolLook, toolVerb } from "./toolLook";
+import ToolOutcome from "./ToolOutcome.svelte";
+import ToolSentence from "./ToolSentence.svelte";
+import { toolLook } from "./toolLook";
 
 interface Props {
   items: ChannelItem[];
@@ -42,7 +44,13 @@ function timeOf({ key, at }: ChannelMessage): string {
 }
 
 function hasOutcome(tool: ToolEntry): boolean {
-  return tool.error !== "" || Boolean(tool.added) || Boolean(tool.removed);
+  return (
+    tool.error !== "" ||
+    Boolean(tool.added) ||
+    Boolean(tool.removed) ||
+    tool.results !== undefined ||
+    tool.lines !== undefined
+  );
 }
 
 function isWaiting(name: string, tool: ToolEntry): boolean {
@@ -73,14 +81,10 @@ function isWaiting(name: string, tool: ToolEntry): boolean {
         {:else}
           {#snippet outcome()}
             {#if tool.error !== ""}{tool.error}{/if}
-            {#if tool.added}<Text size="xs" tone="sage" numeric>+{tool.added}</Text>{/if}
-            {#if tool.removed}<Text size="xs" tone="ci-failed" numeric>−{tool.removed}</Text>{/if}
+            <ToolOutcome measures={tool} terse />
           {/snippet}
           <ChannelTool glyph={tool.state === "failed" ? CircleX : toolLook(tool.tool).glyph} trailing={hasOutcome(tool) ? outcome : undefined}>
-            {t(toolVerb(tool.tool, tool.state === "started"))}
-            {#if tool.detail !== ""}
-              <Code>{tool.detail}</Code>
-            {/if}
+            <ToolSentence {tool} running={tool.state === "started"} />
           </ChannelTool>
         {/if}
       {/each}

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  announcedBranchNaming,
   type BranchChoices,
-  branchChoicesLoader,
   branchListMessage,
+  branchLoadDelay,
   branchPickerStatus,
   branchProjectOf,
+  projectLoader,
 } from "./branchChoices";
 import type { Reading } from "./listing";
 import type { BranchList } from "./worktrees";
@@ -23,7 +25,7 @@ function harness() {
       calls.push(project);
       pending.push({ project, answer });
     });
-  const loader = branchChoicesLoader(load, (choices) => {
+  const loader = projectLoader(load, (choices) => {
     applied.push(choices);
   });
   const reply = async (project: string) => {
@@ -37,7 +39,7 @@ function harness() {
   return { calls, applied, loader, reply, last: () => applied.at(-1) };
 }
 
-describe("branchChoicesLoader", () => {
+describe("projectLoader", () => {
   it("drops a reply for a project whose field was cleared while the request was in flight", async () => {
     const run = harness();
     void run.loader.request("work");
@@ -135,5 +137,25 @@ describe("branchListMessage", () => {
 
   it("says nothing above branches", () => {
     expect(branchListMessage("ready", "fix/st", 2)).toBeNull();
+  });
+});
+
+describe("branchLoadDelay", () => {
+  const known = ["acme/app"];
+
+  it("loads a listed project at once and waits for the end of a typed one", () => {
+    expect(branchLoadDelay("acme/app", known)).toBe(0);
+    expect(branchLoadDelay("acme/ap", known)).toBeGreaterThan(0);
+  });
+});
+
+describe("announcedBranchNaming", () => {
+  const list = { project: "a", repo: "", current: "", default: "main", checkedOut: [], local: [] };
+
+  it("is unknown while the branches load, then follows the daemon's list", () => {
+    expect(announcedBranchNaming("loading", undefined)).toBeNull();
+    expect(announcedBranchNaming("ready", { ...list, acceptsBranchName: true })).toBe(true);
+    expect(announcedBranchNaming("ready", list)).toBe(false);
+    expect(announcedBranchNaming("failed", undefined)).toBe(false);
   });
 });

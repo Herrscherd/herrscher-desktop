@@ -3,7 +3,7 @@ import { callOf, type VerbCall } from "../verbs/call";
 import { family, flag, number as numberParam, text as textParam } from "../verbs/declare";
 import { oneOf } from "./health";
 import { type Elapsed, elapsedSince } from "./time";
-import { decodeJson, isRow, type Row, text } from "./wire";
+import { decodeJson, instant, isRow, positiveNumber, text } from "./wire";
 
 export const deviceStatuses = ["active", "expired", "revoked", "unknown"] as const;
 export type DeviceStatus = (typeof deviceStatuses)[number];
@@ -17,7 +17,6 @@ export type DeviceRoute = (typeof routes)[number];
 export const platforms = ["computer", "phone"] as const;
 export type DevicePlatform = (typeof platforms)[number];
 
-const zeroInstantPrefix = "0001-01-01T";
 const nanosecondsPerMillisecond = 1_000_000;
 
 export interface DeviceRow {
@@ -44,6 +43,7 @@ export interface PendingPairing {
 export interface DeviceListing {
   devices: DeviceRow[];
   pending: PendingPairing | null;
+  linkSeconds?: number;
 }
 
 export interface ApprovalRequest {
@@ -52,15 +52,6 @@ export interface ApprovalRequest {
   tool: string;
   subject: string;
   ageNanoseconds: number;
-}
-
-function instant(row: Row, key: string): number | null {
-  const value = text(row, key);
-  if (value === "" || value.startsWith(zeroInstantPrefix)) {
-    return null;
-  }
-  const milliseconds = Date.parse(value);
-  return Number.isNaN(milliseconds) ? null : milliseconds;
 }
 
 function parseDevice(value: unknown): DeviceRow | null {
@@ -115,11 +106,13 @@ export function parseDeviceListing(json: string): DeviceListing | null {
     }
     devices.push(device);
   }
+  const linkSeconds = positiveNumber(decoded, "linkSeconds");
+  const link = linkSeconds === 0 ? {} : { linkSeconds };
   if (decoded.pending === undefined) {
-    return { devices, pending: null };
+    return { devices, pending: null, ...link };
   }
   const pending = parsePending(decoded.pending);
-  return pending === null ? null : { devices, pending };
+  return pending === null ? null : { devices, pending, ...link };
 }
 
 function parseRequest(value: unknown): ApprovalRequest | null {

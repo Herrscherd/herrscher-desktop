@@ -3,7 +3,7 @@ import type { Snippet } from "svelte";
 import { densitySpace } from "./density";
 import type { Fidable } from "./fid";
 import "./layout.css";
-import { type Gap, type Wash, washTokens } from "./tone";
+import { type Gap, type Tone, type Wash, washTokens } from "./tone";
 
 interface BaseProps extends Fidable {
   direction?: "row" | "column";
@@ -25,6 +25,7 @@ interface BaseProps extends Fidable {
   divided?: boolean;
   underlined?: boolean;
   wash?: Wash | undefined;
+  tone?: Tone | undefined;
   minHeight?: string | undefined;
   id?: string | undefined;
   children: Snippet;
@@ -81,6 +82,7 @@ let {
   divided = false,
   underlined = false,
   wash = undefined,
+  tone = undefined,
   minHeight = undefined,
   id = undefined,
   children,
@@ -130,6 +132,7 @@ function revealFocused(event: FocusEvent) {
   style:box-sizing={maxWidthCss === undefined ? undefined : "border-box"}
   data-align={align}
   data-justify={justify}
+  data-tone={tone}
 >
   {@render children()}
 </div>

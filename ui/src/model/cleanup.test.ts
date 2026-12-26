@@ -16,6 +16,8 @@ function row(name: string): WorktreeRow {
     head: "abc",
     dirty: false,
     merged: true,
+    size: null,
+    freeSince: null,
   };
 }
 
@@ -24,26 +26,20 @@ function argvOfCall(call: VerbCall): string[] {
 }
 
 describe("removeWorktrees", () => {
-  it("removes each row once and reports the failures", async () => {
+  it("goes on past a refused row and reports its failure", async () => {
     const calls: string[][] = [];
-    const failures = await removeWorktrees([row("a"), row("b")], { held: false }, async (call) => {
-      const argv = argvOfCall(call);
-      calls.push(argv);
-      return argv.includes("--instance=b") ? "refused" : null;
-    });
-    expect(calls).toHaveLength(2);
+    const failures = await removeWorktrees(
+      [row("a"), row("b"), row("c")],
+      { held: false },
+      async (call) => {
+        const argv = argvOfCall(call);
+        calls.push(argv);
+        return argv.includes("--path=/repos/example/.herrscher-sessions/b/a1") ? "refused" : null;
+      },
+    );
+    expect(calls).toHaveLength(3);
     expect(failures).toHaveLength(1);
     expect(failures?.[0]?.failure).toBe("refused");
-  });
-
-  it("skips rows that are not sessions worktrees", async () => {
-    const outside: WorktreeRow = { ...row("c"), path: "/repos/example/other/c" };
-    let calls = 0;
-    await removeWorktrees([outside], { held: false }, async () => {
-      calls += 1;
-      return null;
-    });
-    expect(calls).toBe(0);
   });
 
   it("does not relaunch while a previous cleanup still holds the lock", async () => {

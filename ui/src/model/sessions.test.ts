@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import golden from "../../../schema/session_list.golden.json";
 import {
   isOpen,
+  keyedPreviousAgents,
   listedChecksOf,
+  type PreviousAgent,
   parseSessionListing,
+  previousAgentsCount,
   pullRequestMarkOf,
   type Session,
   skippedNoticeOf,
@@ -321,10 +324,14 @@ describe("pullRequestMarkOf", () => {
     });
   });
 
-  it("dims an open draft, a closed or a merged pull request", () => {
-    expect(pullRequestMarkOf(withPullRequest({ state: "open", draft: true }), false)?.tone).toBe(
-      "di",
-    );
+  it("shows an open draft in the sage tone while its checks still run", () => {
+    expect(
+      pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "pending" }), false)
+        ?.tone,
+    ).toBe("sage");
+  });
+
+  it("dims a closed or a merged pull request", () => {
     expect(pullRequestMarkOf(withPullRequest({ state: "closed", draft: false }), false)?.tone).toBe(
       "di",
     );
@@ -384,11 +391,11 @@ describe("pullRequestMarkOf", () => {
     expect(pullRequestMarkOf(passed, true)?.showsCiFailed).toBe(false);
   });
 
-  it("dims a draft or closed pull request whatever its checks", () => {
+  it("shows a draft as open and dims a closed pull request, whatever their checks", () => {
     expect(
       pullRequestMarkOf(withPullRequest({ state: "open", draft: true, checks: "failed" }), false)
         ?.tone,
-    ).toBe("di");
+    ).toBe("sage");
     expect(
       pullRequestMarkOf(withPullRequest({ state: "closed", draft: false, checks: "failed" }), false)
         ?.tone,
@@ -518,23 +525,108 @@ describe("skippedNoticeOf", () => {
   });
 });
 
+describe("previousAgentsCount", () => {
+  const listed = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ name: `a${index}` }) as PreviousAgent);
+
+  it("trusts the announced total and never goes below what is listed", () => {
+    expect(previousAgentsCount({ previousAgents: listed(1), previousAgentsTotal: 31 })).toEqual({
+      total: 31,
+      capped: false,
+    });
+    expect(previousAgentsCount({ previousAgents: listed(3), previousAgentsTotal: 2 }).total).toBe(
+      3,
+    );
+  });
+
+  it("says the count is a floor once the list is full and no total is announced", () => {
+    expect(previousAgentsCount({ previousAgents: listed(19) })).toEqual({
+      total: 19,
+      capped: false,
+    });
+    expect(previousAgentsCount({ previousAgents: listed(20) })).toEqual({
+      total: 20,
+      capped: true,
+    });
+  });
+});
+
+describe("keyedPreviousAgents", () => {
+  const ended = (name: string, endedAt: number) => ({ name, endedAt }) as PreviousAgent;
+  const keysOf = (agents: PreviousAgent[]) => keyedPreviousAgents(agents).map(({ key }) => key);
+
+  it("keeps the key of an agent when a newer one is listed before it", () => {
+    const older = ended("lecteur", 1000);
+    const newer = ended("lecteur", 2000);
+    expect(keysOf([newer, older])[1]).toBe(keysOf([older])[0]);
+  });
+
+  it("gives two agents of the same name and end two keys", () => {
+    const twin = ended("lecteur", 1000);
+    expect(new Set(keysOf([twin, twin])).size).toBe(2);
+  });
+});
+
 describe("the optional facts of a row", () => {
   function factsOf(fields: Record<string, unknown>) {
     return listingOf(JSON.stringify([{ ...row, ...fields }]))?.[0];
   }
 
   it("are read when the daemon announces them", () => {
-    const facts = { openPullRequests: 3, role: "review", activity: "lit web/", taskDone: true };
+    const facts = {
+      openPullRequests: 3,
+      role: "review",
+      activity: "lit web/",
+      taskDone: true,
+      previousAgentsTotal: 31,
+    };
     expect(factsOf(facts)).toMatchObject(facts);
+  });
+
+  it("disent où la session est suivie, sans les places illisibles", () => {
+    const follows = [
+      {
+        gateway: "discord",
+        place: "Studio",
+        threadCreatedAt: "2026-12-16T14:02:00Z",
+        level: "all",
+      },
+      { gateway: "telegram", level: "partout" },
+      { place: "sans passerelle" },
+      "discord",
+    ];
+    expect(factsOf({ follows })?.follows).toEqual([
+      {
+        gateway: "discord",
+        place: "Studio",
+        threadCreatedAt: Date.parse("2026-12-16T14:02:00Z"),
+        level: "all",
+      },
+      { gateway: "telegram", place: "", threadCreatedAt: null, level: null },
+    ]);
   });
 
   it("stay absent when missing or unusable", () => {
     for (const fields of [
       {},
-      { openPullRequests: 0, role: "autre", activity: "", taskDone: false },
+      {
+        openPullRequests: 0,
+        role: "autre",
+        activity: "",
+        taskDone: false,
+        previousAgentsTotal: 0,
+        follows: [{ place: "sans passerelle" }],
+      },
     ]) {
       const session = factsOf(fields);
-      for (const key of ["openPullRequests", "role", "activity", "taskDone"]) {
+      for (const key of [
+        "openPullRequests",
+        "role",
+        "activity",
+        "taskDone",
+        "previousAgentsTotal",
+        "follows",
+      ]) {
         expect(session).not.toHaveProperty(key);
       }
     }

@@ -7,7 +7,8 @@ import VerdictDot from "./VerdictDot.svelte";
 
 interface Props extends Fidable {
   label: string;
-  count: string;
+  count?: string;
+  note?: string;
   glyph?: IconGlyph | undefined;
   glyphSize?: 12 | 14;
   tone?: "fg" | "mu" | "di";
@@ -15,6 +16,7 @@ interface Props extends Fidable {
   active?: boolean;
   nested?: boolean;
   strong?: boolean;
+  mono?: boolean;
   expanded?: boolean | undefined;
   onclick: () => void;
 }
@@ -22,6 +24,7 @@ interface Props extends Fidable {
 let {
   label,
   count,
+  note,
   glyph,
   glyphSize = 14,
   tone = "mu",
@@ -29,6 +32,7 @@ let {
   active = false,
   nested = false,
   strong = false,
+  mono = false,
   expanded,
   onclick,
   fid = undefined,
@@ -50,8 +54,12 @@ let {
   {:else if glyph !== undefined}
     <Icon {glyph} size={glyphSize} strokeTone={tone} />
   {/if}
-  <span class="label" class:strong>{label}</span>
-  <span class="count">{count}</span>
+  <span class="label" class:strong class:mono={mono || nested}>{label}</span>
+  {#if note !== undefined}
+    <span class="note">{note}</span>
+  {:else}
+    <span class="note count">{count}</span>
+  {/if}
 </button>
 
 <style>
@@ -107,15 +115,18 @@ let {
     font-weight: 500;
   }
 
-  .nested .label {
+  .label.mono {
     font-family: var(--mono);
     font-size: var(--fs-12);
   }
 
-  .count {
+  .note {
     flex: none;
     font-size: var(--fs-11);
-    font-variant-numeric: tabular-nums;
     color: var(--di);
+  }
+
+  .note.count {
+    font-variant-numeric: tabular-nums;
   }
 </style>

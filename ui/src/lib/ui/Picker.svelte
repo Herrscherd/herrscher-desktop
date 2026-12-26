@@ -2,7 +2,7 @@
 import type { Snippet } from "svelte";
 import { tick } from "svelte";
 import Button from "./Button.svelte";
-import { ChevronDown } from "./icons";
+import { ChevronDown, ChevronUp } from "./icons";
 import Popover from "./Popover.svelte";
 
 type Close = () => void;
@@ -14,10 +14,12 @@ interface Props {
   open?: boolean;
   width?: number;
   flush?: boolean;
-  chevron?: boolean;
-  chevronSize?: 12 | 14;
-  variant?: "secondary" | "ghost";
-  triggerGap?: 5 | 6 | undefined;
+  chevron?: boolean | "up";
+  variant?: "secondary" | "ghost" | "outline";
+  disabled?: boolean;
+  triggerGap?: 4 | 5 | 6 | undefined;
+  popoverGap?: number | undefined;
+  popoverShift?: number | undefined;
   align?: "start" | "end";
   footFid?: string | undefined;
   onopen?: () => void;
@@ -35,9 +37,11 @@ let {
   width,
   flush = false,
   chevron = true,
-  chevronSize = 14,
   variant = "secondary",
+  disabled = false,
   triggerGap = undefined,
+  popoverGap = undefined,
+  popoverShift = undefined,
   align,
   footFid = undefined,
   onopen,
@@ -49,6 +53,7 @@ let {
 
 let root: HTMLDivElement | undefined = $state();
 let keyboardMode = $state(false);
+const chevronGlyph = $derived(chevron === "up" ? ChevronUp : chevron ? ChevronDown : undefined);
 
 const close: Close = () => {
   open = false;
@@ -118,6 +123,8 @@ function onwindowkeydown(event: KeyboardEvent) {
     {width}
     {align}
     {flush}
+    gap={popoverGap}
+    shift={popoverShift}
     fixed
     header={header === undefined ? undefined : head}
     {footer}
@@ -126,12 +133,14 @@ function onwindowkeydown(event: KeyboardEvent) {
     {#snippet trigger()}
       <Button
         {variant}
+        {disabled}
         size="sm"
         label={triggerLabel}
         expanded={open}
         popup="dialog"
-        iconEnd={chevron ? ChevronDown : undefined}
-        iconSize={chevronSize}
+        iconEnd={chevronGlyph}
+        iconEndSize={12}
+        iconEndTone="di"
         gap={triggerGap}
         onclick={toggle}
       >

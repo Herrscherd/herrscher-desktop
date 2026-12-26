@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tick } from "svelte";
+import { onMount, tick } from "svelte";
 import { type Failure, outcomeFailure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
@@ -16,12 +16,12 @@ import {
   LiveStatus,
   LogoTile,
   Monitor,
+  PhoneGlyph,
   Popover,
   Row,
   Segmented,
   Separator,
   Share2,
-  Smartphone,
   Spacer,
   SquareTerminal,
   Stack,
@@ -40,7 +40,8 @@ import {
   followSubLine,
   type GatewayRow,
   gatewayRows,
-  phoneNames,
+  phonePairCall,
+  phoneSubLine,
   titleParts,
   unfollowCall,
 } from "../model/follow";
@@ -83,12 +84,20 @@ let copyState = $state<CopyState>("idle");
 let devices = $state<Reading<DeviceListing> | null>(null);
 let actionFailure = $state<Failure | null>(null);
 let followNotice = $state<FollowNotice | null>(null);
+let pairing = $state(false);
+let pairingReply = $state("");
 let busyGateway = $state<string | null>(null);
 let expected = $state<Record<string, boolean>>({});
 let wrapper = $state<HTMLDivElement | undefined>(undefined);
 
-const rows = $derived<GatewayRow[]>(gatewayRows(gatewayChecks, session.gateways));
-const phones = $derived<string[] | null>(devices?.ok ? phoneNames(devices.value.devices) : null);
+const rows = $derived<GatewayRow[]>(gatewayRows(gatewayChecks, session.gateways, session.follows));
+const phoneHint = $derived(
+  devices === null
+    ? t("follow.loading")
+    : devices.ok
+      ? phoneSubLine(devices.value, t)
+      : t("follow.phoneUnreadable"),
+);
 const failure = $derived(actionFailure);
 const failureMessage = $derived(
   failure === null
@@ -107,6 +116,12 @@ function firstAction(): HTMLElement | null {
   return wrapper?.querySelector<HTMLElement>("[role='dialog'] button:not(:disabled)") ?? null;
 }
 
+onMount(() => {
+  if (open) {
+    void loadReadings();
+  }
+});
+
 async function loadReadings() {
   devices = await loadDeviceListing(language);
 }
@@ -122,6 +137,7 @@ function hide() {
   copyState = "idle";
   actionFailure = null;
   followNotice = null;
+  pairingReply = "";
 }
 
 function toggle() {
@@ -143,7 +159,7 @@ function onwindowpointerdown(event: PointerEvent) {
 }
 
 function onwindowfocusout(event: FocusEvent) {
-  if (open && within(event.target) && !within(event.relatedTarget)) {
+  if (open && within(event.target) && event.relatedTarget !== null && !within(event.relatedTarget)) {
     hide();
   }
 }
@@ -158,14 +174,16 @@ function subOf(row: GatewayRow): string {
       reply: followNotice?.gateway === row.name ? followNotice.reply : null,
       bound: row.bound,
       ready: row.ready,
+      follow: row.follow,
     },
+    language,
     t,
   );
 }
 
 async function setGateway(row: GatewayRow, on: boolean) {
   const call = on
-    ? followCall(session.name, row.name, mode)
+    ? followCall(session.name, row, mode)
     : unfollowCall(session.name, row.name);
   busyGateway = row.name;
   expected[row.name] = on;
@@ -182,6 +200,18 @@ async function setGateway(row: GatewayRow, on: boolean) {
   }
   delete expected[row.name];
   busyGateway = null;
+}
+
+async function pairPhone() {
+  pairing = true;
+  actionFailure = null;
+  pairingReply = "";
+  const outcome = await sendCall(phonePairCall(t("follow.phone")), language);
+  actionFailure = outcomeFailure(outcome);
+  if (outcome.ok && outcome.reply.kind === "done") {
+    pairingReply = outcome.reply.text;
+  }
+  pairing = false;
 }
 
 async function copyCommand() {
@@ -204,6 +234,7 @@ async function copyCommand() {
   headFid="follow-head"
   compactHead
   inset={{ top: 40, right: 160 }}
+  hugging
   onclose={hide}
 >
   {#snippet trigger()}
@@ -219,6 +250,7 @@ async function copyCommand() {
       onclick={toggle}
       iconEnd={ChevronDown}
       iconEndSize={12}
+      iconEndTone="di"
     >
       <Icon glyph={Share2} size={13} />
       <CollapsibleLabel text={triggerLabel} />
@@ -282,25 +314,18 @@ async function copyCommand() {
       />
     </Row>
     <Row fid="follow-phone">
-      <LogoTile><Icon glyph={Smartphone} size={14} tone="tx" /></LogoTile>
+      <LogoTile><Icon glyph={PhoneGlyph} size={14} tone="tx" /></LogoTile>
       <Stack grow>
         <Text size="md" weight={500} tone="fg">{t("follow.phone")}</Text>
-        <Text size="caption" tone="di">
-          {#if devices === null}
-            {t("follow.loading")}
-          {:else if phones === null}
-            {t("follow.phoneUnreadable")}
-          {:else if phones.length === 0}
-            {t("follow.phoneNone")}
-          {:else}
-            {t("follow.phonePaired", { names: phones.join(", ") })}
-          {/if}
-        </Text>
+        <Text size="caption" tone="di">{phoneHint}</Text>
       </Stack>
-      <Button variant="outline" size="sm" icon={LinkGlyph} iconSize={12} disabled description={t("follow.phoneLinkUnavailable")}>
+      <Button variant="outline" size="sm" icon={LinkGlyph} iconSize={12} disabled={pairing} onclick={pairPhone}>
         {t("follow.phoneLink")}
       </Button>
     </Row>
+    {#if pairingReply !== ""}
+      <Text as="p" size="caption" role="status" wrap="pre" paddingCss="0 var(--space-8) var(--space-8)">{pairingReply}</Text>
+    {/if}
     <Stack marginCss="var(--space-4) 0">
       <Separator />
     </Stack>

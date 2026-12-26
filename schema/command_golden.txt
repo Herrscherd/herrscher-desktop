@@ -1,4 +1,7 @@
-node	account	read_only=false	access=-	reach=all=false own=true other=false	params=
+node	account add	read_only=false	access=-	reach=all=false own=true other=false	params=
+node	account default	read_only=false	access=-	reach=all=false own=true other=false	params=
+node	account list	read_only=false	access=-	reach=all=false own=true other=false	params=
+node	account remove	read_only=false	access=-	reach=all=false own=true other=false	params=
 node	agent create	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=name*,soul,mcp,backend,cmd,host,tags
 node	agent delete	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=name*
 node	agent list	read_only=true	access=-	reach=all=false own=true other=false	params=
@@ -34,8 +37,8 @@ node	condense	read_only=false	access=-	reach=all=false own=true other=false	para
 node	config get	read_only=true	access=-	reach=all=false own=true other=false	params=key
 node	config set	read_only=false	access=config/administrer	reach=all=false own=true other=false	params=key*,value*
 node	config unset	read_only=false	access=config/administrer	reach=all=false own=true other=false	params=key*
-node	connect login	read_only=false	access=-	reach=all=false own=true other=false	params=
-node	connect logout	read_only=false	access=-	reach=all=false own=true other=false	params=
+node	connect login	read_only=false	access=-	reach=all=false own=true other=false	params=host,folders
+node	connect logout	read_only=false	access=-	reach=all=false own=true other=false	params=host
 node	connect status	read_only=true	access=-	reach=all=false own=true other=false	params=
 node	connection add	read_only=false	access=connection/écrire	reach=all=false own=true other=false	params=ref,owner,default,token,subscription
 node	connection default	read_only=false	access=connection/écrire	reach=all=false own=true other=false	params=ref
@@ -97,9 +100,11 @@ node	org usage	read_only=true	access=-	reach=all=false own=true other=false	para
 node	person add	read_only=false	access=person/administrer	reach=all=false own=true other=false	params=id
 node	person link	read_only=false	access=person/administrer	reach=all=false own=true other=false	params=id
 node	person list	read_only=true	access=-	reach=all=false own=true other=false	params=
-node	plugin add	read_only=false	access=plugin/administrer	reach=all=false own=true other=false	params=module,no-build,no_build
-node	plugin list	read_only=true	access=-	reach=all=false own=true other=false	params=
-node	plugin rm	read_only=false	access=plugin/administrer	reach=all=false own=true other=false	params=module,no-build,no_build
+node	plugin add	read_only=false	access=plugin/administrer	reach=all=false own=true other=false	params=module,no-build,host,yes
+node	plugin list	read_only=true	access=-	reach=all=false own=true other=false	params=host
+node	plugin pin	read_only=false	access=plugin/administrer	reach=all=false own=true other=false	params=module,host,yes
+node	plugin rm	read_only=false	access=plugin/administrer	reach=all=false own=true other=false	params=module,no-build,host,yes
+node	plugin unpin	read_only=false	access=plugin/administrer	reach=all=false own=true other=false	params=module,host,yes
 node	project abbrev-clear	read_only=false	access=project/écrire	reach=all=false own=true other=false	params=project*
 node	project abbrev-set	read_only=false	access=project/écrire	reach=all=false own=true other=false	params=project*,abbrev*
 node	project add	read_only=false	access=project/écrire	reach=all=false own=true other=false	params=project*,member*,role*
@@ -116,7 +121,8 @@ node	project repo-remove	read_only=false	access=project/écrire	reach=all=false 
 node	project role	read_only=false	access=project/écrire	reach=all=false own=true other=false	params=project*,member*,role*
 node	project show	read_only=true	access=-	reach=all=false own=true other=false	params=name*
 node	project visibility	read_only=false	access=project/écrire	reach=all=false own=true other=false	params=project*,visibility*
-node	proxy	read_only=false	access=-	reach=all=false own=true other=false	params=
+node	proxy command	read_only=false	access=-	reach=all=false own=true other=false	params=
+node	proxy events	read_only=true	access=-	reach=all=false own=true other=false	params=
 node	queue drop	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,id*
 node	queue edit	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,id*,text*
 node	queue list	read_only=true	access=-	reach=all=false own=true other=false	params=name*
@@ -147,7 +153,7 @@ node	session commit	read_only=false	access=session/écrire	reach=all=true own=tr
 node	session commits	read_only=true	access=-	reach=all=true own=true other=true	params=name*
 node	session compact	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,instruction,origin
 node	session context	read_only=true	access=-	reach=all=false own=true other=false	params=name*
-node	session create	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,channel-id,under,project,clone,cmd,backend,vendor,model,effort,gateways,terminal-only,shared,agent,account,connection,host,approvals,memory-project,memory-agent,project-pinned,extractor,journal,consolidate-every,lang,base,repo,parent,cost-cap,token-cap,cohort-cost-cap,cohort-token-cap
+node	session create	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,channel-id,under,project,clone,cmd,backend,vendor,model,effort,gateways,terminal-only,shared,agent,account,connection,host,approvals,memory-project,memory-agent,project-pinned,extractor,journal,consolidate-every,lang,base,branch,repo,parent,cost-cap,token-cap,cohort-cost-cap,cohort-token-cap
 node	session delegate	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=agent*,task*,role,approvals
 node	session done	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=summary*
 node	session end	read_only=false	access=session/administrer	reach=all=false own=true other=false	params=name*
@@ -220,10 +226,24 @@ node	set source	read_only=false	access=set/administrer	reach=all=false own=true 
 node	settings describe	read_only=true	access=-	reach=all=false own=true other=false	params=plugin
 node	settings get	read_only=true	access=-	reach=all=false own=true other=false	params=plugin
 node	settings set	read_only=false	access=settings/administrer	reach=all=false own=true other=false	params=plugin*,key*,value
-node	setup	read_only=false	access=-	reach=all=false own=true other=false	params=
 node	setup check	read_only=true	access=-	reach=all=false own=true other=false	params=probe
+node	setup run	read_only=false	access=-	reach=all=false own=true other=false	params=host,no-build,no-trial,list,yes,with,gateway,backend,memory,orchestrator,extractor,skills,compactor
 node	setup screen	read_only=true	access=-	reach=all=false own=true other=false	params=
+node	skill accept	read_only=false	access=skill/écrire	reach=all=false own=true other=false	params=expect
+node	skill activate	read_only=false	access=skill/administrer	reach=all=false own=true other=false	params=name,agent,default,when,off
+node	skill create	read_only=false	access=skill/écrire	reach=all=false own=true other=false	params=owner,note,body,from
+node	skill edit	read_only=false	access=skill/écrire	reach=all=false own=true other=false	params=note,body,from,expect
+node	skill import	read_only=false	access=skill/écrire	reach=all=false own=true other=false	params=owner,note,from
 node	skill list	read_only=true	access=-	reach=all=true own=true other=true	params=limit
+node	skill promote	read_only=false	access=skill/écrire	reach=all=false own=true other=false	params=owner,note,as
+node	skill proposal	read_only=true	access=skill/lire	reach=all=false own=true other=false	params=file
+node	skill proposals	read_only=true	access=skill/lire	reach=all=false own=true other=false	params=
+node	skill propose	read_only=false	access=skill/écrire	reach=all=false own=true other=false	params=note,body,from
+node	skill refuse	read_only=false	access=skill/écrire	reach=all=false own=true other=false	params=reason
+node	skill revert	read_only=false	access=skill/écrire	reach=all=false own=true other=false	params=to*,note
+node	skill share	read_only=false	access=skill/écrire	reach=all=false own=true other=false	params=owner*
+node	skill show	read_only=true	access=skill/lire	reach=all=false own=true other=false	params=
+node	skill versions	read_only=true	access=skill/lire	reach=all=false own=true other=false	params=
 node	ui apps delete	read_only=false	access=ui/écrire	reach=all=false own=true other=false	params=id*,if-revision
 node	ui apps get	read_only=true	access=-	reach=all=false own=true other=false	params=id*
 node	ui apps list	read_only=true	access=-	reach=all=false own=true other=false	params=
@@ -243,6 +263,7 @@ node	vault set	read_only=false	access=vault/administrer	reach=all=false own=true
 node	whoami	read_only=true	access=-	reach=all=false own=true other=false	params=
 node	worktree attach	read_only=false	access=dossier/écrire	reach=all=true own=true other=true	params=project*,repo,branch*
 node	worktree branches	read_only=true	access=-	reach=all=true own=true other=true	params=project*,repo
+node	worktree delete	read_only=false	access=dossier/administrer	reach=all=true own=true other=true	params=path*,force
 node	worktree delete-branch	read_only=false	access=dossier/écrire	reach=all=false own=true other=false	params=project*,repo,branch*
 node	worktree list	read_only=true	access=-	reach=all=true own=true other=true	params=
 node	worktree prune-merged	read_only=false	access=dossier/administrer	reach=all=true own=true other=true	params=project*,repo,confirm

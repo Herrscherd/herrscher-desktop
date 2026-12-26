@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  type AgentProfile,
-  agentSessions,
-  gatewaysOf,
-  parseAgentProfile,
-  replyKey,
-} from "./agentProfile";
+import { agentProfile } from "../../test/agents";
+import { agentSessions, gatewaysOf, parseAgentProfile, replyKey } from "./agentProfile";
 import type { Session } from "./sessions";
 
 const profileJson = JSON.stringify({
@@ -32,7 +27,7 @@ const profileJson = JSON.stringify({
   stablePrefix: "inherit",
 });
 
-const profileFields: AgentProfile = {
+const profileFields = agentProfile({
   name: "reviewer",
   description: "Relit les PR",
   color: "#5eead4",
@@ -54,11 +49,42 @@ const profileFields: AgentProfile = {
   tokens: {},
   contextDelta: "on",
   stablePrefix: "inherit",
-};
+});
 
 describe("parseAgentProfile", () => {
   it("reads the identity, soul, reply rule and switches of an agent", () => {
     expect(parseAgentProfile(profileJson)).toEqual(profileFields);
+  });
+
+  it("reads the age, the counts, the visibility, the frame and the bots when the daemon gives them", () => {
+    const frame = { zoom: 115, turn: 90, x: 0, y: 0 };
+    const reading = parseAgentProfile(
+      JSON.stringify({
+        ...JSON.parse(profileJson),
+        createdAt: "2026-11-04T09:00:00Z",
+        sessionCount: 38,
+        memoryCount: 41,
+        visibility: "org:VSK Studio",
+        avatarFrame: frame,
+        botIdentities: [
+          { gateway: "discord", handle: "@Rin", push: true, renamesPerHour: 2 },
+          { gateway: "telegram", handle: "@RinBot" },
+          { handle: "sans passerelle" },
+        ],
+      }),
+    );
+    expect(reading).toEqual({
+      ...profileFields,
+      createdAt: "2026-11-04T09:00:00Z",
+      sessionCount: 38,
+      memoryCount: 41,
+      visibility: "org:VSK Studio",
+      avatarFrame: frame,
+      botIdentities: [
+        { gateway: "discord", handle: "@Rin", push: true, renamesPerHour: 2 },
+        { gateway: "telegram", handle: "@RinBot", push: false, renamesPerHour: null },
+      ],
+    });
   });
 
   it("reads an unset description, color, model and budget as empty and zero, and a missing default as false", () => {

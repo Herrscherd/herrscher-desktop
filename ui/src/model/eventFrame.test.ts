@@ -60,7 +60,7 @@ const examples: Record<EventType, Record<string, unknown>> = {
   project: { ...envelope, t: "project", project: "boutique" },
   backend_notice: { ...envelope, t: "backend_notice", value: "42" },
   input: { ...envelope, t: "input", value: "queued" },
-  human: { ...envelope, t: "human", who: "shan", text: "corrige", attachments: ["a.png"] },
+  human: { ...envelope, t: "human", who: "alice", text: "corrige", attachments: ["a.png"] },
   paused: { ...envelope, t: "paused" },
   interrupt: { ...envelope, t: "interrupt" },
   pick: { ...envelope, t: "pick", value: "1" },
@@ -247,7 +247,7 @@ describe("typed payloads", () => {
   });
 
   it("reads the attachments of a human frame", () => {
-    expect(decodedFrameOf(examples.human)).toMatchObject({ who: "shan", attachments: ["a.png"] });
+    expect(decodedFrameOf(examples.human)).toMatchObject({ who: "alice", attachments: ["a.png"] });
   });
 
   it("reads the menu options from its embedded JSON", () => {
@@ -297,7 +297,7 @@ describe("typed payloads", () => {
     const raw = {
       ...envelope,
       t: "human",
-      who: "shan",
+      who: "alice",
       text: "salut",
       attachments: [],
       origin: "discord",
@@ -361,12 +361,28 @@ describe("typed payloads", () => {
     });
   });
 
+  it("reads the quote of a chunk only when it is whole", () => {
+    const quoteOf = (quote: unknown) => {
+      const frame = decodedFrameOf({ ...envelope, t: "chunk", text: "ok", quote });
+      return frame?.t === "chunk" ? frame.quote : undefined;
+    };
+    expect(quoteOf({ who: "Shan", text: "regarde le web" })).toEqual({
+      who: "Shan",
+      text: "regarde le web",
+    });
+    for (const broken of ["Shan", { who: "", text: "x" }, { who: "Shan" }]) {
+      expect(quoteOf(broken)).toBeNull();
+    }
+  });
+
   it("reads the fields of an older daemon as absent", () => {
     expect(decodedFrameOf({ t: "chunk" })).toMatchObject({
       protocol: null,
       session: "",
       seq: 0,
       text: "",
+      table: null,
+      quote: null,
     });
   });
 
@@ -552,7 +568,7 @@ describe("app feed prefilter", () => {
   });
 });
 
-describe("the lines a tool changed", () => {
+describe("the result of a tool", () => {
   function toolOf(counts: object) {
     const frame = decodedFrameOf({
       ...envelope,
@@ -562,12 +578,32 @@ describe("the lines a tool changed", () => {
     return frame.t === "tool_done" ? frame.toolCall : null;
   }
 
-  it("are read from the frame", () => {
-    expect(toolOf({ added: 96, removed: 4 })).toMatchObject({ added: 96, removed: 4 });
+  it("is read from the frame", () => {
+    const result = {
+      added: 96,
+      removed: 4,
+      results: 38,
+      paths: ["a.go", "b.go"],
+      summary: "tests verts",
+    };
+    expect(toolOf(result)).toMatchObject(result);
   });
 
-  it("stay absent when the daemon does not count them", () => {
-    expect(toolOf({})).not.toHaveProperty("added");
-    expect(toolOf({ added: "96" })).not.toHaveProperty("added");
+  it("stays absent when the daemon does not give it", () => {
+    for (const call of [
+      toolOf({}),
+      toolOf({ added: "96", results: "38", paths: [], summary: "" }),
+    ]) {
+      for (const field of ["added", "removed", "results", "paths", "summary"]) {
+        expect(call).not.toHaveProperty(field);
+      }
+    }
+  });
+
+  it("reads where a tool looked and how much it brought back", () => {
+    const measures = { paths: ["desktop/", "gateways/"], results: 38, files: 10, lines: 412 };
+    expect(toolOf(measures)).toMatchObject(measures);
+    expect(toolOf({ paths: [], results: null })).not.toHaveProperty("paths");
+    expect(toolOf({ paths: [], results: null })).not.toHaveProperty("results");
   });
 });

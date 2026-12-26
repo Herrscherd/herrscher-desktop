@@ -86,7 +86,7 @@ const pairedDevice = {
   route: "tailnet",
   platform: "computer",
   node: "node-1",
-  login: "shan@example.test",
+  login: "alice@example.test",
   certificate: "renewal_due",
   certExpiresAt: "2026-12-20T09:00:00Z",
   lifetimeEndsAt: "2027-01-01T09:00:00Z",
@@ -114,7 +114,7 @@ describe("parseDeviceListing", () => {
           status: "active",
           route: "tailnet",
           platform: "computer",
-          login: "shan@example.test",
+          login: "alice@example.test",
           node: "node-1",
           lastSeen: Date.parse("2026-12-07T10:00:00Z"),
           certificate: "renewal_due",
@@ -132,6 +132,14 @@ describe("parseDeviceListing", () => {
 
   it("reads an empty listing with no pending pairing", () => {
     expect(parseDeviceListing(listingJson([]))).toEqual({ devices: [], pending: null });
+  });
+
+  it("lit la durée du lien en secondes quand le démon la donne", () => {
+    const listing = (linkSeconds: unknown) =>
+      parseDeviceListing(JSON.stringify({ devices: [], linkSeconds }));
+    expect(listing(86_400)?.linkSeconds).toBe(86_400);
+    expect(listing(0)).not.toHaveProperty("linkSeconds");
+    expect(listing("un jour")).not.toHaveProperty("linkSeconds");
   });
 
   it("reads a zero instant as absent", () => {

@@ -62,6 +62,7 @@ let {
 
   .field.row.tall {
     min-height: 40px;
+    padding-block: var(--space-5);
   }
 
   .field.compact {

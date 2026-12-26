@@ -1,33 +1,29 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Chip, Preformatted, Segmented, SourceEditor, Stack, Text, Toolbar } from "../lib/ui";
-import { refusalMessage } from "../model/agentFields";
-import { changedLines, saveSoul } from "../model/agentSoul";
+import { changedLines } from "../model/agentSoul";
 
 interface Props {
   name: string;
+  saved: string;
   soul: string;
-  onsaved: () => void;
+  savable: boolean;
+  cancellable: boolean;
+  saving: boolean;
+  savedBelow: boolean;
+  onchange: (soul: string) => void;
+  oncancel: () => void;
+  onsave: () => void;
 }
 
 type Mode = "edit" | "preview";
 
-let { name, soul, onsaved }: Props = $props();
+let { name, saved, soul, savable, cancellable, saving, savedBelow, onchange, oncancel, onsave }: Props = $props();
 
-const { language, t } = useLocale();
-let saved = $state("");
-let draft = $state("");
+const { t } = useLocale();
 let mode = $state<Mode>("edit");
-let saving = $state(false);
-let refusal = $state<string | null>(null);
 
-$effect(() => {
-  saved = soul;
-  draft = soul;
-});
-
-const changed = $derived(changedLines(saved, draft));
-const dirty = $derived(draft !== saved);
+const changed = $derived(changedLines(saved, soul));
 const modes = $derived<{ value: Mode; label: string }[]>([
   { value: "edit", label: t("agents.soul.edit") },
   { value: "preview", label: t("agents.soul.preview") },
@@ -35,24 +31,6 @@ const modes = $derived<{ value: Mode; label: string }[]>([
 
 function changedLabel(count: number): string {
   return t(count === 1 ? "agents.soul.changed.one" : "agents.soul.changed.many", { count });
-}
-
-function cancel() {
-  draft = saved;
-  refusal = null;
-}
-
-async function save() {
-  saving = true;
-  refusal = null;
-  const outcome = await saveSoul(name, draft, language);
-  saving = false;
-  if (outcome.ok) {
-    saved = draft;
-    onsaved();
-    return;
-  }
-  refusal = refusalMessage(outcome, t);
 }
 </script>
 
@@ -65,25 +43,22 @@ async function save() {
       {/if}
     </Stack>
     <Segmented label={t("agents.soul.modeLabel")} options={modes} value={mode} boxedLabels onselect={(next) => { mode = next; }} />
-    <Button variant="ghost" size="sm" loose disabled={!dirty || saving} onclick={cancel}>{t("agents.soul.cancel")}</Button>
-    <Button variant="primary" size="sm" loose disabled={!dirty || saving} onclick={save} fid="agent-soul-save">
-      {saving ? t("agents.soul.saving") : t("agents.soul.save")}
-    </Button>
+    {#if !savedBelow}
+      <Button variant="ghost" size="sm" loose disabled={!cancellable} onclick={oncancel}>{t("agents.soul.cancel")}</Button>
+      <Button variant="primary" size="sm" loose disabled={!savable} onclick={onsave} fid="agent-soul-save">
+        {saving ? t("agents.soul.saving") : t("agents.soul.save")}
+      </Button>
+    {/if}
   </Toolbar>
-  {#if refusal !== null}
-    <Text tone="err" size="xs">{refusal}</Text>
-  {/if}
   {#if mode === "edit"}
     <SourceEditor
       label={t("agents.soul.editorLabel", { name })}
-      value={draft}
-      changed={changed}
+      value={soul}
+      {changed}
       mockupGutter
-      onchange={(next) => {
-        draft = next;
-      }}
+      {onchange}
     />
   {:else}
-    <Preformatted text={draft} />
+    <Preformatted text={soul} />
   {/if}
 </Stack>

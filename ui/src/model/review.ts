@@ -330,6 +330,18 @@ function visibleLines(lines: PatchLine[], folded: boolean): PatchLine[] {
   return foldUnchanged(lines).flatMap((item) => (item.kind === "line" ? [item.line] : []));
 }
 
+const fileStatusTones = {
+  added: "sage",
+  modified: "warn",
+  deleted: "ci-failed",
+  renamed: "info",
+  unknown: "di",
+} as const satisfies Record<FileStatus, string>;
+
+export function fileStatusTone(status: FileStatus): (typeof fileStatusTones)[FileStatus] {
+  return fileStatusTones[status];
+}
+
 export function fileStatusLetter(status: FileStatus): string {
   switch (status) {
     case "added":

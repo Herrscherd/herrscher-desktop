@@ -2,14 +2,14 @@
 import type { Failure } from "../daemon";
 import { joinedNames } from "../i18n";
 import { useLocale } from "../i18n/context";
-import {
+import { 
   Badge,
   Button,
   Card,
   Check,
   ChevronDown,
   ChevronRight,
-  Chip,
+  Chip,DashedNote,
   Icon,
   IconButton,
   MetaBelow,
@@ -193,7 +193,7 @@ function remedyFor(card: ProviderCard): string | null {
         {@const open = isOpen(card, index)}
         {@const summary = summaryOf(card)}
         <Stack marginCss="0 0 var(--space-8)">
-          <Card bare clip block fid={`provider-${card.name}`}>
+          <Card bare clip fid={`provider-${card.name}`}>
             <Stack direction="row" align="center" gapCss="var(--space-12)" paddingCss="var(--space-12) var(--space-14)">
               <BrandMark name={card.name} size="card" reserve />
               <Stack direction="column" grow gapCss="var(--space-1)">
@@ -344,7 +344,7 @@ function remedyFor(card: ProviderCard): string | null {
       {/if}
 
       {#if loaded.cards.length === 0}
-        <Text as="p" size="sm" tone="di">{t("providers.none")}</Text>
+        <DashedNote>{t("providers.none")}</DashedNote>
       {/if}
       <DaemonSection resource={fallbackRead}>
         {#snippet content()}{/snippet}

@@ -11,7 +11,7 @@ import {
   CircleCheck,
   CircleDashed,
   CircleX,
-  CodeBrackets,
+  CodeGlyph,
   Crumb,
   Dialog,
   DiffView,
@@ -317,7 +317,7 @@ function discardChange(path: string, fingerprint: string) {
 
 function askAgent(threads: ReviewThread[]) {
   const open = threads.filter((thread) => !thread.resolved);
-  const lines = open.map((thread) => `- ${threadPlace(thread)} : ${thread.comments[0]?.body ?? ""}`);
+  const lines = open.map((thread) => `- ${t("value.labelled", { label: threadPlace(thread), value: thread.comments[0]?.body ?? "" })}`);
   const text = [t("review.agentRequest"), ...lines].join("\n");
   void runAction((target) => sendToAgent(target, text, language));
 }
@@ -767,7 +767,10 @@ function onkeydown(event: KeyboardEvent) {
                 {#if review.pullRequest !== null}
                   <Stack direction="row" align="center" gap={2} height="var(--space-24)">
                     <Text size="sm" tone={checksTone(review.pullRequest.checks)}>
-                      {t("git.checks")}: {t(`git.checksState.${review.pullRequest.checks}`)}
+                      {t("value.labelled", {
+                        label: t("git.checks"),
+                        value: t(`git.checksState.${review.pullRequest.checks}`),
+                      })}
                     </Text>
                   </Stack>
                 {/if}
@@ -858,7 +861,7 @@ function onkeydown(event: KeyboardEvent) {
                   </Button>
                 {/if}
                 {#if reviewersPanel && registry.viewScreen(editorView) !== null}
-                  <Button variant="ghost" size="sm" icon={CodeBrackets} iconSize={12} onclick={() => void openInEditor(current.path)}>
+                  <Button variant="ghost" size="sm" icon={CodeGlyph} iconSize={12} onclick={() => void openInEditor(current.path)}>
                     {t("review.openInEditor")}
                   </Button>
                 {/if}

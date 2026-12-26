@@ -7,7 +7,7 @@ import type { IconGlyph } from "./icons";
 
 interface Props extends Fidable {
   tone?: "neutral" | "ok" | "warn" | "err" | "info" | "agent";
-  size?: "md" | "xs";
+  size?: "md" | "xs" | "mini";
   outline?: boolean;
   icon?: IconGlyph | undefined;
   iconSize?: 10 | 11 | 12;
@@ -102,6 +102,13 @@ let {
     height: 17px;
     padding: 0 var(--space-5);
     font-size: var(--fs-10);
+  }
+
+  .chip[data-size="mini"] {
+    height: var(--size-15);
+    padding: 0 var(--space-4);
+    font-size: var(--fs-9-5);
+    line-height: 1.4;
   }
 
   .chip[data-variant="ok"] {

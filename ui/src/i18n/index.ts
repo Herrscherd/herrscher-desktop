@@ -20,6 +20,13 @@ export function joinedNames(names: readonly string[], language: Language): strin
   return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(names);
 }
 
+export function joinedClauses(clauses: readonly string[], t: Translate): string {
+  const filled = clauses.filter((clause) => clause !== "");
+  return filled.length === 0
+    ? ""
+    : filled.reduce((before, after) => t("text.clauses", { before, after }));
+}
+
 export function translator(language: Language): Translate {
   const catalog = catalogs[language];
   return (key, params) =>

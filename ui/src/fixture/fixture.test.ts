@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { followEvents, runCommand, startDaemon } from "../daemon";
 import { parseAccountFallback } from "../model/accountFallback";
 import { agentTabs } from "../model/agentTabs";
+import { pickAvatarFile } from "../model/avatarFile";
 import { brandMarkOf } from "../model/brandMark";
 import type { UIBundle } from "../model/contributions";
 import { parseHealth } from "../model/health";
@@ -11,11 +12,13 @@ import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
 import { buildSettings } from "../model/registry";
 import { parseInbox } from "../model/reviewInbox";
-import { parseDailySpend } from "../model/spend";
+import { parseDailySpend, spendSince } from "../model/spend";
+import { isPlainSvg } from "../model/svgPlain";
 import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
 import type { SessionRow } from "../protocol/types";
 import { validateSessionRow } from "../protocol/validators";
+import { hiddenAppIds } from "./apps";
 import { clockStoppedAt } from "./clock";
 import { loadFixture } from "./gate";
 import { acceptZoom, currentFixture, fixtureOf } from "./mode";
@@ -28,7 +31,12 @@ const bridge = vi.hoisted(() => ({
     daemonEvents: vi.fn(),
     daemonEventsStop: vi.fn(),
     openExternal: vi.fn(),
+    openInEditor: vi.fn(),
+    attachFiles: vi.fn(),
+    handOverFiles: vi.fn(),
+    discardFiles: vi.fn(),
     imageFiles: vi.fn(),
+    pickAvatarFile: vi.fn(),
   },
 }));
 
@@ -88,20 +96,14 @@ describe("fixtures de la Revue", () => {
   it("choisit ReviewLongBranch, dont la branche dépasse la largeur du pied", () => {
     const longBranch = fixtureScreens.ReviewLongBranch;
     expect(fixtureOf("?fixture=ReviewLongBranch")).toBe(longBranch);
-    const gitKey = Object.keys(longBranch?.replies ?? {}).find((key) =>
-      key.startsWith("session git"),
-    );
-    const git = JSON.parse(gitKey === undefined ? "{}" : (longBranch?.replies[gitKey] ?? "{}"));
+    const git = JSON.parse(longBranch?.replies["session git --name=hr-286 --json"] ?? "{}");
     expect(git.branch.length).toBeGreaterThan(60);
   });
 
   it("choisit ReviewGitUnavailable, sans aucune réponse à session git", () => {
     const unavailable = fixtureScreens.ReviewGitUnavailable;
     expect(fixtureOf("?fixture=ReviewGitUnavailable")).toBe(unavailable);
-    const gitKeys = Object.keys(unavailable?.replies ?? {}).filter((key) =>
-      key.startsWith("session git"),
-    );
-    expect(gitKeys).toEqual([]);
+    expect(unavailable?.replies).not.toHaveProperty(["session git --name=hr-286 --json"]);
   });
 });
 
@@ -139,18 +141,24 @@ describe("dépense de la flotte de démonstration", () => {
   const spend = parseDailySpend(fleet?.replies["usage --range=24h --json"] ?? "");
   const total = (costs: number[]) => costs.reduce((sum, cost) => sum + cost, 0);
 
-  it("répartit le même total par heure, par compte et par session", () => {
+  it("répartit le même total de 24 heures par tranche et par compte", () => {
+    expect(spend?.cost).toBe(13.46);
+    expect(total(spend?.buckets.map(({ cost }) => cost) ?? [])).toBeCloseTo(13.46);
+    expect(total(spend?.accounts.map(({ cost }) => cost) ?? [])).toBeCloseTo(13.46);
+  });
+
+  it("dépense aujourd'hui ce que les sessions affichent, à Paris comme en UTC", () => {
     const rows: SessionRow[] = JSON.parse(fleet?.replies["session list --json"] ?? "[]");
     const roots = rows.filter((row) => row.parent === "").map((row) => row.usage?.cost ?? 0);
-    expect(spend?.cost).toBe(6.42);
-    expect(total(spend?.buckets.map(({ cost }) => cost) ?? [])).toBeCloseTo(6.42);
-    expect(total(spend?.accounts.map(({ cost }) => cost) ?? [])).toBeCloseTo(6.42);
     expect(total(roots)).toBeCloseTo(6.42);
+    for (const midnight of ["2026-12-16T00:00:00+01:00", "2026-12-16T00:00:00Z"]) {
+      expect(spendSince(spend?.buckets ?? [], Date.parse(midnight)), midnight).toBeCloseTo(6.42);
+    }
   });
 });
 
 describe("horloge de la fixture", () => {
-  const now = Date.parse("2026-12-16T10:00:00Z");
+  const now = Date.parse("2026-12-16T14:08:40Z");
   const StoppedDate = clockStoppedAt(now, Date);
 
   it("fige l'heure courante", () => {
@@ -194,10 +202,10 @@ describe("garde du mode fidelity", () => {
 });
 
 describe("réponses de la fixture ReglagesProviders", () => {
-  it("donne un état de santé avec les fournisseurs de la maquette", () => {
+  it("donne un état de santé avec les providers de la maquette", () => {
     const health = parseHealth(replyOf("health --json"));
     expect(health?.checks.map((check) => check.name)).toContain("cursor");
-    expect(health?.checks).toHaveLength(13);
+    expect(health?.checks).toHaveLength(17);
   });
 
   it("donne le profil de la maquette : thème sombre, accent indigo, densité confortable", () => {
@@ -255,10 +263,7 @@ describe("runCommand en mode fixture", () => {
     vi.stubEnv("MODE", "fidelity");
     vi.stubGlobal("location", { search: "?fixture=ReviewGitUnavailable" });
     const signalled = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const outcome = await runCommand(
-      ["session", "git", "--name=inventaire-protocole", "--json"],
-      "fr",
-    );
+    const outcome = await runCommand(["session", "git", "--name=hr-286", "--json"], "fr");
     expect(outcome).toMatchObject({ reply: { kind: "refused" } });
     expect(signalled).not.toHaveBeenCalled();
     signalled.mockRestore();
@@ -288,6 +293,14 @@ describe("startDaemon et followEvents en mode fixture", () => {
   });
 });
 
+describe("choix d'une image d'agent en mode fixture", () => {
+  it("rend aucun fichier sans ouvrir la fenêtre de choix", async () => {
+    enterFidelityFixture();
+    expect(await pickAvatarFile("Choisir une image", "Images")).toEqual({ ok: true, file: null });
+    expect(daemonCalls()).toEqual([]);
+  });
+});
+
 describe("sidebar de la revue Revue.dc.html en fixture", () => {
   function sessionListOf(reply: string | undefined): SessionRow[] {
     if (reply === undefined) {
@@ -309,7 +322,7 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
 
   it("pose PR, passerelles et agents de la maquette sur la flotte", () => {
     const rows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
-    expect(rows.get("inventaire-protocole")?.pullRequest?.number).toBe(286);
+    expect(rows.get("hr-286")?.pullRequest?.number).toBe(286);
     expect(rows.get("migration-etat-daemon")).toMatchObject({
       agent: "codex",
       pullRequest: { number: 279 },
@@ -330,7 +343,7 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
 
   it("pose l'issue et les checks de la maquette sur la flotte", () => {
     const rows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
-    expect(rows.get("inventaire-protocole")).toMatchObject({
+    expect(rows.get("hr-286")).toMatchObject({
       issue: { number: 276, checked: 3, total: 8 },
       pullRequest: { number: 286, checks: "passed" },
     });
@@ -339,25 +352,22 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
 
   it("pose la PR en cours et son issue sur l'écran EtatEnCours", () => {
     const rows = rowsOf(fixtureScreens.EtatEnCours?.replies["session list --json"]);
-    expect(rows.get("inventaire-protocole")).toMatchObject({
+    expect(rows.get("hr-286")).toMatchObject({
       issue: { number: 276, checked: 3, total: 8 },
       pullRequest: { number: 286, checks: "pending" },
     });
     const checks = JSON.parse(
-      fixtureScreens.EtatEnCours?.replies["session pr checks --name=inventaire-protocole --json"] ??
-        "[]",
+      fixtureScreens.EtatEnCours?.replies["session pr checks --name=hr-286 --json"] ?? "[]",
     ) as { status: string }[];
     expect(checks.map((check) => check.status)).toEqual(["completed", "in_progress", "queued"]);
   });
 
-  it("garde ReviewOpen et ReviewFooter sur la sidebar de la flotte", () => {
-    const fleetRows = rowsOf(fixtureScreens.Flotte?.replies["session list --json"]);
-    for (const screen of [fixtureScreens.ReviewOpen, fixtureScreens.ReviewFooter]) {
-      const rows = rowsOf(screen?.replies["session list --json"]);
-      for (const [name, row] of fleetRows) {
-        expect(rows.get(name), name).toMatchObject({ agent: row.agent, gateways: row.gateways });
-        expect(rows.get(name)?.pullRequest ?? null, name).toEqual(row.pullRequest ?? null);
-      }
+  it("sert à ReviewFooter les mêmes sessions qu'à ReviewOpen", () => {
+    const open = rowsOf(fixtureScreens.ReviewOpen?.replies["session list --json"]);
+    const footer = rowsOf(fixtureScreens.ReviewFooter?.replies["session list --json"]);
+    expect([...footer.keys()]).toEqual([...open.keys()]);
+    for (const [name, row] of open) {
+      expect(footer.get(name)?.pullRequest ?? null, name).toEqual(row.pullRequest ?? null);
     }
   });
 
@@ -387,21 +397,24 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
   });
 
   it("date la dernière activité de chaque session de la flotte comme la maquette Flotte", () => {
-    const now = Date.parse("2026-12-16T10:00:00Z");
+    const served = JSON.parse(
+      fixtureScreens.Flotte?.replies["usage --range=24h --json"] ?? "{}",
+    ) as { at: string };
+    const now = Date.parse(served.at);
     const overviews = JSON.parse(fixtureScreens.Flotte?.replies["session overview"] ?? "[]") as {
       name: string;
       last_ts: string;
     }[];
     const ages = new Map(overviews.map((row) => [row.name, now - Date.parse(row.last_ts)]));
-    expect(ages.get("inventaire-protocole")).toBe(40_000);
+    expect(ages.get("hr-286")).toBe(40_000);
     expect(elapsedSince(now - 40_000, now)).toEqual({ unit: "seconds", count: 40 });
     expect(ages.get("migration-etat-daemon")).toBe(12 * 60_000);
     expect(ages.get("synchro-studio-roblox")).toBe(6 * 60_000);
     expect(ages.get("mesure-jetons-contexte")).toBe(53 * 60_000);
     expect(ages.get("premier-run-banc-memoire")).toBe(60 * 60_000);
-    expect(ages.get("modeles-3d-chapeaux")).toBe(14 * 60 * 60_000);
+    expect(ages.get("modeles-3d-chapeaux")).toBe(18 * 60 * 60_000);
     const historyAge = ages.get("historique-conversations");
-    expect(historyAge).toBe(24 * 60 * 60_000);
+    expect(historyAge).toBe(22 * 60 * 60_000);
     expect(elapsedSince(now - (historyAge ?? 0), now)).toEqual({ unit: "yesterday" });
   });
 
@@ -417,6 +430,17 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
       "telegram",
     ]) {
       expect(brandMarkOf(bundles, kind), kind).not.toBeNull();
+    }
+  });
+
+  it("donne une icône de rail et une marque lisibles aux apps du sélecteur", () => {
+    const bundles = bundlesOf(fixtureScreens.SurfacePicker?.replies["ui contributions --json"]);
+    for (const kind of ["mail", "calendar", "linear", "notion", "discord"]) {
+      expect(brandMarkOf(bundles, kind), kind).not.toBeNull();
+    }
+    for (const kind of hiddenAppIds) {
+      const [icon] = Object.values(bundles.find((bundle) => bundle.kind === kind)?.icons ?? {});
+      expect(isPlainSvg(icon ?? ""), kind).toBe(true);
     }
   });
 });

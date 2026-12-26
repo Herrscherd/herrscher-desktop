@@ -15,6 +15,8 @@ interface Props {
   inset?: string | undefined;
   airy?: boolean;
   prefix?: string | undefined;
+  mono?: boolean;
+  readonly?: boolean;
   onblur?: () => void;
 }
 
@@ -32,6 +34,8 @@ let {
   inset,
   airy = false,
   prefix,
+  mono = false,
+  readonly = false,
   onblur,
 }: Props = $props();
 
@@ -52,6 +56,8 @@ onMount(() => {
     class:invalid
     class:fixed={width !== undefined}
     class:airy
+    class:mono
+    {readonly}
     style:width
     style:--field-inset={inset}
     type={secret ? "password" : "text"}
@@ -66,17 +72,18 @@ onMount(() => {
     onblur={() => onblur?.()}
   />
 {:else}
-  <span class="text-field-group" class:invalid class:fixed={width !== undefined} style:width style:--field-inset={inset}>
-    <span class="text-field-affix" aria-hidden="true">{prefix}</span>
+  <span class="text-field-group" class:mono class:invalid class:fixed={width !== undefined} style:width style:--field-inset={inset}>
+    <span class="text-field-affix" aria-hidden="true">{mono ? prefix : `${prefix} `}</span>
     <input
       bind:this={input}
       class="text-field-bare"
+      {readonly}
       type={secret ? "password" : "text"}
       autocomplete={secret ? "new-password" : "off"}
       spellcheck="false"
       aria-label={label}
       aria-describedby={describedby}
-    aria-invalid={invalid || undefined}
+      aria-invalid={invalid || undefined}
       {placeholder}
       {inputmode}
       bind:value
@@ -100,6 +107,7 @@ onMount(() => {
 
   .text-field.airy {
     height: 28px;
+    padding-bottom: var(--space-1);
     border-radius: 7px;
     background: var(--field-tint, var(--field-fill));
     font-size: var(--fs-12-5);
@@ -110,16 +118,27 @@ onMount(() => {
     display: inline-flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: var(--space-4);
     box-sizing: border-box;
     height: 28px;
     min-width: 0;
-    padding: 0 var(--field-inset, var(--space-8));
+    padding: 0 var(--field-inset);
     border-radius: 7px;
     background: var(--field-tint, var(--field-fill));
     box-shadow: inset 0 0 0 1px var(--input);
-    font: var(--fs-12-5) / 1 var(--font);
+    font-size: var(--fs-12-5);
+    line-height: var(--lh-18-125);
     color: var(--tx);
+  }
+
+  .text-field.mono,
+  .text-field-group.mono {
+    font-family: var(--mono);
+    font-size: var(--fs-12);
+  }
+
+  .text-field-group.mono {
+    gap: var(--space-8);
+    line-height: 1.45;
   }
 
   .text-field-group.fixed {
@@ -145,8 +164,13 @@ onMount(() => {
 
   .text-field-affix {
     flex: 0 0 auto;
-    color: var(--mu);
+    white-space: pre;
     font-variant-numeric: tabular-nums;
+  }
+
+  .text-field-group.mono .text-field-affix {
+    color: var(--di);
+    font-variant-numeric: inherit;
   }
 
   .text-field-bare {
@@ -156,6 +180,7 @@ onMount(() => {
     border: 0;
     background: none;
     font: inherit;
+    font-feature-settings: inherit;
     color: inherit;
     font-variant-numeric: tabular-nums;
     outline: none;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { loadConfig, parseViewport, screensNamed, viewportOf } from "./viewport.ts";
+import { loadConfig, parseViewport, type Screen, screensNamed, viewportOf } from "./viewport.ts";
 
 const defaultViewport = { width: 1440, height: 900 };
 
@@ -127,9 +127,30 @@ describe("loadConfig", () => {
     });
   });
 
-  it("refuse un ready qui n'est pas une chaîne non vide", () => {
-    assert.throws(loadWithScreenField("ready", null), {
-      message: "screens.json : écran Principal : ready doit être une chaîne non vide",
+  it("attend chaque data-fid nommé par ready, seul ou en liste", () => {
+    const screens = [
+      validConfig.screens[0],
+      { ...validConfig.screens[1], ready: ["menu", "carte"] },
+    ];
+    const config = loadConfig(JSON.stringify({ ...validConfig, screens }));
+    assert.deepEqual(
+      config.screens.map(({ ready }) => ready),
+      [["a"], ["menu", "carte"]],
+    );
+  });
+
+  it("refuse un ready qui ne nomme aucun data-fid", () => {
+    for (const value of [null, "", [], ["menu", " "]]) {
+      assert.throws(loadWithScreenField("ready", value), {
+        message:
+          "screens.json : écran Principal : ready doit être un data-fid ou une liste non vide de data-fid",
+      });
+    }
+  });
+
+  it("refuse un bloc à lire depuis le début qui n'est pas une chaîne non vide", () => {
+    assert.throws(loadWithScreenField("readFromStart", ""), {
+      message: "screens.json : écran Principal : readFromStart doit être une chaîne non vide",
     });
   });
 
@@ -184,12 +205,12 @@ describe("loadConfig", () => {
 });
 
 describe("screensNamed", () => {
-  const screens = [
+  const screens: Screen[] = [
     {
       name: "Principal",
       maquette: "a.dc.html",
       route: "/",
-      ready: "a",
+      ready: ["a"],
       status: "en-cours",
       maxPixelsDiffering: 0,
     },
@@ -197,11 +218,11 @@ describe("screensNamed", () => {
       name: "Autre",
       maquette: "b.dc.html",
       route: "/",
-      ready: "b",
+      ready: ["b"],
       status: "en-cours",
       maxPixelsDiffering: 0,
     },
-  ] as const;
+  ];
 
   it("garde tous les écrans sans filtre", () => {
     assert.deepEqual(screensNamed([...screens], ""), [...screens]);

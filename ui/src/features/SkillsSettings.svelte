@@ -2,6 +2,7 @@
 import { useLocale } from "../i18n/context";
 import {
   Chip,
+  DashedNote,
   Field,
   Fields,
   Kpi,
@@ -132,7 +133,7 @@ function sharingLabel(approved: boolean): string {
         </Stack>
 
         {#if visible.length === 0}
-          <Text size="xs" tone="di">{items.length === 0 ? t("skills.none") : t("skills.noMatch")}</Text>
+          <DashedNote>{items.length === 0 ? t("skills.none") : t("skills.noMatch")}</DashedNote>
         {:else}
           {#each visible as skill (skill.name)}
             <ListItem

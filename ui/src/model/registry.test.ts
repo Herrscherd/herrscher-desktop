@@ -139,11 +139,12 @@ describe("buildSettings", () => {
   it("groups the native sections and adds the plugin pages in their own group", () => {
     const groups = buildSettings([fixture]);
     expect(groups.map((group) => group.key)).toEqual([
+      "settings.group.application",
       "settings.group.agents",
       "settings.group.execution",
       "settings.group.connections",
       "settings.group.sharing",
-      "settings.group.interface",
+      "settings.group.administration",
       "settings.group.system",
       "settings.group.plugins",
     ]);
@@ -164,22 +165,41 @@ describe("buildSettings", () => {
     expect(
       buildSettings([]).flatMap((group) => group.sections.map((section) => section.id)),
     ).toEqual([
+      "general",
+      "notifications",
+      "appearance",
+      "conversation",
+      "shortcuts",
+      "agents",
       "providers",
+      "models",
       "skills",
       "mcp",
       "memory",
+      "components",
       "approvals",
       "hosts",
       "worktrees",
       "surfaces",
+      "schedules",
       "passerelles",
       "bots",
       "editors",
+      "forges",
+      "drives",
+      "mails",
+      "secrets",
+      "connections",
+      "organisation",
+      "project-sharing",
       "privacy",
-      "notifications",
-      "appearance",
-      "apps",
-      "health",
+      "plans",
+      "pc-access",
+      "super-admin",
+      "daemon",
+      "diagnostic",
+      "storage",
+      "about",
     ]);
   });
 });
@@ -187,7 +207,7 @@ describe("buildSettings", () => {
 describe("isNativeSettingId", () => {
   it("recognises the native sections and refuses the plugin pages", () => {
     expect(isNativeSettingId("appearance")).toBe(true);
-    expect(isNativeSettingId("apps")).toBe(true);
+    expect(isNativeSettingId("super-admin")).toBe(true);
     expect(isNativeSettingId("fixture.setup")).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import type { Translate } from "../i18n";
+import type { Language, Translate } from "../i18n";
 import { type ConclusionKey, conclusionKey } from "./checkConclusion";
 import { checkConclusions, checkStatuses, knownValue, type PullRequestCheck } from "./pr";
 import { durationText } from "./time";
@@ -47,8 +47,8 @@ export function checkDurationText(
   return durationText(check.durationSeconds * 1000, t);
 }
 
-export function checkShownText(check: PullRequestCheck, t: Translate): string {
-  return checkDurationText(check, t) ?? checkLabel(check, t);
+export function checkShownText(check: PullRequestCheck, t: Translate, language: Language): string {
+  return checkDurationText(check, t) ?? checkLabel(check, t).toLocaleLowerCase(language);
 }
 
 const failedConclusions = ["failure", "timed_out", "cancelled", "action_required"];

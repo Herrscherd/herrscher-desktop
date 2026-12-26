@@ -1,0 +1,35 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+
+interface Props {
+  tone: "field" | "card";
+  children: Snippet;
+}
+
+let { tone, children }: Props = $props();
+</script>
+
+<div class="inset" data-tone={tone}>{@render children()}</div>
+
+<style>
+  .inset {
+    display: flex;
+    min-width: 0;
+    padding: var(--space-8) var(--space-10);
+    border-radius: 8px;
+  }
+
+  .inset[data-tone="field"] {
+    align-items: center;
+    gap: var(--space-8);
+    background: var(--field-fill);
+    box-shadow: inset 0 0 0 1px var(--input);
+  }
+
+  .inset[data-tone="card"] {
+    align-items: flex-start;
+    gap: var(--space-10);
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+</style>

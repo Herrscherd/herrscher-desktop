@@ -1,5 +1,5 @@
 import { sessions } from "../verbs/families";
-import { decodeJson, isRow, text } from "./wire";
+import { decodeJson, instant, isRow, text } from "./wire";
 
 export type OverviewState = "waiting" | "working" | "review" | "archived" | "idle" | "unknown";
 
@@ -19,6 +19,7 @@ export interface Approval {
   tool: string;
   subject: string;
   ageMs: number;
+  alwaysRule?: string;
 }
 
 const nanosecondsPerMillisecond = 1_000_000;
@@ -58,11 +59,6 @@ function finiteNumberOf(row: Record<string, unknown>, key: string): number | nul
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function instantOf(row: Record<string, unknown>, key: string): number | null {
-  const milliseconds = Date.parse(text(row, key));
-  return Number.isNaN(milliseconds) ? null : milliseconds;
-}
-
 function parseOverviewRow(row: Record<string, unknown>): Overview | null {
   const name = text(row, "name");
   const state = overviewStates.find((candidate) => candidate === row.state);
@@ -74,7 +70,7 @@ function parseOverviewRow(row: Record<string, unknown>): Overview | null {
     name,
     state,
     cost: incomplete ? null : finiteNumberOf(row, "cost"),
-    lastTs: incomplete ? null : instantOf(row, "last_ts"),
+    lastTs: incomplete ? null : instant(row, "last_ts"),
     vendor: text(row, "vendor") === "" ? null : text(row, "vendor"),
     incomplete,
     title: text(row, "title"),
@@ -99,6 +95,7 @@ export function parseOverview(json: string): Map<string, Overview> | null {
 function parseApprovalRow(row: Record<string, unknown>): Approval | null {
   const id = text(row, "id");
   const session = text(row, "session");
+  const alwaysRule = text(row, "always_rule");
   if (id === "" || session === "") {
     return null;
   }
@@ -108,6 +105,7 @@ function parseApprovalRow(row: Record<string, unknown>): Approval | null {
     tool: text(row, "tool"),
     subject: text(row, "subject"),
     ageMs: numberOf(row, "age") / nanosecondsPerMillisecond,
+    ...(alwaysRule === "" ? {} : { alwaysRule }),
   };
 }
 
