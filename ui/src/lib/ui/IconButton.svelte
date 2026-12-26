@@ -6,7 +6,7 @@ interface Props {
   glyph: IconGlyph;
   label: string;
   size?: "sm" | "md";
-  glyphSize?: 11 | 12 | 14 | 15 | 16 | undefined;
+  glyphSize?: 11 | 12 | 13 | 14 | 15 | 16 | undefined;
   active?: boolean;
   expanded?: boolean | undefined;
   expandedFill?: boolean;

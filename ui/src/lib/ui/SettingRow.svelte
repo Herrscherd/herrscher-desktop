@@ -94,6 +94,7 @@ const figureStart = $derived(figure === undefined || description === undefined ?
   }
 
   .host.wrap .control {
+    flex-wrap: wrap;
     max-width: 100%;
   }
 

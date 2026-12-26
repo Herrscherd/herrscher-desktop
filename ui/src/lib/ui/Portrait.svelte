@@ -1,5 +1,5 @@
 <script lang="ts">
-export type PortraitSize = 14 | 16 | 18 | 20 | 22 | 26 | 32 | 64 | 152;
+export type PortraitSize = 14 | 16 | 18 | 20 | 22 | 26 | 28 | 32 | 64 | 152;
 
 interface Props {
   letter: string;
