@@ -236,7 +236,7 @@ describe("commentableLine", () => {
     expect(commentableLine(" 52 ", lines)).toBe(52);
   });
 
-  it.each(["41", "53", "", "null", "5.2"])("refuses %j", (entered) => {
+  it.each(["41", "53", "", "null", "52.5"])("refuses %j", (entered) => {
     expect(commentableLine(entered, lines)).toBeNull();
   });
 });
