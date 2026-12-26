@@ -246,7 +246,7 @@ const journeys: Journey[] = [
       for (const [label, answer] of [
         ["Autoriser", "approve allow"],
         ["Refuser", "approve deny"],
-      ]) {
+      ] as const) {
         await open(page, "Notifications");
         const act = notifications(page).getByRole("button", { name: label, exact: true });
         await sends(page, () => act.click(), answer, "approbation-roblox");
