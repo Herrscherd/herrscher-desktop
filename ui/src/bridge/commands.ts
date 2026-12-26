@@ -15,6 +15,7 @@ export const commands = {
 	daemonEventsStop: (followId: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("daemon_events_stop", { followId }, options),
 	openExternal: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_external", { url }, options),
 	imageFiles: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("image_files", { path }, options),
+	pickAvatarFile: (title: string, kinds: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pick_avatar_file", { title, kinds }, options),
 	openInEditor: (folder: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_in_editor", { folder }, options),
 	attachFiles: (attached: number, options?: InvokeOptions) => __TAURI_INVOKE<PickedFiles>("attach_files", { attached }, options),
 	handOverFiles: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<void>("hand_over_files", { paths }, options),
@@ -62,6 +63,13 @@ export type AttachmentCode = "unreadable" | "unsupported" | "too_large" | "not_u
 
 export type AttachmentFailure = {
 	code: AttachmentCode,
+	detail: string,
+};
+
+export type AvatarFileCode = "not_unicode" | "picker_gone";
+
+export type AvatarFileFailure = {
+	code: AvatarFileCode,
 	detail: string,
 };
 

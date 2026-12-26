@@ -1,24 +1,25 @@
 <script lang="ts">
-import { Monogram } from "../lib/ui";
-import { agentHue } from "../model/agentFields";
+import { Portrait, type PortraitSize } from "../lib/ui";
 import { agentGlyph } from "../model/agents";
+import type { AvatarFrame } from "../model/avatarFrame";
+import { avatarImages } from "../model/avatarImages.svelte";
+import { pixelGridOf } from "../model/avatarSource";
 
 interface Props {
   name: string;
   color: string;
   avatar?: string;
-  size?: "mini" | "sm" | "xs" | "row" | "md";
+  frame?: AvatarFrame | null;
+  size?: PortraitSize;
   title?: string | undefined;
 }
 
-let { name, color, avatar = "", size = "md", title = undefined }: Props = $props();
+let { name, color, avatar = "", frame = null, size = 26, title = undefined }: Props = $props();
 
-const hue = $derived(agentHue(color));
-const letter = $derived(agentGlyph(name, avatar));
+const images = avatarImages();
+const image = $derived(images?.imageOf(avatar, frame) ?? null);
+
+$effect(() => images?.want(avatar, frame));
 </script>
 
-{#if hue === undefined}
-  <Monogram {letter} {size} {title} />
-{:else}
-  <Monogram {letter} {size} {title} {hue} tint="var(--on-fg)" ring={false} />
-{/if}
+<Portrait letter={agentGlyph(name, avatar)} fill={color === "" ? undefined : color} {image} crisp={image !== null && pixelGridOf(image) !== null} {size} {title} />

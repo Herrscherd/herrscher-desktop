@@ -12,8 +12,18 @@ describe("parsePerson", () => {
     expect(parsePerson(JSON.stringify(local))?.name).toBe("Akaya");
   });
 
-  it("has no name when the daemon knows none", () => {
-    expect(parsePerson(JSON.stringify({ role: "owner" }))).toEqual({ name: null, role: "owner" });
+  it("has no name and no organisation when the daemon knows none", () => {
+    expect(parsePerson(JSON.stringify({ role: "owner" }))).toEqual({
+      name: null,
+      role: "owner",
+      organisations: [],
+    });
+  });
+
+  it("reads the organisations the person belongs to", () => {
+    expect(
+      parsePerson(JSON.stringify({ ...local, organisations: ["VSK Studio"] }))?.organisations,
+    ).toEqual(["VSK Studio"]);
   });
 
   it("reads the role and leaves an empty one unknown", () => {

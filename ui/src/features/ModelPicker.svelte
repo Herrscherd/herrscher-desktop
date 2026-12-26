@@ -144,7 +144,7 @@ function pickVendor(name: string) {
 >
   {#snippet content()}
     {#if chosenAgent !== null}
-      <AgentMonogram name={chosenAgent.name} color={chosenAgent.color} size="sm" />
+      <AgentMonogram name={chosenAgent.name} color={chosenAgent.color} size={16} />
       <Text size="sm">{chosenAgent.name}</Text>
       <Text size="sm" tone="di">·</Text>
     {/if}

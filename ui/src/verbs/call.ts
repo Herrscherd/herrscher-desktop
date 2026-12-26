@@ -17,12 +17,23 @@ export function callOf<P extends ParamMap, O extends readonly string[]>(
   return { verb, input: input as VerbCall["input"] };
 }
 
-export function argvOfCall(call: VerbCall): string[] {
+export interface PluginCall {
+  readonly path: readonly string[];
+  readonly params: Record<string, string>;
+  readonly json: boolean;
+}
+
+export type DaemonCall = VerbCall | PluginCall;
+
+export function argvOfCall(call: DaemonCall): string[] {
+  if ("path" in call) {
+    return pluginArgv(call.path, call.params, call.json);
+  }
   const { operands = [], ...named } = call.input;
   return argvOf(call.verb, named, operands);
 }
 
-export function sendCall(call: VerbCall, language: Language): Promise<CommandOutcome> {
+export function sendCall(call: DaemonCall, language: Language): Promise<CommandOutcome> {
   return runCommand(argvOfCall(call), language);
 }
 
@@ -34,15 +45,19 @@ export function reply<P extends ParamMap, O extends readonly string[]>(
   return sendCall(callOf(verb, input), language);
 }
 
-export function commandLine(call: VerbCall): string {
+export function commandLine(call: DaemonCall): string {
   return ["herrscher", ...argvOfCall(call)].map(shellQuote).join(" ");
 }
 
-export function displayLine(call: VerbCall): string {
-  return ["herrscher", ...argvOfCall(call)].join(" ");
+export function displayLine(call: DaemonCall): string {
+  return operandLine(argvOfCall(call));
 }
 
-export async function callFailure(call: VerbCall, language: Language): Promise<Failure | null> {
+export function operandLine(words: readonly string[]): string {
+  return ["herrscher", ...words].join(" ");
+}
+
+export async function callFailure(call: DaemonCall, language: Language): Promise<Failure | null> {
   return outcomeFailure(await sendCall(call, language));
 }
 
@@ -71,12 +86,6 @@ export async function act<P extends ParamMap, O extends readonly string[]>(
   return callFailure(callOf(verb, input), language);
 }
 
-export interface PluginCall {
-  readonly path: readonly string[];
-  readonly params: Record<string, string>;
-  readonly json: boolean;
-}
-
 export function pluginCall(
   path: readonly string[],
   params: Record<string, string>,
@@ -86,7 +95,7 @@ export function pluginCall(
 }
 
 export function pluginReply(call: PluginCall, language: Language): Promise<CommandOutcome> {
-  return runCommand(pluginArgv(call.path, call.params, call.json), language);
+  return sendCall(call, language);
 }
 
 export async function pluginRead<T>(
@@ -94,9 +103,9 @@ export async function pluginRead<T>(
   language: Language,
   decode: Decoder<T>,
 ): Promise<Reading<T>> {
-  return readingOutcome(await pluginReply(call, language), decode, call.path.join(" "));
+  return readingOutcome(await sendCall(call, language), decode, call.path.join(" "));
 }
 
-export async function pluginAct(call: PluginCall, language: Language): Promise<Failure | null> {
-  return outcomeFailure(await pluginReply(call, language));
+export function pluginAct(call: PluginCall, language: Language): Promise<Failure | null> {
+  return callFailure(call, language);
 }

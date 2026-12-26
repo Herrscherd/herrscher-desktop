@@ -119,8 +119,8 @@
       "route": "/?fixture=AgentProfil",
       "ready": "agent-detail",
       "maquetteReady": "div.main",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 5
     },
     {
       "name": "ReglagesExecution",

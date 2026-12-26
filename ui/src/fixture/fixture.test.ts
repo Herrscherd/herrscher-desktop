@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { followEvents, runCommand, startDaemon } from "../daemon";
 import { parseAccountFallback } from "../model/accountFallback";
 import { agentTabs } from "../model/agentTabs";
+import { pickAvatarFile } from "../model/avatarFile";
 import { brandMarkOf } from "../model/brandMark";
 import type { UIBundle } from "../model/contributions";
 import { parseHealth } from "../model/health";
@@ -32,6 +33,7 @@ const bridge = vi.hoisted(() => ({
     handOverFiles: vi.fn(),
     discardFiles: vi.fn(),
     imageFiles: vi.fn(),
+    pickAvatarFile: vi.fn(),
   },
 }));
 
@@ -284,6 +286,14 @@ describe("startDaemon et followEvents en mode fixture", () => {
   it("followEvents n'appelle pas le daemon et stop() résout true", async () => {
     const follow = followEvents(null, () => undefined);
     await expect(follow.stop()).resolves.toBe(true);
+    expect(daemonCalls()).toEqual([]);
+  });
+});
+
+describe("choix d'une image d'agent en mode fixture", () => {
+  it("rend aucun fichier sans ouvrir la fenêtre de choix", async () => {
+    enterFidelityFixture();
+    expect(await pickAvatarFile("Choisir une image", "Images")).toEqual({ ok: true, file: null });
     expect(daemonCalls()).toEqual([]);
   });
 });

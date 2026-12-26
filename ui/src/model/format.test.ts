@@ -5,6 +5,8 @@ import {
   formatDiskSize,
   formatDollars,
   formatMemory,
+  formatPercent,
+  formatRatio,
   formatSeconds,
   parseAmountInput,
   parseCapInput,
@@ -138,5 +140,22 @@ describe("formatDateTime", () => {
 
   it("keeps an empty value empty", () => {
     expect(formatDateTime("fr", "")).toBe("");
+  });
+});
+
+describe("the figures of the image card", () => {
+  it("places the narrow dollar sign where each language puts it", () => {
+    expect(formatDollars(0.02, { writtenIn: "fr" })).toBe("0,02\u00a0$");
+    expect(formatDollars(0.02, { writtenIn: "en" })).toBe("$0.02");
+  });
+
+  it("takes a percentage already counted out of a hundred", () => {
+    expect(formatPercent("fr", 115)).toMatch(/^115\s%$/);
+    expect(formatPercent("en", 115)).toBe("115%");
+  });
+
+  it("keeps one decimal of a contrast ratio", () => {
+    expect(formatRatio("fr", 11.254)).toBe("11,3");
+    expect(formatRatio("en", 21)).toBe("21");
   });
 });
