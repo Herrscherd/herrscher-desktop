@@ -1,6 +1,7 @@
 import type { Failure } from "../daemon";
 import type { Language, MessageKey } from "../i18n";
 import { usage } from "../verbs/families";
+import { brandInitial } from "./agents";
 import { formatDateTime } from "./format";
 import { type HealthSnapshot, type HealthState, type Notice, oneOf } from "./health";
 import type { Listing, Reading } from "./listing";
@@ -73,6 +74,14 @@ function parseAccountLimits(value: unknown): AccountLimits | null {
     projectCount: parseProjectCount(value.projectCount),
     ...credentialOf(value),
   };
+}
+
+const keyAccountInitial = "K";
+
+export function accountInitialOf(entry: AccountLimits): string {
+  return entry.authMode === "key"
+    ? keyAccountInitial
+    : (entry.initial ?? brandInitial(entry.account));
 }
 
 function credentialOf(row: Row): Pick<AccountLimits, "authMode" | "seat" | "keyHint" | "initial"> {

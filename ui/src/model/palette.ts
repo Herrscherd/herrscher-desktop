@@ -6,14 +6,13 @@ import {
   type ScreenActionId,
   shortcutOfAction,
 } from "./actions";
-import { brandInitial } from "./agents";
 import { type DaemonVerb, isSafeReadVerb, verbKey, verbUsage } from "./commands";
 import { terminalCommand } from "./follow";
 import { filterByFields } from "./fuzzy";
 import type { SessionBadge } from "./groups";
 import { accountDetailOf } from "./newSession";
 import { type ProjectMark, projectMarkOf, projectMonogram } from "./projects";
-import { type AccountLimits, maxUsedPercent } from "./providers";
+import { type AccountLimits, accountInitialOf, maxUsedPercent } from "./providers";
 import type { SettingsGroup, Text } from "./registry";
 import { type Session, titleOf } from "./sessions";
 import type { ShortcutTarget } from "./shortcuts";
@@ -175,7 +174,7 @@ function accountEntries({
       group: "accounts",
       label: translate("palette.account.continue", { account: entry.account }),
       detail: quotaDetail(entry, vendorName, translate),
-      badge: brandInitial(entry.account) || null,
+      badge: accountInitialOf(entry) || null,
       statusLabel: null,
       note: translate("palette.account.hot"),
       command: { kind: "account", session: current.name, profile: entry.account },

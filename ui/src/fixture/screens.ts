@@ -793,7 +793,6 @@ const modelMenuReplies: Record<string, string> = {
       claudeAccount("Clé API facturée", {
         authMode: "key",
         keyHint: "sk-ant…4f2a",
-        initial: "K",
       }),
       { ...usage("ChatGPT", "Plus", 12), vendor: "codex", authMode: "subscription" },
     ],
