@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Dialog, Stack, Text, TrashGlyph } from "../lib/ui";
+import { Button, Dialog, RuledList, Stack, Text, TrashGlyph } from "../lib/ui";
 import { formatDiskSize } from "../model/format";
 import { pluralForm } from "../model/plural";
 import {
@@ -47,20 +47,18 @@ function workText(work: UnsavedWork): string {
 
 <Dialog {title} closeLabel={t("worktrees.removal.cancel")} {onclose}>
   <Stack direction="column" gapCss="var(--space-12)">
-    <ul class="rows" aria-label={t("worktrees.removal.list")}>
-      {#each rows as row (worktreeKey(row))}
-        <li class="row">
-          <Stack direction="row" gap={2} align="baseline" justify="between">
-            <Text size="sm" tone="fg" mono wrap="anywhere">{worktreeTarget(row)}</Text>
-            <Text size="xs" tone="di">{factsOf(row)}</Text>
-          </Stack>
-          <Text size="xs" tone="di" mono wrap="anywhere">{worktreeLocation(row)}</Text>
-          {#each unsavedWork(row) as work (work.kind)}
-            <Text size="sm" tone="warn">{workText(work)}</Text>
-          {/each}
-        </li>
-      {/each}
-    </ul>
+    <RuledList label={t("worktrees.removal.list")} items={rows} itemKey={worktreeKey}>
+      {#snippet item(row)}
+        <Stack direction="row" gap={2} align="baseline" justify="between">
+          <Text size="sm" tone="fg" mono wrap="anywhere">{worktreeTarget(row)}</Text>
+          <Text size="xs" tone="di">{factsOf(row)}</Text>
+        </Stack>
+        <Text size="xs" tone="di" mono wrap="anywhere">{worktreeLocation(row)}</Text>
+        {#each unsavedWork(row) as work (work.kind)}
+          <Text size="sm" tone="warn">{workText(work)}</Text>
+        {/each}
+      {/snippet}
+    </RuledList>
     <Text as="p" size="sm" tone="mu">{t(form === "one" ? "worktrees.removal.whatOne" : "worktrees.removal.what")}</Text>
   </Stack>
   {#snippet footer()}
@@ -70,26 +68,3 @@ function workText(work: UnsavedWork): string {
     </Button>
   {/snippet}
 </Dialog>
-
-<style>
-  .rows {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    max-height: 50vh;
-    overflow-y: auto;
-    list-style: none;
-  }
-
-  .row {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-8) 0;
-  }
-
-  .row + .row {
-    border-top: 1px solid var(--line);
-  }
-</style>

@@ -126,6 +126,7 @@ export { default as Reveal } from "./Reveal.svelte";
 export { default as RosterRow } from "./RosterRow.svelte";
 export { default as Row } from "./Row.svelte";
 export { default as RowWithAction } from "./RowWithAction.svelte";
+export { default as RuledList } from "./RuledList.svelte";
 export { default as ScrollArea } from "./ScrollArea.svelte";
 export { default as SearchField } from "./SearchField.svelte";
 export { default as SectionLabel } from "./SectionLabel.svelte";

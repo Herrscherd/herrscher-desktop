@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, GitBranch, Picker, Plus, RemovableChip, Stack, TextField } from "../lib/ui";
+import { Button, Form, GitBranch, Picker, Plus, RemovableChip, Stack, TextField } from "../lib/ui";
 import { forbiddenWith } from "../model/worktreeRules";
 
 interface Props {
@@ -16,8 +16,7 @@ let open = $state(false);
 let typed = $state("");
 const next = $derived(forbiddenWith(patterns, typed));
 
-async function add(event: SubmitEvent) {
-  event.preventDefault();
+async function add() {
   if (next !== null && !busy && (await onchange(next))) {
     typed = "";
   }
@@ -50,7 +49,7 @@ function remove(pattern: string) {
           />
         {/each}
       </Stack>
-      <form onsubmit={add}>
+      <Form onsubmit={add}>
         <Stack direction="row" gap={2} align="center">
           <Stack grow>
             <TextField
@@ -63,7 +62,7 @@ function remove(pattern: string) {
           </Stack>
           <Button variant="secondary" size="sm" type="submit" disabled={next === null || busy}>{t("worktrees.rules.forbidden.add")}</Button>
         </Stack>
-      </form>
+      </Form>
     </Stack>
   {/snippet}
 </Picker>
