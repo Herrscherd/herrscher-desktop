@@ -68,6 +68,15 @@ describe("parseGatewayList", () => {
     });
   });
 
+  it.each([
+    ["7012:secret", "…"],
+    ["70123456…", "…"],
+    ["", ""],
+  ])("never lets a token sent in clear through its hint: %j", (hint, shown) => {
+    const token = { hint, store: "keyring" };
+    expect(factsIn({ gateways: [{ name: "matrix", token }] }).gateways[0]?.token?.hint).toBe(shown);
+  });
+
   it("refuses a gateway without a name and a place without a project", () => {
     expect(parseGatewayList(JSON.stringify({ gateways: [{}] }))).toBeNull();
     expect(

@@ -1793,7 +1793,9 @@ const journeys: Journey[] = [
       const everywhere = page.getByRole("radio", { name: "Partout", exact: true });
       await everywhere.waitFor({ state: "visible" });
       await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
-      await page.getByText(/Ce qui suit vient de la dernière lecture/).waitFor({ state: "visible" });
+      await page
+        .getByText(/Ce qui suit vient de la dernière lecture/)
+        .waitFor({ state: "visible" });
       if (await everywhere.isEnabled()) {
         throw new Error("le choix d'où demander un accord reste actif hors ligne");
       }

@@ -126,9 +126,16 @@ function placeOf(row: Row): GatewayPlace | null {
       };
 }
 
+const partialHint = /^[^…]{0,4}…$/;
+const hiddenHint = "…";
+
+function safeHint(hint: string): string {
+  return hint === "" || partialHint.test(hint) ? hint : hiddenHint;
+}
+
 function tokenOf(row: Row): GatewayToken | null {
   return isRow(row.token)
-    ? { hint: text(row.token, "hint"), store: text(row.token, "store") }
+    ? { hint: safeHint(text(row.token, "hint")), store: text(row.token, "store") }
     : null;
 }
 
