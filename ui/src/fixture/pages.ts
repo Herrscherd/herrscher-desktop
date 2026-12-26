@@ -471,7 +471,7 @@ const ownerPerson = {
 };
 
 const organisationMembers = [
-  { person: "local", role: "owner" },
+  { person: "local", role: "admin" },
   { person: "camille", role: "admin" },
   { person: "noa", role: "member" },
 ];
