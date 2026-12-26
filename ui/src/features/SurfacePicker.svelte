@@ -82,7 +82,7 @@ onDestroy(() => picker.hide());
     variant="outline"
     size="sm"
     disabled={!registry.persistent}
-    title={t("surfaces.addNamed", { name: label(entry.text) })}
+    label={t("surfaces.addNamed", { name: label(entry.text) })}
     onclick={() => add(entry)}
   >
     {t("surfaces.add")}
