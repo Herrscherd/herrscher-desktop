@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use rfd::AsyncFileDialog;
 use serde::Serialize;
 use specta::Type;
 use tauri::async_runtime::spawn_blocking;
 use tauri::{Manager, State, Window};
-use tokio::sync::oneshot;
+
+use crate::file_picker::{FilePicker, PickerGone};
 
 const READABLE: [&str; 18] = [
     "png", "jpg", "jpeg", "gif", "webp", "bmp", "pdf", "txt", "md", "markdown", "csv", "tsv",
@@ -43,8 +43,8 @@ pub(crate) enum AttachmentError {
     TooMany(usize),
     #[error("no private folder to copy files into")]
     NoPrivateFolder(#[source] io::Error),
-    #[error("the file picker closed without an answer")]
-    PickerGone,
+    #[error(transparent)]
+    PickerGone(#[from] PickerGone),
 }
 
 #[derive(Debug, Serialize, Type)]
@@ -76,7 +76,7 @@ impl From<AttachmentError> for AttachmentFailure {
             AttachmentError::NotCopied { .. } => AttachmentCode::NotCopied,
             AttachmentError::TooMany(_) => AttachmentCode::TooMany,
             AttachmentError::NoPrivateFolder(_) => AttachmentCode::NoPrivateFolder,
-            AttachmentError::PickerGone => AttachmentCode::PickerGone,
+            AttachmentError::PickerGone(_) => AttachmentCode::PickerGone,
         };
         Self {
             code,
@@ -393,26 +393,11 @@ pub(crate) async fn attach_files(
     window: Window,
     attached: u8,
 ) -> Result<PickedFiles, AttachmentFailure> {
-    let (opened, picker) = oneshot::channel();
-    let parent = window.clone();
-    window
-        .run_on_main_thread(move || {
-            let picking = AsyncFileDialog::new()
-                .set_parent(&parent)
-                .add_filter("", &READABLE)
-                .pick_files();
-            opened.send(picking).unwrap_or_default();
-        })
-        .map_err(|_closed| AttachmentError::PickerGone)?;
-    let picking = picker
+    let chosen = FilePicker::default()
+        .accepting("", &READABLE)
+        .pick_many(&window)
         .await
-        .map_err(|_closed| AttachmentError::PickerGone)?;
-    let chosen: Vec<PathBuf> = picking
-        .await
-        .unwrap_or_default()
-        .iter()
-        .map(|file| file.path().to_owned())
-        .collect();
+        .map_err(AttachmentError::from)?;
     let copying = spawn_blocking(move || {
         window
             .state::<Staging>()
@@ -420,7 +405,7 @@ pub(crate) async fn attach_files(
     });
     Ok(copying
         .await
-        .map_err(|_stopped| AttachmentError::PickerGone)?)
+        .map_err(|_stopped| AttachmentError::from(PickerGone))?)
 }
 
 #[tauri::command(async)]

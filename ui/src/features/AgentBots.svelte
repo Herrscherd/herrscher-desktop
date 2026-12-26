@@ -5,24 +5,37 @@ import {
   type DataColumn,
   DataTable,
   Dot,
+  Field,
+  Select,
   Separator,
   Stack,
   Tabs,
   Text,
 } from "../lib/ui";
-import { type Gateway, gatewayLabel } from "../model/agentProfile";
+import type { AgentValues } from "../model/agentFields";
+import {
+  type Gateway,
+  gatewayLabel,
+  replyLabel,
+  replyRules,
+} from "../model/agentProfile";
 import { type GatewayCheck, gatewayTitle } from "../model/gateways";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
-  reply: string;
+  values: AgentValues;
   gateways: Gateway[];
   checks: GatewayCheck[];
+  onchange: (changes: Partial<AgentValues>) => void;
 }
 
-let { reply, gateways, checks }: Props = $props();
+let { values, gateways, checks, onchange }: Props = $props();
 
 const { t } = useLocale();
+const reply = $derived(replyLabel(values.reply, t));
+const replies = $derived([
+  { label: null, options: replyRules.map((rule) => ({ value: rule, label: replyLabel(rule, t) })) },
+]);
 let picked = $state<string | null>(null);
 const current = $derived<Gateway | undefined>(gateways.find((gateway) => gateway.kind === picked) ?? gateways[0]);
 const tabs = $derived(
@@ -78,6 +91,9 @@ const columns = $derived<DataColumn[]>([
         {#snippet header()}
           {t("agents.bots.channels")}
         {/snippet}
+        <Field variant="row" tall term={t("agents.field.reply")}>
+          <Select framed width="200px" bind:value={() => values.reply, (reply) => onchange({ reply })} label={t("agents.field.reply")} groups={replies} />
+        </Field>
         {#if current.conversations.length === 0}
           <Text tone="di">{t("agents.bots.noChannel")}</Text>
         {:else}

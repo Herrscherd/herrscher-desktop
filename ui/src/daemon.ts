@@ -1,10 +1,11 @@
 import { Channel } from "./bridge/channel";
 import type {
+  AvatarFileCode,
   Failure as BridgeFailure,
   FailureCode as BridgeFailureCode,
   CommandReply,
 } from "./bridge/commands";
-import { commands } from "./bridge/commands";
+import { commands, tauriEvents } from "./bridge/commands";
 import { fixtureRequested, loadFixture } from "./fixture/gate";
 import type { Language } from "./i18n";
 import type { EventCursor } from "./protocol/types";
@@ -25,7 +26,11 @@ const bridgeFailureCodes: Record<BridgeFailureCode, true> = {
   protocol_unsupported: true,
 };
 
-type InterfaceFailureCode = "command_refused" | "bridge_rejected" | "session_row_dropped";
+type InterfaceFailureCode =
+  | "command_refused"
+  | "bridge_rejected"
+  | "session_row_dropped"
+  | AvatarFileCode;
 
 export type FailureCode = BridgeFailureCode | InterfaceFailureCode;
 
@@ -89,6 +94,24 @@ export async function startDaemon(): Promise<StartOutcome> {
   } catch (error) {
     return { ok: false, failure: asFailure(error) };
   }
+}
+
+export type FileDrag = { kind: "over" } | { kind: "left" } | { kind: "dropped"; paths: string[] };
+
+export function followFileDrags(onDrag: (drag: FileDrag) => void): () => void {
+  if (fixtureRequested()) {
+    return () => undefined;
+  }
+  const listening = [
+    tauriEvents.dragEnter.listen(() => onDrag({ kind: "over" })),
+    tauriEvents.dragLeave.listen(() => onDrag({ kind: "left" })),
+    tauriEvents.dragDrop.listen(({ payload }) => onDrag({ kind: "dropped", paths: payload.paths })),
+  ];
+  return () => {
+    for (const listener of listening) {
+      void listener.then((stop) => stop());
+    }
+  };
 }
 
 export interface EventFollow {

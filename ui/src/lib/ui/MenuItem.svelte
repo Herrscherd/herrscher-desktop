@@ -56,6 +56,10 @@ let { leading, trailing, current = false, density = "default", children, ...rest
     box-shadow: inset 0 0 0 1px var(--line);
   }
 
+  .row.picker .logo {
+    background: var(--logo-well);
+  }
+
   .body {
     flex: 1 1 auto;
     min-width: 0;

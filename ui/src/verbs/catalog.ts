@@ -12,6 +12,7 @@ export const agentCreate = agent.act("create", {
     tags: list(),
   },
 });
+export const agentDelete = agent.act("delete", { params: { name: text(true) } });
 export const agentRename = agent.act("rename", {
   params: { name: text(true), "new-name": text(true) },
 });
@@ -31,9 +32,9 @@ const agentSetFallback = agent.act("set-fallback", {
 });
 
 export const agentFieldVerbs = {
+  avatar: agent.act("set-avatar", { params: { name: text(true), value: text(true) } }),
   description: agent.act("set-description", { params: { name: text(true), value: text(true) } }),
   color: agent.act("set-color", { params: { name: text(true), value: text(true) } }),
-  avatar: agent.act("set-avatar", { params: { name: text(true), value: text(true) } }),
   language: agent.act("set-language", { params: { name: text(true), value: text(true) } }),
   tags: agent.act("set-tags", { params: { name: text(true), value: text(true) } }),
   model: agent.act("set-model", { params: { name: text(true), value: text(true) } }),
@@ -76,6 +77,12 @@ export const connectionUnshare = connection.act("unshare", {
 });
 export const connectionDefault = connection.act("default", { params: { ref: text() } });
 export const connectionRemove = connection.act("remove", { params: { ref: text() } });
+
+const device = family("device");
+
+export const devicePair = device.act("pair", {
+  params: { name: text(), role: text(), platform: text() },
+});
 
 const env = family("env");
 

@@ -6,6 +6,7 @@ interface Props {
   dense?: boolean;
   flush?: boolean;
   height?: string | undefined;
+  roomy?: boolean;
   size?: "md" | undefined;
   onclick: () => void;
   children: Snippet;
@@ -16,6 +17,7 @@ let {
   dense = false,
   flush = false,
   height = undefined,
+  roomy = false,
   size = undefined,
   onclick,
   children,
@@ -27,6 +29,7 @@ let {
   class:active
   class:dense
   class:flush
+  class:roomy
   class:md={size === "md"}
   type="button"
   aria-current={active ? "true" : undefined}
@@ -77,6 +80,10 @@ let {
     flex-direction: row;
     align-items: center;
     gap: var(--space-8);
+  }
+
+  .item.roomy {
+    padding: var(--space-8) var(--space-10);
   }
 
   .item.md {

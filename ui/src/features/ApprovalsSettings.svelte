@@ -150,7 +150,7 @@ function modeOption(choice: DefaultModeChoice) {
     return {
       value: choice.mode as string,
       label: t(`approvals.execution.mode.${choice.mode}`),
-      icon: quickModeIcons[choice.mode],
+      glyph: quickModeIcons[choice.mode],
     };
   }
   return {

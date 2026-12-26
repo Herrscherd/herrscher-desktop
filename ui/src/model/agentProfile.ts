@@ -2,10 +2,28 @@ import type { Failure } from "../daemon";
 import type { Language, MessageKey } from "../i18n";
 import { read } from "../verbs/call";
 import { family, text as textParam } from "../verbs/declare";
+import { type AvatarFrame, parseFrame } from "./avatarFrame";
+import { capitalized } from "./format";
 import type { Session } from "./sessions";
-import { decodeJson, isRow, positiveNumber, type Row, text, textList } from "./wire";
+import {
+  decodeJson,
+  flagsOf,
+  isRow,
+  optionalCount,
+  positiveNumber,
+  type Row,
+  text,
+  textList,
+} from "./wire";
 
 export type SwitchState = "inherit" | "on" | "off" | "invalid";
+
+export interface BotIdentity {
+  gateway: string;
+  handle: string;
+  push: boolean;
+  renamesPerHour: number | null;
+}
 
 export interface AgentProfile {
   name: string;
@@ -29,6 +47,12 @@ export interface AgentProfile {
   tokens: Record<string, boolean>;
   contextDelta: SwitchState;
   stablePrefix: SwitchState;
+  createdAt: string;
+  sessionCount: number | null;
+  memoryCount: number | null;
+  visibility: string;
+  avatarFrame: AvatarFrame | null;
+  botIdentities: BotIdentity[];
 }
 
 export interface Gateway {
@@ -88,17 +112,30 @@ export function parseAgentProfile(json: string): AgentProfile | null {
     tokens: flagsOf(decoded, "tokens"),
     contextDelta,
     stablePrefix,
+    createdAt: text(decoded, "createdAt"),
+    sessionCount: optionalCount(decoded, "sessionCount"),
+    memoryCount: optionalCount(decoded, "memoryCount"),
+    visibility: text(decoded, "visibility"),
+    avatarFrame: parseFrame(decoded, "avatarFrame"),
+    botIdentities: botIdentitiesOf(decoded.botIdentities),
   };
 }
 
-function flagsOf(row: Row, key: string): Record<string, boolean> {
-  const value = row[key];
-  if (!isRow(value)) {
-    return {};
-  }
-  return Object.fromEntries(
-    Object.entries(value).filter(([, flag]) => typeof flag === "boolean"),
-  ) as Record<string, boolean>;
+function botIdentitiesOf(value: unknown): BotIdentity[] {
+  const rows = Array.isArray(value) ? value.filter(isRow) : [];
+  return rows.flatMap((row) => {
+    const gateway = text(row, "gateway");
+    return gateway === ""
+      ? []
+      : [
+          {
+            gateway,
+            handle: text(row, "handle"),
+            push: row.push === true,
+            renamesPerHour: optionalCount(row, "renamesPerHour"),
+          },
+        ];
+  });
 }
 
 export function gatewaysOf(profile: AgentProfile, kinds: readonly string[] = []): Gateway[] {
@@ -110,7 +147,7 @@ export function gatewaysOf(profile: AgentProfile, kinds: readonly string[] = [])
 }
 
 export function gatewayLabel(kind: string): string {
-  return kind.charAt(0).toUpperCase() + kind.slice(1);
+  return capitalized(kind);
 }
 
 function conversationOf(channel: string, kind: string): string[] {

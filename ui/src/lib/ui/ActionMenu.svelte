@@ -17,18 +17,27 @@ import { Ellipsis } from "./icons";
 import Kbd from "./Kbd.svelte";
 import Popover from "./Popover.svelte";
 import Spacer from "./Spacer.svelte";
+import Text from "./Text.svelte";
 
 interface Props {
   label: string;
   actions: MenuAction[];
   size?: "sm" | "md";
-  width?: number;
   glyphSize?: 14 | undefined;
+  width?: number;
+  open?: boolean;
+  refusal?: string | null;
 }
 
-let { label, actions, size = "md", width = 200, glyphSize = undefined }: Props = $props();
-
-let open = $state(false);
+let {
+  label,
+  actions,
+  size = "md",
+  glyphSize = undefined,
+  width = 200,
+  open = $bindable(false),
+  refusal = null,
+}: Props = $props();
 
 function select(action: MenuAction) {
   open = false;
@@ -51,4 +60,7 @@ function select(action: MenuAction) {
       {/if}
     </Button>
   {/each}
+  {#if refusal !== null}
+    <Text as="p" role="alert" size="xs" tone="err" wrap="anywhere" paddingCss="var(--space-4) var(--space-8)">{refusal}</Text>
+  {/if}
 </Popover>

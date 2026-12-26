@@ -9,7 +9,7 @@ interface Option {
   value: Value;
   label: string;
   verdict?: VerdictTone;
-  icon?: IconGlyph;
+  glyph?: IconGlyph;
 }
 
 interface Props {
@@ -73,8 +73,8 @@ function handleKey(event: KeyboardEvent, index: number) {
       {#if option.verdict !== undefined}
         <VerdictDot verdict={option.verdict} />
       {/if}
-      {#if option.icon !== undefined}
-        <Icon glyph={option.icon} size={12} />
+      {#if option.glyph !== undefined}
+        <Icon glyph={option.glyph} size={12} />
       {/if}
       <span>{option.label}</span>
     </label>

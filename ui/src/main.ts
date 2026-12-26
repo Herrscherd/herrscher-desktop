@@ -10,7 +10,7 @@ import { setWebviewZoom } from "./zoom";
 const fixtureModule = await loadFixture();
 const fixture = fixtureModule?.currentFixture() ?? null;
 if (fixture !== null) {
-  fixtureModule?.stopClock();
+  fixtureModule?.stopClock(fixture.nowMs);
 }
 const applyZoom =
   fixture === null || fixtureModule === null ? setWebviewZoom : fixtureModule.acceptZoom;

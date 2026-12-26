@@ -7,7 +7,7 @@ const excludedPrefixes: readonly string[] = ["verbs/", "fixture/"];
 const excludedFiles: readonly string[] = ["daemon.ts", "bridge/commands.ts"];
 const sourceFile = /\.(ts|svelte)$/;
 const testFile = /\.test\.ts$/;
-const cssCustomProperty = /cssPixels\(\s*(["'])--[a-z][a-z0-9-]*\1\s*\)/g;
+const cssCustomProperty = /css(?:Pixels|Color)\(\s*(["'])--[a-z][a-z0-9-]*\1\s*\)/g;
 const dashPrefixLiteral = /["'`]--[a-zA-Z$]/;
 const bareDashConcatenation = /["'`]--["'`]\s*\+|\+\s*["'`]--["'`]/;
 const directCall = /\brunCommand(Failure)?\b/;
@@ -70,6 +70,7 @@ const faultyLines: readonly string[] = [
 
 const allowedLines: readonly string[] = [
   'const lift = cssPixels("--popover-beside-lift");',
+  'return cssColor("--swatch-ink");',
   'const dash = "--";',
   'const label = "session list";',
   "const hint = `\u0024{value} --`;",

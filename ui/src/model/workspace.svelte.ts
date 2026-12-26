@@ -106,6 +106,7 @@ import {
   pullRequestShowVerb,
 } from "./pr";
 import { approveListVerb } from "./privacy";
+import { AgentDrafts } from "./profileDraft.svelte";
 import { type ProjectRow, parseProjectList, projectListVerb } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
 import { type HeldMessage, type QueuedMessage, settleQueued } from "./queue";
@@ -232,6 +233,7 @@ export class Workspace {
   pullRequests = $state.raw<Record<string, PullRequestView>>({});
   version = $state("");
   readonly health = new HealthSource();
+  readonly agentDrafts = new AgentDrafts();
   get gatewayChecks(): GatewayCheck[] {
     return this.health.gatewayChecks;
   }

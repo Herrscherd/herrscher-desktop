@@ -311,7 +311,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
             <Monogram glyph={MessageSquare} glyphSize={8} size="mini" tone="avatar" title={t("mcp.available.defaults")} />
           {/if}
           {#each agentNames.filter((agent) => isAvailable(server, agent)) as agent (agent)}
-            <AgentMonogram name={agent} color={agentColors.get(agent) ?? ""} size="mini" />
+            <AgentMonogram name={agent} color={agentColors.get(agent) ?? ""} size={14} />
           {/each}
         </Stack>
         {#if weight?.measured}
@@ -410,7 +410,7 @@ function chipIcon(tone: string): typeof CircleCheck | undefined {
         {#each availability.visible as agent (agent)}
           {@const agentState = agentServerState(server, agent, weightsOf.get(agent), language)}
           <Stack direction="row" gap={3} align="center" minHeight="var(--size-46)" paddingCss="var(--space-6) var(--space-14)">
-            <AgentMonogram name={agent} color={agentColors.get(agent) ?? ""} size="row" />
+            <AgentMonogram name={agent} color={agentColors.get(agent) ?? ""} size={22} />
             <Stack direction="column" gap={0} grow>
               <Text size="md" tone="tx" leading="tight">{agent}</Text>
               <Text size="caption" tone="di" leading="tight" truncate>{t(agentState.label, agentState.params)}</Text>

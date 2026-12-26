@@ -4,6 +4,8 @@ import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
 import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
 import type { NoticeArg, SessionPreviousAgent, SessionRow, ToolAccess } from "../protocol/types";
+import { agentProfileScreen } from "./agentProfile";
+import { hiddenAppIds, pickerBundles } from "./apps";
 import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
 import cursorMark from "./brands/cursor.svg?raw";
@@ -11,7 +13,7 @@ import discordMark from "./brands/discord.svg?raw";
 import grokMark from "./brands/grok.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
-import { fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
+import { dayMs, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
 import { type FixtureFrame, mainSession, mainTurns, salonTurns, threadTurns } from "./events";
 import {
   browseParams,
@@ -23,7 +25,6 @@ import {
   triageUnanswered,
   unreadMailReply,
 } from "./gallery";
-
 import { pageScreens, worktree } from "./pages";
 
 interface FixtureScreenBase {
@@ -32,6 +33,7 @@ interface FixtureScreenBase {
   refused?: readonly string[];
   events?: Record<string, FixtureFrame[]>;
   overlay?: FixtureOverlay;
+  nowMs?: number;
   pinned?: readonly string[];
 }
 
@@ -156,8 +158,8 @@ const followHealth = {
   ...health,
   checks: [
     ...healthChecks,
-    gateway("discord", "Discord #protocole", "ok"),
-    gateway("telegram", "Telegram @herrscher_bot", "off"),
+    { ...gateway("discord", "Discord #protocole", "ok"), thread_per_agent: true },
+    gateway("telegram", "Telegram @herrscher_bot", "ok"),
   ],
 };
 
@@ -993,6 +995,7 @@ interface AnnouncedRow {
   openPullRequests?: number;
   activity?: string;
   previousAgentsTotal?: number;
+  follows?: readonly { gateway: string; place?: string; threadCreatedAt?: string; level: string }[];
 }
 
 function fleetExtras(session: FleetSession): Pick<SessionRow, "pullRequest" | "issue"> {
@@ -1551,11 +1554,44 @@ const mainDetails: Record<string, Partial<FleetSession>> = {
   [mainSession]: { ...threadDetails[mainSession], costCap: 5, draft: true, checks: "pending" },
 };
 
+const followedDetails: Record<string, Partial<FleetSession>> = {
+  ...mainDetails,
+  [mainSession]: {
+    ...mainDetails[mainSession],
+    announced: {
+      follows: [
+        {
+          gateway: "discord",
+          place: "VSK Studio",
+          threadCreatedAt: new Date(Date.UTC(2026, 11, 16, 14, 2)).toISOString(),
+          level: "all",
+        },
+        { gateway: "telegram", level: "agreements" },
+      ],
+    },
+  },
+};
+
 const mainReplies: Record<string, string> = {
   ...threadReplies,
   ...fleetReplies(withDetails(mainDetails)),
   ...protocolGitReplies(mainSession),
   ...pendingPullRequestReplies,
+};
+
+const pickerReplies: Record<string, string> = {
+  ...mainReplies,
+  "ui contributions --json": JSON.stringify([
+    ...fleetBrands.filter(({ kind }) => !hiddenAppIds.includes(kind)),
+    ...pickerBundles,
+  ]),
+  "ui prefs get --revision --json": JSON.stringify({
+    revision: profileRevision,
+    profile: {
+      ...galleryRailProfile,
+      rail: { ...galleryRailProfile.rail, hidden: hiddenAppIds },
+    },
+  }),
 };
 
 const unavailableGit = `session git --name=${mainSession} --json`;
@@ -1613,21 +1649,22 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    overlay: { follow: true },
+    overlay: { follow: true, visited: [fleetPlace] },
     events: mainTurns,
     replies: {
       ...mainReplies,
+      ...fleetReplies(withDetails(followedDetails)),
       "health --json": JSON.stringify(followHealth),
-      "device list --json": JSON.stringify({ devices: pairedDevices }),
+      "device list --json": JSON.stringify({ devices: pairedDevices, linkSeconds: dayMs / 1000 }),
     },
   },
   SurfacePicker: {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    overlay: { surfaces: true },
+    overlay: { surfaces: true, visited: [fleetPlace] },
     events: mainTurns,
-    replies: mainReplies,
+    replies: pickerReplies,
   },
   NouvelleSessionBranche: {
     kind: "session",
@@ -1663,16 +1700,29 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     events: mainTurns,
     replies: mainReplies,
   },
-  AgentProfil: {
-    kind: "view",
-    view: "agents",
-    overlay: { agent: "Rin" },
-    replies: {
-      ...sessionReplies(maquetteProfile),
-      "agent list --json": JSON.stringify(agentChoices),
-      "agent show --name=Rin --json": JSON.stringify(rinProfile),
+  AgentProfil: agentProfileScreen({
+    sessionReplies: (rows) => sessionReplies(galleryRailProfile, rows),
+    sessionOf: (name, agent, pullRequest) => ({
+      ...(pullRequest === null
+        ? sessionRow(name, "", "paused", 0, "")
+        : reviewedRow(name, pullRequest)),
+      agent,
+    }),
+    profile: rinProfile,
+    color: fuchsia ?? "",
+    person: localPerson,
+    health: {
+      ...health,
+      checks: [
+        ...healthChecks,
+        gateway("discord", "Discord", "ok"),
+        gateway("telegram", "Telegram", "ok"),
+      ],
     },
-  },
+    approvals: mainApprovals,
+    contributions: [...fleetBrands, ...galleryBundles],
+    replies: unreadMailReply,
+  }),
   ReglagesProviders: {
     kind: "section",
     section: "providers",

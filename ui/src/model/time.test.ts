@@ -7,6 +7,7 @@ import {
   durationText,
   elapsedSince,
   elapsedText,
+  shortDate,
   stepClock,
 } from "./time";
 
@@ -226,5 +227,17 @@ describe("durationText", () => {
   it("pads the seconds of a minute to two digits in both languages", () => {
     expect(durationText(62_000, translator("en"))).toBe("1 min 02");
     expect(durationText(62_000, translator("fr"))).toBe("1 min 02");
+  });
+});
+
+describe("shortDate", () => {
+  it("writes the day and the short month of each language", () => {
+    expect(shortDate("2026-11-04T12:00:00Z", "fr")).toBe("4 nov.");
+    expect(shortDate("2026-11-04T12:00:00Z", "en")).toBe("Nov 4");
+  });
+
+  it("has nothing to write for a missing or unreadable date", () => {
+    expect(shortDate("", "fr")).toBeNull();
+    expect(shortDate("hier", "fr")).toBeNull();
   });
 });

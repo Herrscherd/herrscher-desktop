@@ -17,7 +17,7 @@ const overview: DaemonVerb = { path: ["session", "overview"], help: "", params: 
 const accounts: DaemonVerb = {
   path: ["session", "accounts"],
   help: "",
-  params: [{ name: "name", help: "", required: true, valueRequired: true }],
+  params: [{ name: "name", help: "", required: true, valueRequired: true, operand: false }],
   tool: false,
 };
 

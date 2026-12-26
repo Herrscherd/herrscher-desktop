@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { argvOf } from "../verbs/argv";
+import { agentProfile } from "../../test/agents";
 import { argvOfCall } from "../verbs/call";
 import {
   type AgentEdit,
   type AgentValues,
   agentEdits,
-  agentHue,
   botDraftsOf,
   budgetInput,
+  changedParts,
   clearsFallbackModel,
   colorChoices,
   colorEdits,
@@ -16,7 +16,6 @@ import {
   copyEdits,
   editCall,
   engineEdit,
-  engineValuesOf,
   engineVendorOf,
   followBotDrafts,
   modelEdits,
@@ -33,8 +32,7 @@ import { writeAgent } from "./agentWrite";
 
 vi.mock("./agentWrite", () => ({ writeAgent: vi.fn() }));
 
-const profile: AgentProfile = {
-  name: "reviewer",
+const profile = agentProfile({
   description: "Relit les PR",
   color: "#5eead4",
   avatar: "🔍",
@@ -48,14 +46,7 @@ const profile: AgentProfile = {
   fallbackVendor: "grok",
   fallbackModel: "grok-4",
   sessionCostBudget: 3,
-  isDefault: false,
-  soul: "",
-  reply: "mention",
-  channels: [],
-  tokens: {},
-  contextDelta: "inherit",
-  stablePrefix: "inherit",
-};
+});
 
 const unchanged: AgentValues = valuesOf(profile);
 
@@ -72,50 +63,54 @@ describe("engineVendorOf", () => {
 });
 
 describe("editCall", () => {
-  it("renames with the new name as its own input", () => {
-    expect(editCall("rin", { kind: "rename", to: "rin-2" }).input).toEqual({
-      name: "rin",
-      "new-name": "rin-2",
-    });
-  });
+  const argv = (edit: AgentEdit) => argvOfCall(editCall("rin", edit)).slice(1);
 
-  it("sends a text field with its value, the empty value included", () => {
-    expect(editCall("rin", { kind: "field", field: "color", value: "#fca5a5" }).input).toEqual({
-      name: "rin",
-      value: "#fca5a5",
-    });
-    expect(editCall("rin", { kind: "field", field: "description", value: "" }).input).toEqual({
-      name: "rin",
-      value: "",
-    });
-  });
-
-  it("sends the account fallback switch and the fallback model with the same input shape", () => {
-    expect(
-      editCall("rin", { kind: "field", field: "accountFallback", value: "off" }).input,
-    ).toEqual({
-      name: "rin",
-      value: "off",
-    });
-    expect(
-      editCall("rin", { kind: "field", field: "fallbackModel", value: "sonnet-5-5" }).input,
-    ).toEqual({ name: "rin", value: "sonnet-5-5" });
-  });
-
-  it("sends the session budget as a dollar amount, zero included", () => {
-    expect(editCall("rin", { kind: "budget", sessionCost: 0 }).input).toEqual({
-      name: "rin",
-      "session-cost": 0,
-    });
-    expect(editCall("rin", { kind: "budget", sessionCost: 2.5 }).input).toEqual({
-      name: "rin",
-      "session-cost": 2.5,
-    });
-  });
-
-  it("sets the default agent by name, and clears it with no name", () => {
-    expect(editCall("rin", { kind: "default", on: true }).input).toEqual({ name: "rin" });
-    expect(editCall("rin", { kind: "default", on: false }).input).toEqual({});
+  it.each<[string, AgentEdit, string[]]>([
+    ["a rename", { kind: "rename", to: "rin-2" }, ["rename", "--name=rin", "--new-name=rin-2"]],
+    [
+      "a text field",
+      { kind: "field", field: "color", value: "#fca5a5" },
+      ["set-color", "--name=rin", "--value=#fca5a5"],
+    ],
+    [
+      "an emptied text field",
+      { kind: "field", field: "description", value: "" },
+      ["set-description", "--name=rin", "--value="],
+    ],
+    [
+      "the account fallback switch",
+      { kind: "field", field: "accountFallback", value: "off" },
+      ["set-fallback", "--name=rin", "--value=off"],
+    ],
+    [
+      "the fallback model",
+      { kind: "field", field: "fallbackModel", value: "sonnet-5-5" },
+      ["set-fallback", "--name=rin", "--value=sonnet-5-5"],
+    ],
+    [
+      "a zero budget",
+      { kind: "budget", sessionCost: 0 },
+      ["set-budget", "--name=rin", "--session-cost=0"],
+    ],
+    [
+      "a budget in dollars",
+      { kind: "budget", sessionCost: 2.5 },
+      ["set-budget", "--name=rin", "--session-cost=2.5"],
+    ],
+    ["the default agent", { kind: "default", on: true }, ["set-default", "--name=rin"]],
+    ["no default agent", { kind: "default", on: false }, ["set-default"]],
+    [
+      "the avatar frame",
+      { kind: "frame", frame: { zoom: 115, turn: 90, x: 2, y: -3 } },
+      ["avatar", "frame", "--name=rin", "--zoom=115", "--turn=90", "--x=2", "--y=-3"],
+    ],
+    [
+      "who may use it",
+      { kind: "visibility", value: "org:VSK Studio" },
+      ["set-visibility", "--name=rin", "--value=org:VSK Studio"],
+    ],
+  ])("sends %s", (_, edit, expected) => {
+    expect(argv(edit)).toEqual(expected);
   });
 });
 
@@ -154,6 +149,20 @@ describe("agentEdits", () => {
       { kind: "budget", sessionCost: 5 },
     ]);
     expect(agentEdits(profile, changed({ sessionCost: "abc" }))).toEqual([]);
+  });
+
+  it("sends the avatar frame when it moved, and nothing for a whole image never framed", () => {
+    const framed = { zoom: 115, turn: 0, x: 0, y: 0 };
+    expect(agentEdits(profile, changed({ avatarFrame: framed }))).toEqual([
+      { kind: "frame", frame: framed },
+    ]);
+    expect(agentEdits(profile, changed({ avatarFrame: { ...framed, zoom: 100 } }))).toEqual([]);
+  });
+
+  it("sends the visibility when it moved", () => {
+    expect(agentEdits(profile, changed({ visibility: "everyone" }))).toEqual([
+      { kind: "visibility", value: "everyone" },
+    ]);
   });
 
   it("sends the default change, then the reply rule", () => {
@@ -204,11 +213,11 @@ describe("valueProblems", () => {
     ]);
   });
 
-  it("accepts an empty color and the presets only, whatever their letter case", () => {
+  it("accepts an empty color and any six-digit one, whatever its letter case", () => {
     expect(valueProblems(changed({ color: "" }), [])).toEqual([]);
     expect(valueProblems(changed({ color: "#FCA5A5" }), [])).toEqual([]);
     expect(valueProblems(changed({ color: "#fca5a" }), [])).toEqual(["agents.problem.color"]);
-    expect(valueProblems(changed({ color: "#123456" }), [])).toEqual(["agents.problem.color"]);
+    expect(valueProblems(changed({ color: "#123456" }), [])).toEqual([]);
     expect(valueProblems(changed({ color: "red" }), [])).toEqual(["agents.problem.color"]);
   });
 
@@ -235,7 +244,7 @@ describe("engineEdit", () => {
       field: "model",
       value: "grok-4",
     });
-    expect(engineEdit(profile, "host", profile.host)).toBeNull();
+    expect(engineEdit(profile, "model", profile.model)).toBeNull();
   });
 
   it("sends the budget when its amount moved, zero when cleared", () => {
@@ -285,6 +294,31 @@ describe("copyEdits", () => {
   });
 });
 
+describe("changedParts", () => {
+  it("names each part once, an avatar and its frame being one image", () => {
+    const edits = agentEdits(
+      profile,
+      changed({
+        avatar: "rin.png",
+        avatarFrame: { zoom: 115, turn: 0, x: 0, y: 0 },
+        description: "Relit tout",
+        color: "#f0abfc",
+      }),
+    );
+    expect(edits).toHaveLength(4);
+    expect([...changedParts(edits)].sort()).toEqual([
+      "agents.change.avatar",
+      "agents.change.color",
+      "agents.change.description",
+    ]);
+  });
+
+  it("names the image when only its frame changes", () => {
+    const edits = agentEdits(profile, changed({ avatarFrame: { zoom: 115, turn: 0, x: 0, y: 0 } }));
+    expect([...changedParts(edits)]).toEqual(["agents.change.avatar"]);
+  });
+});
+
 describe("saveAgentEdits", () => {
   const write = vi.mocked(writeAgent);
 
@@ -299,26 +333,27 @@ describe("saveAgentEdits", () => {
       { kind: "rename", to: "rin-2" },
     ];
     expect(await saveAgentEdits("rin", edits, "fr")).toEqual({ ok: true });
-    expect(
-      write.mock.calls.map(([call, language]) => [argvOf(call.verb, call.input), language]),
-    ).toEqual([
+    expect(write.mock.calls.map(([call, language]) => [argvOfCall(call), language])).toEqual([
       [["agent", "set-color", "--name=rin", "--value=#fca5a5"], "fr"],
       [["agent", "rename", "--name=rin", "--new-name=rin-2"], "fr"],
     ]);
   });
 
-  it("stops at the first refused edit and returns its refusal", async () => {
-    write.mockResolvedValueOnce({ ok: false, refused: "couleur invalide" });
+  it("stops at the first refused edit and says which one with its refusal", async () => {
+    write
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false, refused: "couleur invalide" });
     const outcome = await saveAgentEdits(
       "rin",
       [
+        { kind: "field", field: "description", value: "Relit tout" },
         { kind: "field", field: "color", value: "rouge" },
         { kind: "budget", sessionCost: 2 },
       ],
       "fr",
     );
-    expect(outcome).toEqual({ ok: false, refused: "couleur invalide" });
-    expect(write).toHaveBeenCalledTimes(1);
+    expect(outcome).toEqual({ ok: false, refused: "couleur invalide", refusedAt: 1 });
+    expect(write).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -357,25 +392,6 @@ describe("takenColors", () => {
   });
 });
 
-describe("agentHue", () => {
-  it.each([
-    ["#fca5a5", "rose"],
-    ["#fdba74", "amber"],
-    ["#5eead4", "teal"],
-    ["#f0abfc", "fuchsia"],
-  ])("names the hue of the preset %s as %s", (color, hue) => {
-    expect(agentHue(color)).toBe(hue);
-  });
-
-  it("names the hue whatever the letter case", () => {
-    expect(agentHue("#5EEAD4")).toBe("teal");
-  });
-
-  it("gives no hue to a colour outside the presets", () => {
-    expect(agentHue("#123456")).toBeUndefined();
-  });
-});
-
 describe("preset colours and theme tokens", () => {
   const themeCss = readFileSync(new URL("../theme.css", import.meta.url), "utf8");
   const darkBlock = themeCss.slice(
@@ -389,10 +405,8 @@ describe("preset colours and theme tokens", () => {
     ]),
   );
 
-  it("matches the dark theme token of the same hue for every preset", () => {
-    for (const color of colorPresets) {
-      expect(darkHues[`hue-${agentHue(color)}`], color).toBe(color);
-    }
+  it("offers only colours that are a hue of the dark theme", () => {
+    expect(Object.values(darkHues)).toEqual(expect.arrayContaining([...colorPresets]));
   });
 });
 
@@ -465,17 +479,6 @@ describe("followBotDrafts", () => {
     const typing = { ...shown, persona: "en cours de saisie" };
     const other = { ...profile, name: "autre", soul: "calme" };
     expect(followBotDrafts(typing, profile, other).persona).toBe("calme");
-  });
-});
-
-describe("engineValuesOf", () => {
-  it("reads the engine fields of a profile, the budget as its input text", () => {
-    expect(engineValuesOf({ ...profile, sessionCostBudget: 0 })).toEqual({
-      model: "sonnet-5-5",
-      fallbackModel: "grok-4",
-      host: "build1",
-      budget: "",
-    });
   });
 });
 

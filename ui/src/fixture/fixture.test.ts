@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { followEvents, runCommand, startDaemon } from "../daemon";
 import { parseAccountFallback } from "../model/accountFallback";
 import { agentTabs } from "../model/agentTabs";
+import { pickAvatarFile } from "../model/avatarFile";
 import { brandMarkOf } from "../model/brandMark";
 import type { UIBundle } from "../model/contributions";
 import { parseHealth } from "../model/health";
@@ -11,10 +12,12 @@ import { parseRevisionRead } from "../model/profileSync";
 import { parseUsageLimits } from "../model/providers";
 import { buildSettings } from "../model/registry";
 import { parseDailySpend, spendSince } from "../model/spend";
+import { isPlainSvg } from "../model/svgPlain";
 import { elapsedSince } from "../model/time";
 import type { ZoomLevel } from "../model/zoom";
 import type { SessionRow } from "../protocol/types";
 import { validateSessionRow } from "../protocol/validators";
+import { hiddenAppIds } from "./apps";
 import { clockStoppedAt } from "./clock";
 import { loadFixture } from "./gate";
 import { acceptZoom, currentFixture, fixtureOf } from "./mode";
@@ -32,6 +35,7 @@ const bridge = vi.hoisted(() => ({
     handOverFiles: vi.fn(),
     discardFiles: vi.fn(),
     imageFiles: vi.fn(),
+    pickAvatarFile: vi.fn(),
   },
 }));
 
@@ -288,6 +292,14 @@ describe("startDaemon et followEvents en mode fixture", () => {
   });
 });
 
+describe("choix d'une image d'agent en mode fixture", () => {
+  it("rend aucun fichier sans ouvrir la fenêtre de choix", async () => {
+    enterFidelityFixture();
+    expect(await pickAvatarFile("Choisir une image", "Images")).toEqual({ ok: true, file: null });
+    expect(daemonCalls()).toEqual([]);
+  });
+});
+
 describe("sidebar de la revue Revue.dc.html en fixture", () => {
   function sessionListOf(reply: string | undefined): SessionRow[] {
     if (reply === undefined) {
@@ -431,6 +443,17 @@ describe("sidebar de la revue Revue.dc.html en fixture", () => {
       "telegram",
     ]) {
       expect(brandMarkOf(bundles, kind), kind).not.toBeNull();
+    }
+  });
+
+  it("donne une icône de rail et une marque lisibles aux apps du sélecteur", () => {
+    const bundles = bundlesOf(fixtureScreens.SurfacePicker?.replies["ui contributions --json"]);
+    for (const kind of ["mail", "calendar", "linear", "notion", "discord"]) {
+      expect(brandMarkOf(bundles, kind), kind).not.toBeNull();
+    }
+    for (const kind of hiddenAppIds) {
+      const [icon] = Object.values(bundles.find((bundle) => bundle.kind === kind)?.icons ?? {});
+      expect(isPlainSvg(icon ?? ""), kind).toBe(true);
     }
   });
 });

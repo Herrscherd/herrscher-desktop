@@ -8,6 +8,7 @@ import type {
 } from "../protocol/types";
 import { validateSessionRow } from "../protocol/validators";
 import { sessions } from "../verbs/families";
+import { type FollowPlace, followPlacesOf } from "./followPlace";
 import { type ChecksState, type ChecksTone, checksTone, type PullRequestState } from "./pr";
 import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
@@ -89,11 +90,12 @@ export interface Session {
   activity?: string;
   taskDone?: boolean;
   previousAgentsTotal?: number;
+  follows?: FollowPlace[];
 }
 
 type AnnouncedFields = Pick<
   Session,
-  "openPullRequests" | "role" | "activity" | "taskDone" | "previousAgentsTotal"
+  "openPullRequests" | "role" | "activity" | "taskDone" | "previousAgentsTotal" | "follows"
 >;
 
 function instant(value: string | undefined): number | null {
@@ -166,12 +168,14 @@ function announcedOf(row: Row): AnnouncedFields {
   const openPullRequests = positiveNumber(row, "openPullRequests");
   const activity = text(row, "activity");
   const previousAgentsTotal = positiveNumber(row, "previousAgentsTotal");
+  const follows = followPlacesOf(row);
   return {
     ...(openPullRequests === 0 ? {} : { openPullRequests }),
     ...(row.role === "review" ? { role: "review" } : {}),
     ...(activity === "" ? {} : { activity }),
     ...(row.taskDone === true ? { taskDone: true } : {}),
     ...(previousAgentsTotal === 0 ? {} : { previousAgentsTotal }),
+    ...(follows.length === 0 ? {} : { follows }),
   };
 }
 

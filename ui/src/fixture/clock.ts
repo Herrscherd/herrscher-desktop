@@ -22,6 +22,6 @@ export function clockStoppedAt(nowMs: number, base: DateConstructor): DateConstr
   });
 }
 
-export function stopClock(): void {
-  globalThis.Date = clockStoppedAt(fixtureNowMs, Date);
+export function stopClock(nowMs: number = fixtureNowMs): void {
+  globalThis.Date = clockStoppedAt(nowMs, Date);
 }
