@@ -25,7 +25,7 @@ const whole = $derived(!header && !footer && !dock);
     {#if header}
       <div class="head">{@render header()}</div>
     {/if}
-    <div class="body" class:flush style:gap={gapCss}>{@render children()}</div>
+    <div class="body" class:flush>{@render children()}</div>
     {#if footer}
       <div class="foot">{@render footer()}</div>
     {/if}
@@ -73,22 +73,19 @@ const whole = $derived(!header && !footer && !dock);
     flex: none;
   }
 
-  .side.whole,
-  .body {
-    display: flex;
-    flex-direction: column;
-    overflow-x: hidden;
+  .side.whole {
     overflow-y: auto;
     padding: var(--space-12) var(--space-14);
   }
 
-  .side.whole > :global(*),
-  .body > :global(*) {
+  .side.whole > :global(*) {
     flex: none;
   }
 
   .body {
     flex: 1 1 auto;
+    overflow-y: auto;
+    padding: var(--space-12) var(--space-14);
   }
 
   .side.whole.flush,
