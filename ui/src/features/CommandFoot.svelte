@@ -1,12 +1,13 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Check, Copy, Icon, IconButton, Stack, Terminal, Text } from "../lib/ui";
+import { Check, Copy, Icon, IconButton, type IconGlyph, Stack, Terminal, Text } from "../lib/ui";
 
 interface Props {
   command: string;
+  glyph?: IconGlyph;
 }
 
-let { command }: Props = $props();
+let { command, glyph = Terminal }: Props = $props();
 
 const { t } = useLocale();
 let copied = $state<string | null>(null);
@@ -21,7 +22,7 @@ async function copy() {
 }
 </script>
 
-<Icon glyph={Terminal} size={13} tone="di" />
+<Icon {glyph} size={13} tone="di" />
 <Stack grow>
   <Text size="xs" tone="di" mono truncate title={command}>{command}</Text>
 </Stack>

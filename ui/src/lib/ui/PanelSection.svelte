@@ -54,4 +54,8 @@ const titleId = $props.id();
   .title.spaced {
     margin-top: var(--space-10);
   }
+
+  .first .title {
+    margin-top: 0;
+  }
 </style>

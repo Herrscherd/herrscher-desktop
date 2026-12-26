@@ -9,11 +9,12 @@ import { agentDelete } from "../verbs/catalog";
 interface Props {
   name: string;
   isDefault: boolean;
+  onengine: () => void;
   onsaved: () => void;
   ondeleted: (name: string) => void;
 }
 
-let { name, isDefault, onsaved, ondeleted }: Props = $props();
+let { name, isDefault, onengine, onsaved, ondeleted }: Props = $props();
 
 const { language, t } = useLocale();
 let open = $state(false);
@@ -50,6 +51,11 @@ function askDeletion() {
   deleting = true;
 }
 
+function editEngine() {
+  close();
+  onengine();
+}
+
 async function makeDefault() {
   await write(() => saveAgentEdits(name, [{ kind: "default", on: true }], language), onsaved);
   open = refusal !== null;
@@ -68,6 +74,7 @@ function remove() {
   glyphSize={14}
   {refusal}
   actions={[
+    { label: t("agents.menu.engine"), onselect: editEngine },
     {
       label: t(isDefault ? "agents.menu.isDefault" : "agents.menu.makeDefault"),
       disabled: isDefault || busy,

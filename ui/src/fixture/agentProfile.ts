@@ -9,9 +9,11 @@ import {
   avatarVersionsCall,
   bareStudio,
   sharedSoulsCall,
+  soulHistoryCall,
   soulTemplatesCall,
 } from "../model/agentStudio";
 import type { AvatarFrame } from "../model/avatarFrame";
+import type { FixtureOverlay } from "../model/fixtureOverlay";
 import type { SessionRow } from "../protocol/types";
 import { lineOf, replyTo } from "./calls";
 import { verb, verbParam } from "./daemonVerbs";
@@ -81,6 +83,60 @@ const soulTemplates = [
   "Artiste",
   "Support",
 ].map((name) => ({ name, soul: "" }));
+
+const draftSoul = `# Rin
+
+Tu relis le travail des autres agents avant qu’il parte en PR.
+Tu parles à Shan en français, sans détour.
+
+## Ton
+Directe et brève. Un constat, sa preuve, la correction.
+
+## Ce que tu fais
+- Tu lis le diff entier, jamais un résumé.
+- Tu cites le fichier et la ligne de chaque constat.
+- Tu classes : bloquant, à corriger, à discuter.
+- Tu relances les tests avant de dire que c’est vert.
+
+## Ce que tu ne fais pas
+- Tu ne pousses jamais de commit.
+- Tu ne fusionnes rien sans l’accord de Shan.`;
+
+const savedSoul = draftSoul
+  .replace("Tu parles à Shan en français, sans détour.", "Tu parles à Shan en français.")
+  .replace(
+    "- Tu relances les tests avant de dire que c’est vert.",
+    "- Tu relances les tests avant de conclure.",
+  );
+
+const sharedSoul = `Shan, développeur, VSK Studio.
+Réponses en français, sans tiret long.
+Aucun commentaire dans le code.`;
+
+const soulVersions = [
+  { soul: savedSoul, createdAt: "2026-12-02T09:20:00Z" },
+  {
+    soul: savedSoul.replace("Directe et brève.", "Directe."),
+    createdAt: "2026-11-18T16:45:00Z",
+  },
+];
+
+const soulFacts = {
+  soul: savedSoul,
+  model: "grok-4",
+  fallbackVendor: "claude",
+  fallbackModel: "claude-sonnet-5-5",
+  host: "build1",
+  sessionCostBudget: 3,
+  soulSessions: [{ name: "inventaire-protocole", title: "Inventaire du protocole" }],
+  delivered: [
+    { path: ".claude/CLAUDE.md", source: "SOUL.md", includes: ["@USER.md"] },
+    { path: "AGENTS.md", source: "SOUL.md", readers: ["codex", "grok"] },
+    { path: ".mcp.json", servers: 3 },
+    { path: ".claude/settings.json", permission: "acceptEdits" },
+  ],
+  reviews: ["Companion", "Neublox"],
+};
 
 const agents = [
   {
@@ -183,6 +239,18 @@ const verbs = [
   ]),
   verb(["soul", "shared"], "lister les âmes partagées"),
   verb(["soul", "templates"], "lister les modèles d’âmes"),
+  verb(["agent", "set-soul"], "changer l’âme d’un agent", [
+    { ...nameParam, Operand: true },
+    verbParam("soul", "texte de l’âme", true),
+  ]),
+  verb(["agent", "soul", "history"], "lister les versions d’une âme", [nameParam]),
+  verb(["agent", "soul", "write"], "écrire une âme à partir d’une phrase", [
+    verbParam("prompt", "ce que l’âme doit dire", true),
+    verbParam("soul", "âme à réécrire", false),
+  ]),
+  verb(["session", "relaunch"], "relancer une session avec l’âme actuelle de son agent", [
+    verbParam("name", "nom de la session", true),
+  ]),
   verb(["images", "list"], "lister les banques d’images"),
   verb(["images", "search"], "chercher dans une banque"),
   verb(["images", "content"], "lire une image de la banque"),
@@ -200,7 +268,13 @@ function contentReplies(): Replies {
   );
 }
 
-export function agentProfileScreen(basis: AgentProfileBasis): FixtureScreen {
+interface AgentScene {
+  overlay: FixtureOverlay;
+  replies?: Replies;
+  profile?: object;
+}
+
+function agentScreen(basis: AgentProfileBasis, scene: AgentScene): FixtureScreen {
   const profile = {
     ...basis.profile,
     description: savedDescription,
@@ -212,16 +286,16 @@ export function agentProfileScreen(basis: AgentProfileBasis): FixtureScreen {
     sessionCount: 38,
     memoryCount: 41,
     visibility: `org:${organisation}`,
-    botIdentities: [{ gateway: "discord", handle: agent, push: true, renamesPerHour: 2 }],
+    botIdentities: [
+      { gateway: "discord", handle: agent, push: true, renamesPerHour: 2, place: organisation },
+    ],
+    ...scene.profile,
   };
   return {
     kind: "view",
     view: "agents",
     nowMs: Date.parse("2026-12-16T14:03:00Z"),
-    overlay: {
-      agent,
-      agentDraft: { avatar: draftImage, description: draftDescription, color: basis.color },
-    },
+    overlay: { agent, ...scene.overlay },
     replies: {
       ...basis.sessionReplies([
         basis.sessionOf("refonte-api", "Companion", 286),
@@ -242,9 +316,26 @@ export function agentProfileScreen(basis: AgentProfileBasis): FixtureScreen {
       "agent show --name=Rin --json": JSON.stringify(profile),
       ...replyTo(avatarTriesCall(agent), tries),
       ...replyTo(avatarVersionsCall(agent), versions),
-      ...replyTo(sharedSoulsCall, [{ name: "USER.md" }]),
+      ...replyTo(sharedSoulsCall, [{ name: "USER.md", soul: sharedSoul }]),
       ...replyTo(soulTemplatesCall, soulTemplates),
       ...contentReplies(),
+      ...scene.replies,
     },
   };
+}
+
+export function agentProfileScreen(basis: AgentProfileBasis): FixtureScreen {
+  return agentScreen(basis, {
+    overlay: {
+      agentDraft: { avatar: draftImage, description: draftDescription, color: basis.color },
+    },
+  });
+}
+
+export function agentSoulScreen(basis: AgentProfileBasis): FixtureScreen {
+  return agentScreen(basis, {
+    overlay: { agentTab: "soul", agentDraft: { soul: draftSoul } },
+    profile: soulFacts,
+    replies: replyTo(soulHistoryCall(agent), soulVersions),
+  });
 }

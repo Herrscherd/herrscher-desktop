@@ -1,5 +1,5 @@
 import { callOf, displayLine, operandLine, type PluginCall, pluginCall } from "../verbs/call";
-import { agentFieldVerbs } from "../verbs/catalog";
+import { agentFieldVerbs, agentSetSoul } from "../verbs/catalog";
 import { type AvatarFrame, frameParams, sameFrame } from "./avatarFrame";
 import { bankImageOf } from "./avatarSource";
 import { type DaemonVerb, verbAt } from "./commands";
@@ -17,6 +17,9 @@ const paths = {
   botIdentity: ["agent", "set-bot-identity"],
   sharedSouls: ["soul", "shared"],
   soulTemplates: ["soul", "templates"],
+  soulHistory: ["agent", "soul", "history"],
+  soulWrite: ["agent", "soul", "write"],
+  relaunch: ["session", "relaunch"],
 } as const;
 
 const bankOperations = ["list", "search", "content"];
@@ -27,6 +30,7 @@ export interface AgentStudio {
   announced: ReadonlySet<StudioCapability>;
   banks: readonly string[];
   positionalAvatar: boolean;
+  positionalSoul: boolean;
 }
 
 export interface AvatarTries {
@@ -45,6 +49,12 @@ export interface AvatarVersion {
 export interface SharedSoul {
   name: string;
   agents: number | null;
+  soul: string;
+}
+
+export interface SoulVersion {
+  soul: string;
+  createdAt: string;
 }
 
 export interface SoulTemplate {
@@ -56,6 +66,7 @@ export const bareStudio: AgentStudio = {
   announced: new Set(),
   banks: [],
   positionalAvatar: false,
+  positionalSoul: false,
 };
 
 function banksOf(verbs: readonly DaemonVerb[]): string[] {
@@ -65,6 +76,10 @@ function banksOf(verbs: readonly DaemonVerb[]): string[] {
   );
 }
 
+function takesOperands(verbs: readonly DaemonVerb[], path: readonly string[]): boolean {
+  return verbAt(verbs, path)?.params.some((param) => param.operand) ?? false;
+}
+
 export function studioOf(verbs: readonly DaemonVerb[]): AgentStudio {
   const capabilities = Object.keys(paths) as StudioCapability[];
   return {
@@ -72,8 +87,8 @@ export function studioOf(verbs: readonly DaemonVerb[]): AgentStudio {
       capabilities.filter((capability) => verbAt(verbs, paths[capability]) !== null),
     ),
     banks: banksOf(verbs),
-    positionalAvatar:
-      verbAt(verbs, agentFieldVerbs.avatar.path)?.params.some((param) => param.operand) ?? false,
+    positionalAvatar: takesOperands(verbs, agentFieldVerbs.avatar.path),
+    positionalSoul: takesOperands(verbs, agentSetSoul.path),
   };
 }
 
@@ -130,6 +145,24 @@ export function setAvatarLine(studio: AgentStudio, name: string, avatar: string)
     : displayLine(callOf(agentFieldVerbs.avatar, { name, value: avatar }));
 }
 
+export function setSoulLine(studio: AgentStudio, name: string): string {
+  return studio.positionalSoul
+    ? operandLine([...agentSetSoul.path, name])
+    : displayLine(pluginCall(agentSetSoul.path, { name }, false));
+}
+
+export function soulHistoryCall(name: string): PluginCall {
+  return pluginCall(paths.soulHistory, { name }, true);
+}
+
+export function soulWriteCall(prompt: string, soul: string): PluginCall {
+  return pluginCall(paths.soulWrite, { prompt, ...(soul === "" ? {} : { soul }) }, true);
+}
+
+export function relaunchCall(session: string): PluginCall {
+  return pluginCall(paths.relaunch, { name: session }, false);
+}
+
 export function parseTries(json: string): AvatarTries | null {
   const decoded = decodeJson(json);
   return isRow(decoded)
@@ -167,8 +200,22 @@ export function parseStoredAvatar(json: string): string | null {
 export function parseSharedSouls(json: string): SharedSoul[] | null {
   return rowsOf(json, (row) => {
     const name = text(row, "name");
-    return name === "" ? null : { name, agents: optionalCount(row, "agents") };
+    return name === ""
+      ? null
+      : { name, agents: optionalCount(row, "agents"), soul: text(row, "soul") };
   });
+}
+
+export function parseSoulHistory(json: string): SoulVersion[] | null {
+  return rowsOf(json, (row) => {
+    const soul = text(row, "soul");
+    return soul === "" ? null : { soul, createdAt: text(row, "createdAt") };
+  });
+}
+
+export function parseWrittenSoul(json: string): string | null {
+  const decoded = decodeJson(json);
+  return isRow(decoded) ? text(decoded, "soul") || null : null;
 }
 
 export function parseSoulTemplates(json: string): SoulTemplate[] | null {

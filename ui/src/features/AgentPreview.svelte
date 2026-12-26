@@ -1,5 +1,4 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   BubbleGlyph,
@@ -35,10 +34,9 @@ interface Props {
   stacked: boolean;
   onlink: () => void;
   onchange: (changes: Partial<AgentValues>) => void;
-  children?: Snippet | undefined;
 }
 
-let { profile, values, gateways, checks, studio, stacked, onlink, onchange, children }: Props = $props();
+let { profile, values, gateways, checks, studio, stacked, onlink, onchange }: Props = $props();
 
 const { t } = useLocale();
 const avatar = $derived(values.avatar.trim());
@@ -62,8 +60,7 @@ const troubles = $derived(
     <Spacer />
     <Text size="xs" tone="di">{t("agents.side.hint")}</Text>
   {/snippet}
-  {@render children?.()}
-  <PanelSection title={t("agents.side.inHerrscher")} airy first={children === undefined}>
+  <PanelSection title={t("agents.side.inHerrscher")} airy first>
     <Stack direction="row" align="center" gap={2} highlight paddingCss="var(--space-7) var(--space-8)">
       <AgentMonogram name={values.name} color={values.color} avatar={avatar} frame={values.avatarFrame} />
       <Stack direction="column" grow>

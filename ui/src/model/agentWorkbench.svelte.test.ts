@@ -282,7 +282,13 @@ describe("pendant un enregistrement", () => {
   });
 
   it("garde ce qui est choisi dans un sélecteur comme ce qui est tapé", async () => {
-    const identity = { gateway: "discord", handle: "rin", push: false, renamesPerHour: null };
+    const identity = {
+      gateway: "discord",
+      handle: "rin",
+      push: false,
+      renamesPerHour: null,
+      place: "",
+    };
     const host = daemonWith(agentProfile({ name: "rin", botIdentities: [identity] }));
     const { change, save, values } = await opened("rin");
     const sent = {
@@ -354,7 +360,13 @@ describe("pendant un enregistrement", () => {
 
 describe("un seul chemin d'enregistrement", () => {
   it("envoie ensemble le moteur, l'âme et l'image des bots", async () => {
-    const identity = { gateway: "discord", handle: "rin", push: false, renamesPerHour: null };
+    const identity = {
+      gateway: "discord",
+      handle: "rin",
+      push: false,
+      renamesPerHour: null,
+      place: "",
+    };
     const host = daemonWith(agentProfile({ name: "rin", botIdentities: [identity] }));
     const { workbench, change, save } = await opened("rin");
     change({ host: "build1", soul: "# Rin", botPushes: { discord: true } });

@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { ListItem, Separator, Stack, Tabs, Text } from "../lib/ui";
-import { type AgentProfile, gatewaysOf } from "../model/agentProfile";
+import { Button, Dialog, Kbd, ListItem, Separator, Stack, Tabs, Text } from "../lib/ui";
+import { type AgentProfile, gatewaysOf, soulHoldersOf } from "../model/agentProfile";
 import type { AgentStudio } from "../model/agentStudio";
 import type { AgentOption } from "../model/agents";
 import type { AgentTab } from "../model/agentTabs";
@@ -26,7 +26,10 @@ import AgentSaveBar from "./AgentSaveBar.svelte";
 import AgentSkills from "./AgentSkills.svelte";
 import AgentTools from "./AgentTools.svelte";
 import DuplicateAgent from "./DuplicateAgent.svelte";
+import FollowingSouls from "./FollowingSouls.svelte";
+import SoulAside from "./SoulAside.svelte";
 import SoulEditor from "./SoulEditor.svelte";
+import SoulSessions from "./SoulSessions.svelte";
 import TabState from "./TabState.svelte";
 
 interface Props {
@@ -69,7 +72,9 @@ const profile = $derived(workbench.profile);
 
 const { language, t } = useLocale();
 let duplicating = $state(false);
+let editingEngine = $state(false);
 
+const sessionCount = $derived(profile.value?.sessionCount ?? sessions.length);
 const checks = daemonResource(() => health.readGatewayChecks(language), { online: () => daemonOnline });
 const registryRead = daemonResource(() => loadMCPRegistry(language).then(readingOfListing), { online: () => daemonOnline });
 const skillsRead = daemonResource(() => loadSkills(language).then(readingOfListing), { online: () => daemonOnline });
@@ -99,7 +104,7 @@ const tabs = $derived.by((): { id: AgentTab; label: string; count?: number }[] =
   { id: "skills", label: t("agents.tab.skills"), ...countOf(skills?.ok ? skills.items.length : undefined) },
   { id: "memory", label: t("agents.tab.memory"), ...countOf(profile.value?.memoryCount ?? undefined) },
   { id: "bots", label: t("agents.tab.bots"), count: linkedGateways },
-  { id: "sessions", label: t("agents.tab.sessions"), count: profile.value?.sessionCount ?? sessions.length },
+  { id: "sessions", label: t("agents.tab.sessions"), count: sessionCount },
 ]);
 
 let viewportWidth = $state(window.innerWidth);
@@ -121,6 +126,13 @@ const barShown = $derived(
 
 const save = () => void workbench.save();
 
+async function persist(): Promise<boolean> {
+  if (workbench.pending?.dirty) {
+    await workbench.save();
+  }
+  return workbench.pending?.dirty === false;
+}
+
 function listingOf<T>(reading: Reading<T[]> | null): Listing<T> | null {
   if (reading === null) {
     return null;
@@ -138,19 +150,15 @@ function closeDuplicate(created: string | null) {
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
-{#snippet engine()}
-  {#if load.state === "ready"}
-    <AgentEngineCard profile={load.profile} values={load.pending.values} onchange={load.draft.change} />
-  {/if}
-{/snippet}
-
 <Stack direction="column" align="stretch" grow gapCss="normal" scrollY={panelBelow} fid="agent-detail">
   <AgentHeader
     {agent}
     profile={profile.value}
+    {sessionCount}
     compact={panelBelow}
     onduplicate={() => { duplicating = true; }}
     onsession={() => onnewsession(name)}
+    onengine={() => { editingEngine = true; }}
     onsaved={() => void workbench.refresh()}
     ondeleted={(deleted) => void workbench.deleted(deleted)}
   />
@@ -224,14 +232,45 @@ function closeDuplicate(created: string | null) {
               onchange={(soul) => load.draft.change({ soul })}
               oncancel={load.draft.clear}
               onsave={save}
-            />
+              {studio}
+              online={daemonOnline}
+            >
+              {#snippet shared()}
+                <FollowingSouls {studio} online={daemonOnline} />
+              {/snippet}
+              {#snippet notice()}
+                {#if load.state === "ready"}
+                  <SoulSessions
+                    name={load.profile.name}
+                    sessions={soulHoldersOf(load.profile, sessions)}
+                    {studio}
+                    online={daemonOnline}
+                    {persist}
+                    onrelaunched={() => void workbench.refresh()}
+                  />
+                {/if}
+              {/snippet}
+            </SoulEditor>
           {/if}
         </Stack>
         {#if load.state === "ready" && barShown}
           <AgentSaveBar pending={load.pending} saving={load.draft.saving} oncancel={load.draft.clear} onsave={save} />
         {/if}
       </Stack>
-      {#if load.state === "ready"}
+      {#if load.state === "ready" && tab === "soul"}
+        <SoulAside
+          profile={load.profile}
+          values={load.pending.values}
+          {gateways}
+          checks={gatewayChecks}
+          {studio}
+          {health}
+          online={daemonOnline}
+          stacked={panelBelow}
+          onlink={() => { tab = "bots"; }}
+          onchange={load.draft.change}
+        />
+      {:else if load.state === "ready"}
         <AgentPreview
           profile={load.profile}
           values={load.pending.values}
@@ -241,7 +280,6 @@ function closeDuplicate(created: string | null) {
           stacked={panelBelow}
           onlink={() => { tab = "bots"; }}
           onchange={load.draft.change}
-          children={tab === "soul" ? engine : undefined}
         />
       {/if}
     </Stack>
@@ -249,4 +287,16 @@ function closeDuplicate(created: string | null) {
 </Stack>
 {#if duplicating && load.state === "ready"}
   <DuplicateAgent profile={load.profile} {taken} onclose={closeDuplicate} />
+{/if}
+{#if editingEngine && load.state === "ready"}
+  <Dialog compact title={t("agents.engine.edit", { name: load.profile.name })} closeLabel={t("agents.create.close")} onclose={() => { editingEngine = false; }}>
+    {#snippet hints()}
+      <Kbd>{t("keys.escape")}</Kbd>
+    {/snippet}
+    <AgentEngineCard profile={load.profile} values={load.pending.values} onchange={load.draft.change} />
+    {#snippet footer()}
+      <Text size="xs" tone="di" grow>{t("agents.engine.pendingHint")}</Text>
+      <Button variant="primary" size="sm" loose onclick={() => { editingEngine = false; }}>{t("agents.engine.done")}</Button>
+    {/snippet}
+  </Dialog>
 {/if}

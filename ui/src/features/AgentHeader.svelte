@@ -10,21 +10,22 @@ import AgentMonogram from "./AgentMonogram.svelte";
 interface Props {
   agent: AgentOption;
   profile: AgentProfile | null;
+  sessionCount: number;
   compact: boolean;
   onduplicate: () => void;
   onsession: () => void;
+  onengine: () => void;
   onsaved: () => void;
   ondeleted: (name: string) => void;
 }
 
-let { agent, profile, compact, onduplicate, onsession, onsaved, ondeleted }: Props = $props();
+let { agent, profile, sessionCount, compact, onduplicate, onsession, onengine, onsaved, ondeleted }: Props = $props();
 
 const { language, t } = useLocale();
 const name = $derived(agent.name);
 const created = $derived(shortDate(profile?.createdAt ?? "", language));
-const sessionCount = $derived(profile?.sessionCount ?? null);
 const sessions = $derived(
-  sessionCount === null
+  profile === null
     ? null
     : t(sessionCount === 1 ? "agents.sessionCount.one" : "agents.sessionCount.many", { count: sessionCount }),
 );
@@ -57,6 +58,6 @@ const origin = $derived(
     {t("agents.session.with", { name })}
   </Button>
   {#if profile !== null}
-    <AgentMenu {name} isDefault={profile.isDefault} {onsaved} {ondeleted} />
+    <AgentMenu {name} isDefault={profile.isDefault} {onengine} {onsaved} {ondeleted} />
   {/if}
 </Stack>

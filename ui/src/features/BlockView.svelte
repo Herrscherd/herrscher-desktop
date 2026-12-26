@@ -23,7 +23,6 @@ import { confirmationText, mayStartAction, needsConfirmation } from "../model/bl
 import { Feed, type FeedState, feedKey } from "../model/blockFeed";
 import { formatValue } from "../model/blockFormat";
 import { linkTarget } from "../model/blockLinks";
-import { type Inline, type MarkdownBlock, parseMarkdown } from "../model/blockMarkdown";
 import { readPointer, resolveParams, type Scope, textOfValue } from "../model/blockRefs";
 import { pluginText } from "../model/blockText";
 import { actionOutcome, type ToastTone } from "../model/blockToasts";
@@ -33,6 +32,7 @@ import { patchLines } from "../model/review";
 import { isRow, type Row } from "../model/wire";
 import { pluginCall, pluginReply } from "../verbs/call";
 import BlockView from "./BlockView.svelte";
+import MarkdownBlocks from "./MarkdownBlocks.svelte";
 
 interface Props {
   kind: string;
@@ -96,7 +96,6 @@ const items = $derived(Array.isArray(source) ? source.filter(isRow) : []);
 const rowPositions = $derived(new Map(items.map((row, index): [Row, number] => [row, index])));
 const declaredText = $derived(pluginLabel(node.text));
 const bodyText = $derived(declaredText !== "" ? declaredText : (textOfValue(source) ?? ""));
-const markdownBlocks = $derived<MarkdownBlock[]>(node.type === "markdown" ? parseMarkdown(bodyText) : []);
 const emptyMessage = $derived(pluginLabel(node.empty) || t("blocks.emptyDefault"));
 const tabItems = $derived(
   node.children.map((child, index) => ({
@@ -175,13 +174,6 @@ function cellText(row: Row, key: string): string {
 function rowKeyOf(row: Row): string {
   return String(rowPositions.get(row) ?? -1);
 }
-
-function headingTag(level: 1 | 2 | 3): "h1" | "h2" | "h3" {
-  if (level === 1) {
-    return "h1";
-  }
-  return level === 2 ? "h2" : "h3";
-}
 </script>
 
 {#snippet fieldRows(row: unknown, fields: FieldNode[])}
@@ -200,20 +192,6 @@ function headingTag(level: 1 | 2 | 3): "h1" | "h2" | "h3" {
       {/each}
     </Stack>
   {/if}
-{/snippet}
-
-{#snippet inlineRuns(inlines: Inline[])}
-  {#each inlines as run, index (index)}
-    {#if run.kind === "strong"}
-      <Text as="strong" weight={600} tone="fg">{run.text}</Text>
-    {:else if run.kind === "em"}
-      <Text italic>{run.text}</Text>
-    {:else if run.kind === "code"}
-      <Text mono>{run.text}</Text>
-    {:else}
-      <Text>{run.text}</Text>
-    {/if}
-  {/each}
 {/snippet}
 
 {#if !isKnownBlockType(node.type)}
@@ -298,30 +276,7 @@ function headingTag(level: 1 | 2 | 3): "h1" | "h2" | "h3" {
   </Stack>
 {:else if node.type === "markdown"}
   <Stack gap={2}>
-    {#each markdownBlocks as block, index (index)}
-      {#if block.kind === "heading"}
-        <Text as={headingTag(block.level)} size={block.level === 1 ? "lg" : "base"} weight={600} tone="fg">
-          {@render inlineRuns(block.inlines)}
-        </Text>
-      {:else if block.kind === "paragraph"}
-        <Text as="p" size="base" tone="fg">
-          {@render inlineRuns(block.inlines)}
-        </Text>
-      {:else}
-        <Stack gap={1}>
-          {#each block.items as item, itemIndex (itemIndex)}
-            <Stack direction="row" gap={2} align="start">
-              <Text tone="mu">•</Text>
-              <Stack grow>
-                <Text tone="fg">
-                  {@render inlineRuns(item)}
-                </Text>
-              </Stack>
-            </Stack>
-          {/each}
-        </Stack>
-      {/if}
-    {/each}
+    <MarkdownBlocks source={bodyText} />
     {@render actionRow()}
   </Stack>
 {:else if node.type === "diff"}

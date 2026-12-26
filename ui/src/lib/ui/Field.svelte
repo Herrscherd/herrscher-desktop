@@ -73,6 +73,11 @@ let {
     font-size: var(--fs-12);
   }
 
+  .field.compact.tall {
+    height: 26px;
+    min-height: 26px;
+  }
+
   .field.flow {
     display: flex;
     align-items: center;

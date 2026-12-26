@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Field, SectionLabel, Stack, Text, TextField } from "../lib/ui";
+import { Field, Stack, Text, TextField } from "../lib/ui";
 import {
   type AgentValues,
   clearsFallbackModel,
@@ -45,8 +45,7 @@ const clearsFallback = $derived(
 );
 </script>
 
-<Stack direction="column" gap={2} paddingCss="var(--space-12) var(--space-14)">
-  <SectionLabel full>{t("agents.engine.title")}</SectionLabel>
+<Stack direction="column" gap={2}>
   {#each rows as row (row.field)}
     <Field termWidth="118px" termTone="di" termSize="var(--engine-label-size)" term={t(row.label)}>
       <Stack direction="row" align="center" gapCss="var(--space-8)" grow>

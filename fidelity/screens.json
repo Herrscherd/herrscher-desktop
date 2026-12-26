@@ -181,6 +181,15 @@
       "maxPixelsDiffering": 5
     },
     {
+      "name": "ModeAgents",
+      "maquette": "design/maquettes/ModeAgents.dc.html",
+      "route": "/?fixture=ModeAgents",
+      "ready": "agent-detail",
+      "maquetteReady": "div.main",
+      "status": "conforme",
+      "maxPixelsDiffering": 9
+    },
+    {
       "name": "ReglagesExecution",
       "maquette": "design/maquettes/ReglagesExecution.dc.html",
       "route": "/?fixture=ReglagesExecution",

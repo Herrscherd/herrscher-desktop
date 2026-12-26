@@ -83,6 +83,7 @@ export {
   Ellipsis,
   ExternalLink,
   Eye,
+  Feather,
   FileCode,
   FileDiff,
   FilePen,
@@ -228,3 +229,4 @@ export const nativeIcons: Record<NativeIconName, IconGlyph> = {
   "message-square-text": MessageSquareTextGlyph,
   shapes: ShapesGlyph,
 };
+export { default as FilePenLine } from "./FilePenLineGlyph.svelte";

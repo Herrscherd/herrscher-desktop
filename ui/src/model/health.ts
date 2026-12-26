@@ -208,6 +208,7 @@ function parseCheck(value: unknown): HealthCheck | null {
 export interface KindCheck {
   name: string;
   displayName: string;
+  maker?: string;
   state: HealthState;
   detail: Notice | null;
   remedy: Notice | null;
@@ -225,6 +226,7 @@ function kindsOf(checks: HealthCheck[]): KindCheck[] {
       byName.set(check.name, {
         name: check.name,
         displayName: check.displayName,
+        ...(check.maker === undefined ? {} : { maker: check.maker }),
         state: check.state,
         detail: check.detail,
         remedy: check.remedy,
