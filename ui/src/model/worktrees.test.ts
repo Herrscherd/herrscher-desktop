@@ -31,6 +31,8 @@ const row: WorktreeRow = {
   head: "abc",
   dirty: false,
   merged: false,
+  size: null,
+  freeSince: null,
 };
 
 describe("parseWorktreeList", () => {
@@ -60,12 +62,20 @@ describe("parseWorktreeList", () => {
           head: "",
           dirty: false,
           merged: true,
+          size: 1288490189,
+          freeSince: 1797000000,
         },
       ],
     });
     const parsed = parseWorktreeList(json);
-    expect(parsed?.[0]).toMatchObject({ session: "s1", dirty: true, merged: null });
-    expect(parsed?.[1]).toMatchObject({ session: null, missing: true, merged: true });
+    expect(parsed?.[0]).toMatchObject({ session: "s1", dirty: true, merged: null, size: null });
+    expect(parsed?.[1]).toMatchObject({
+      session: null,
+      missing: true,
+      merged: true,
+      size: 1288490189,
+      freeSince: 1797000000,
+    });
   });
 
   it("returns null when the payload has no worktrees array or a row has no path", () => {
@@ -119,6 +129,14 @@ describe("parseBranches", () => {
         { name: "old", lastCommit: 5, checkedOut: false, ahead: null, behind: null, merged: true },
       ],
     });
+  });
+
+  it("reads when the repository was last fetched, and nothing when it never was", () => {
+    const fetchedAt = (reply: object) => parseBranches(JSON.stringify(reply))?.fetchedAt;
+    expect(fetchedAt({ fetchedAt: "2026-12-25T16:04:08Z" })).toBe(Date.UTC(2026, 11, 25, 16, 4, 8));
+    expect(fetchedAt({})).toBeUndefined();
+    expect(fetchedAt({ fetchedAt: "hier" })).toBeUndefined();
+    expect(fetchedAt({ fetchedAt: "0001-01-01T00:00:00Z" })).toBeUndefined();
   });
 
   it("keeps empty current and default when detached or unresolved", () => {

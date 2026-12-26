@@ -180,14 +180,14 @@ export function parseChecks(json: string): PullRequestCheck[] | null {
   );
 }
 
-export type PanelTab = "session" | "git" | "agents";
+export type PanelTab = "context" | "git" | "agents";
 
 export function pullRequestWatchTarget(
   tab: PanelTab,
   name: string,
   hasPullRequest: boolean,
 ): string | null {
-  return tab === "git" || (tab === "session" && hasPullRequest) ? name : null;
+  return tab === "git" || (tab === "context" && hasPullRequest) ? name : null;
 }
 
 export const pullRequestShowVerb = sessionPr.read("show", parsePullRequestShow, { json: true });

@@ -95,6 +95,8 @@ let { glyph, tone = "di", spin = false, aside, expanded = undefined, onclick = u
   }
 
   .aside {
+    display: inline-flex;
+    gap: var(--space-6);
     flex: none;
     font-size: var(--fs-11);
     color: var(--di);

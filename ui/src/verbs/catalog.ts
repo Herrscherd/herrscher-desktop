@@ -132,6 +132,7 @@ export const sessionCreate = sessions.act("create", {
     name: text(true),
     project: text(),
     base: text(),
+    branch: text(),
     model: text(),
     vendor: text(),
     effort: text(),

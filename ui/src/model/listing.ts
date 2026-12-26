@@ -4,6 +4,22 @@ export type Listing<T> = { ok: true; items: T[] } | { ok: false; failure: Failur
 
 export type Reading<T> = { ok: true; value: T } | { ok: false; failure: Failure };
 
+export type ListingState = "loading" | "unavailable" | "empty" | "listed";
+
+export function listingState(listing: Listing<unknown> | null): ListingState {
+  if (listing === null) {
+    return "loading";
+  }
+  if (!listing.ok) {
+    return "unavailable";
+  }
+  return listing.items.length === 0 ? "empty" : "listed";
+}
+
+export function itemsOf<T>(listing: Listing<T> | null): readonly T[] {
+  return listing?.ok ? listing.items : [];
+}
+
 export function readingOutcome<T>(
   outcome: CommandOutcome,
   parse: (text: string) => T | null,

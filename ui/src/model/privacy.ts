@@ -3,7 +3,7 @@ import { callOf, type VerbCall } from "../verbs/call";
 import { family, flag, number as numberParam, text as textParam } from "../verbs/declare";
 import { oneOf } from "./health";
 import { type Elapsed, elapsedSince } from "./time";
-import { decodeJson, isRow, type Row, text } from "./wire";
+import { decodeJson, instant, isRow, text } from "./wire";
 
 export const deviceStatuses = ["active", "expired", "revoked", "unknown"] as const;
 export type DeviceStatus = (typeof deviceStatuses)[number];
@@ -17,7 +17,6 @@ export type DeviceRoute = (typeof routes)[number];
 export const platforms = ["computer", "phone"] as const;
 export type DevicePlatform = (typeof platforms)[number];
 
-const zeroInstantPrefix = "0001-01-01T";
 const nanosecondsPerMillisecond = 1_000_000;
 
 export interface DeviceRow {
@@ -52,15 +51,6 @@ export interface ApprovalRequest {
   tool: string;
   subject: string;
   ageNanoseconds: number;
-}
-
-function instant(row: Row, key: string): number | null {
-  const value = text(row, key);
-  if (value === "" || value.startsWith(zeroInstantPrefix)) {
-    return null;
-  }
-  const milliseconds = Date.parse(value);
-  return Number.isNaN(milliseconds) ? null : milliseconds;
 }
 
 function parseDevice(value: unknown): DeviceRow | null {

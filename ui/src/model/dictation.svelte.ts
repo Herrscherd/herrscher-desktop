@@ -83,6 +83,7 @@ export class Dictation {
   cancel() {
     const recognizer = this.#recognizer;
     this.#release();
+    this.failure = null;
     recognizer?.abort();
   }
 

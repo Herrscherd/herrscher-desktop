@@ -212,9 +212,9 @@ onMount(() => {
               <Text tone="fg" size="md" weight={500} truncate>{project.name}</Text>
               <Spacer />
               <Text size="sm" tone="di" numeric>
-                {project.repos === 1
+                {project.repos.length === 1
                   ? t("firstRun.project.repoOne")
-                  : t("firstRun.project.repoMany", { count: project.repos })}
+                  : t("firstRun.project.repoMany", { count: project.repos.length })}
               </Text>
             </Stack>
           {/each}

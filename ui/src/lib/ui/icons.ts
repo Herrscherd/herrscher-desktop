@@ -53,9 +53,9 @@ export {
   ChevronLeft,
   ChevronRight,
   ChevronsUpDown,
+  ChevronUp,
   Circle,
   CircleAlert,
-  CircleCheck,
   CircleDashed,
   CircleDot,
   CirclePause,
@@ -83,6 +83,8 @@ export {
   FolderOpen,
   FolderTree,
   GitBranch,
+  GitBranchPlus,
+  GitCommitHorizontal as GitCommit,
   GitCompare,
   GitMerge,
   GitPullRequest,
@@ -142,6 +144,7 @@ export {
   Store,
   Tag,
   Terminal,
+  Trash2 as TrashGlyph,
   TriangleAlert,
   Undo2,
   Unplug,
@@ -156,6 +159,8 @@ export {
   X,
   ZoomIn,
 } from "@lucide/svelte";
+export { default as BookOpen } from "./BookOpenGlyph.svelte";
+export { default as CircleCheck } from "./CircleCheckGlyph.svelte";
 
 export const nativeIcons: Record<NativeIconName, IconGlyph> = {
   "message-square": MessageSquareGlyph,

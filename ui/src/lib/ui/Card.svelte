@@ -44,14 +44,15 @@ let {
   fontSize = undefined,
   children,
 }: Props = $props();
+const paddedOutside = $derived(row || (bare && header === undefined));
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip class:row data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:height={height} style:padding={row ? paddingCss : undefined} style:gap={row ? gapCss : undefined} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip class:row data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:height={height} style:padding={paddedOutside ? paddingCss : undefined} style:gap={row ? gapCss : undefined} {...group}>
   {#if header}
     <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
-  <div class="body" style:padding={row ? undefined : paddingCss} style:gap={row ? undefined : gapCss}>{@render children()}</div>
+  <div class="body" style:padding={paddedOutside ? undefined : paddingCss} style:gap={row ? undefined : gapCss}>{@render children()}</div>
 </div>
 
 <style>

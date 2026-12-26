@@ -4,7 +4,11 @@ import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   Button,
+  CircleDot,
+  GitBranch,
+  GitBranchPlus,
   Icon,
+  Kbd,
   Listbox,
   ListboxHeading,
   ListboxOption,
@@ -13,61 +17,105 @@ import {
   Picker,
   PickerSearch,
   RowWithAction,
+  Segmented,
+  Spacer,
   Stack,
   Text,
+  TrashGlyph,
 } from "../lib/ui";
-import { GitBranch } from "../lib/ui/icons";
 import { type BranchPickerStatus, branchListMessage } from "../model/branchChoices";
 import {
   type BranchGroupKind,
+  type BranchRow,
+  type BranchSources,
   branchGroups,
+  creatableBranch,
+  createRowIndex,
   knownBranches,
+  proposedIssue,
   resolveTypedBranch,
 } from "../model/branchSuggestions";
 import { fixtureOverlay } from "../model/fixtureOverlay";
-import { elapsedSince, elapsedText } from "../model/time";
-import {
-  type BranchList,
-  type BranchOption,
-  type LocalBranch,
-  worktreeDeleteBranchCall,
-} from "../model/worktrees";
+import type { ForgeIssue } from "../model/forge";
+import type { NewBranch } from "../model/newSession";
+import { type LocalBranch, withoutRemote, worktreeDeleteBranchCall } from "../model/worktrees";
 import type { VerbCall } from "../verbs/call";
+import BranchRowBody from "./BranchRowBody.svelte";
+import CodeRuns from "./CodeRuns.svelte";
 
 interface Props {
   value?: string;
-  branches: BranchList | null;
+  branch?: NewBranch | null;
+  shared?: boolean;
+  sources: BranchSources | null;
   status: BranchPickerStatus;
-  shared: boolean;
+  proposal: ForgeIssue | null;
   now: number;
+  sessionTitle: (name: string) => string;
   ondelete: (call: VerbCall) => void;
   onreopen: () => void;
 }
 
-let { value = $bindable(""), branches, status, shared, now, ondelete, onreopen }: Props = $props();
+let {
+  value = $bindable(""),
+  branch = $bindable(null),
+  shared = $bindable(false),
+  sources,
+  status,
+  proposal,
+  now,
+  sessionTitle,
+  ondelete,
+  onreopen,
+}: Props = $props();
 
 const { t } = useLocale();
 const uid = $props.id();
 const listId = `${uid}-list`;
-const openedByFixture = fixtureOverlay()?.branch ?? false;
+const overlay = fixtureOverlay();
 const groupHeadings: Record<BranchGroupKind, MessageKey> = {
   default: "newSession.basePlaceholder",
   worktree: "worktrees.list",
   local: "newSession.branchLocal",
+  pull: "newSession.branchPulls",
 };
+const baseFloor = "13ch";
 const list = new ListboxState();
 let open = $state(false);
 let query = $state("");
 
 onMount(() => {
-  open = openedByFixture;
+  open = overlay?.branch ?? false;
+  query = overlay?.form?.branchQuery ?? "";
 });
 
-const options = $derived(branches === null ? [] : knownBranches(branches));
-const groups = $derived(branches === null ? [] : branchGroups(branches, query));
-const knownBase = $derived(value !== "" ? value : (branches?.default ?? ""));
-const shownBase = $derived(knownBase === "" ? t("newSession.basePlaceholder") : knownBase);
-const message = $derived(branchListMessage(status, query, groups.length));
+const offered = $derived<BranchSources | null>(
+  sources === null || !shared
+    ? sources
+    : { ...sources, list: { ...sources.list, acceptsBranchName: undefined } },
+);
+const defaultBase = $derived(sources?.list.default ?? "");
+const defaultName = $derived(sources === null ? "" : withoutRemote(defaultBase, sources.list));
+const knownBase = $derived(value !== "" ? value : defaultBase);
+const awaitingBase = $derived(knownBase === "" && status === "loading");
+const baseWord = $derived(
+  t(awaitingBase ? "newSession.baseLoading" : "newSession.basePlaceholder"),
+);
+const shownBase = $derived(knownBase === "" ? baseWord : knownBase);
+const named = $derived(shared || branch === null ? "" : branch.name);
+const restingOnBase = $derived(named === "" && value === "" && status !== "idle");
+const shownBranch = $derived(named === "" ? shownBase : named);
+const groups = $derived(offered === null ? [] : branchGroups(offered, query));
+const rows = $derived(groups.flatMap((group) => group.rows));
+const created = $derived(offered === null ? null : creatableBranch(offered.list, query));
+const proposed = $derived(offered === null ? null : proposedIssue(offered.list, proposal));
+const message = $derived(
+  branchListMessage(status, query, created === null ? rows.length : rows.length + 1),
+);
+const placeOptions = $derived([
+  { value: "worktree", label: t("newSession.placeWorktree") },
+  { value: "shared", label: t("newSession.placeProject") },
+]);
 
 function optionId(index: number): string {
   return `${uid}-option-${index}`;
@@ -79,19 +127,29 @@ function onopen() {
   onreopen();
 }
 
-function choose(name: string, close: () => void) {
-  query = "";
-  value = name;
+function startingPoint(row: BranchRow): string {
+  return row.kind === "pull" ? `origin/${row.name}` : row.name;
+}
+
+function startFrom(base: string, close: () => void) {
+  value = base;
+  branch = null;
+  close();
+}
+
+function create(name: string, close: () => void) {
+  branch = { name, origin: "typed" };
   close();
 }
 
 function commitTyped(close: () => void) {
-  const resolved = resolveTypedBranch(query, options);
-  query = "";
-  if (resolved !== null) {
-    value = resolved;
+  const resolved =
+    offered === null ? query.trim() : resolveTypedBranch(query, knownBranches(offered.list));
+  if (resolved === null || resolved === "") {
+    close();
+    return;
   }
-  close();
+  startFrom(resolved, close);
 }
 
 function onkeydown(event: KeyboardEvent, close: () => void) {
@@ -99,147 +157,171 @@ function onkeydown(event: KeyboardEvent, close: () => void) {
     close();
     return;
   }
+  const active = rows.find((row) => optionId(row.index) === list.activeId);
+  if (event.key === "Tab" && !event.shiftKey && active !== undefined) {
+    event.preventDefault();
+    event.stopPropagation();
+    value = startingPoint(active);
+    return;
+  }
   list.keydown(event, () => commitTyped(close));
 }
 
-function deletable(local: LocalBranch | null): local is LocalBranch {
-  return branches !== null && local !== null && worktreeDeleteBranchCall(branches, local) !== null;
-}
-
-function remove(branch: LocalBranch) {
-  const call = branches === null ? null : worktreeDeleteBranchCall(branches, branch);
-  if (call !== null) {
-    ondelete(call);
-  }
-}
-
-function stateNote(option: BranchOption, local: LocalBranch | null): string {
-  if (option.current) {
-    return t("newSession.branchCurrent");
-  }
-  if (option.checkedOut) {
-    return t("newSession.branchCheckedOutNote");
-  }
-  if (local?.merged === true) {
-    return t("newSession.branchMerged");
-  }
-  return "";
-}
-
-function ageText(local: LocalBranch | null): string {
-  if (local === null || local.merged === true || local.lastCommit <= 0) {
-    return "";
-  }
-  const elapsed = elapsedSince(local.lastCommit * 1000, now);
-  return elapsed.unit === "yesterday"
-    ? elapsedText(elapsed, t)
-    : t("newSession.branchAge", { elapsed: elapsedText(elapsed, t) });
-}
-
-function detailText(option: BranchOption, local: LocalBranch | null): string {
-  return [stateNote(option, local), ageText(local)].filter((part) => part !== "").join(", ");
+function deletionOf(local: LocalBranch | null): VerbCall | null {
+  return sources === null || local === null ? null : worktreeDeleteBranchCall(sources.list, local);
 }
 </script>
 
 <Picker
   label={t("newSession.base")}
-  triggerLabel={shownBase}
+  triggerLabel={shownBranch}
   fid="branch-popover"
   footFid="branch-foot"
+  variant="outline"
   bind:open
   width={460}
+  popoverGap={16}
+  popoverShift={-1}
   chevron={false}
   align="start"
   {onopen}
 >
   {#snippet content()}
-    <Icon glyph={GitBranch} size={12} tone="di" />
-    <Text tone="fg" size="xs" mono={knownBase !== ""} truncate>{shownBase}</Text>
-    <Text tone="di" size="xs">
+    <Icon glyph={GitBranch} size={13} />
+    <Text
+      mono={named !== "" || knownBase !== "" || awaitingBase}
+      size="sm"
+      fontSize="var(--fs-11-5)"
+      minWidth={restingOnBase ? baseFloor : undefined}
+      align="start"
+      truncate>{shownBranch}</Text
+    >
+    <Text tone="di" size="sm" weight={400}>
       {t(shared ? "newSession.isolation.shared" : "newSession.newWorktree")}
     </Text>
   {/snippet}
   {#snippet header({ close })}
-    <PickerSearch
-      heading
-      bind:value={query}
-      label={t("newSession.base")}
-      placeholder={t("newSession.branchSearch")}
-      controls={listId}
-      activeId={list.activeId}
-      oninput={() => list.rest("first")}
-      onkeydown={(event) => onkeydown(event, close)}
-    />
+    <Stack direction="row" gap={2} align="center" grow height="100%">
+      <PickerSearch
+        heading
+        bind:value={query}
+        label={t("newSession.base")}
+        placeholder={t("newSession.branchSearch")}
+        controls={listId}
+        activeId={list.activeId}
+        oninput={() => list.rest("first")}
+        onkeydown={(event) => onkeydown(event, close)}
+      />
+      <Segmented
+        label={t("newSession.isolation")}
+        options={placeOptions}
+        value={shared ? "shared" : "worktree"}
+        onselect={(place) => {
+          shared = place === "shared";
+        }}
+      />
+    </Stack>
   {/snippet}
   {#snippet panel({ close })}
-    {#if message !== null}
-      <Text
-        as="p"
-        fid="branch-message"
-        role="status"
-        tone="mu"
-        size="xs"
-        wrap="anywhere"
-        paddingCss="var(--space-8)"
-      >
-        {t(message, { name: query.trim() })}
-      </Text>
-    {/if}
-    <Listbox id={listId} label={t("newSession.branchSuggestions")} {list}>
-      {#each groups as group (group.kind)}
-        <ListboxHeading dense>{t(groupHeadings[group.kind])}</ListboxHeading>
-        {#each group.rows as { index, option, local } (option.name)}
-          <RowWithAction flush revealed={deletable(local)}>
-            {#snippet main()}
+    <Stack direction="column" height={status === "idle" ? undefined : "var(--branch-list-height)"}>
+      {#if message !== null}
+        <Text
+          as="p"
+          fid="branch-message"
+          role="status"
+          tone="mu"
+          size="xs"
+          wrap="anywhere"
+          paddingCss="var(--space-8)"
+        >
+          {t(message, { name: query.trim() })}
+        </Text>
+      {/if}
+      <Listbox id={listId} label={t("newSession.branchSuggestions")} {list} filling>
+        {#if created !== null}
+          <ListboxOption
+            id={optionId(createRowIndex)}
+            index={createRowIndex}
+            selected={false}
+            inset={7}
+            onchoose={() => create(created, close)}
+          >
+            <Icon glyph={GitBranchPlus} size={14} tone="pri-soft" />
+            <Stack direction="column" grow>
+              <Text size="md" leading="tight" truncate>
+                <CodeRuns
+                  source={t("newSession.branchCreate", { name: created })}
+                  tone="fg"
+                  fontSize="var(--fs-12)"
+                />
+              </Text>
+              <Text size="xs" tone="di" leading="tight" truncate>
+                <CodeRuns source={t("newSession.branchCreateFrom", { base: shownBase })} />
+              </Text>
+            </Stack>
+            <Kbd decorative>{t("keys.enter")}</Kbd>
+          </ListboxOption>
+        {/if}
+        {#each groups as group (group.kind)}
+          <ListboxHeading dense>{t(groupHeadings[group.kind])}</ListboxHeading>
+          {#each group.rows as row (row.name)}
+            {@const deletion = row.kind === "local" ? deletionOf(row.local) : null}
+            {#snippet option()}
               <ListboxOption
-                id={optionId(index)}
-                {index}
-                selected={option.name === value}
-                onchoose={() => choose(option.name, close)}
+                id={optionId(row.index)}
+                index={row.index}
+                selected={branch === null && startingPoint(row) === value}
+                inset={5}
+                onchoose={() => startFrom(startingPoint(row), close)}
               >
-                <Icon glyph={GitBranch} size={14} tone={option.checkedOut ? "info" : "mu"} />
-                <Stack direction="column" grow fid={`branch-${option.name}`}>
-                  <Text tone="fg" size="md" mono truncate dense>{option.name}</Text>
-                  {#if detailText(option, local) !== ""}
-                    <Text size="caption" tone="di" truncate dense>{detailText(option, local)}</Text>
-                  {/if}
-                </Stack>
-                {#if local !== null && local.ahead !== null && local.ahead > 0}
-                  <Text size="caption" tone="di" numeric>↑{local.ahead}</Text>
-                {/if}
-                {#if local !== null && local.behind !== null && local.behind > 0}
-                  <Text size="caption" tone="warn" numeric>↓{local.behind}</Text>
-                {/if}
+                <BranchRowBody {row} defaultBranch={defaultName} {now} {sessionTitle} />
               </ListboxOption>
             {/snippet}
-            {#snippet action()}
-              {#if deletable(local)}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  label={t("newSession.branchDeleteNamed", { name: local.name })}
-                  onclick={() => remove(local)}
-                >
-                  {t("newSession.branchDelete")}
-                </Button>
-              {/if}
-            {/snippet}
-          </RowWithAction>
+            {#if deletion === null}
+              {@render option()}
+            {:else}
+              <RowWithAction flush within revealed main={option}>
+                {#snippet action()}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={TrashGlyph}
+                    iconSize={12}
+                    label={t("newSession.branchDeleteNamed", { name: row.name })}
+                    onclick={() => ondelete(deletion)}
+                  >
+                    {t("newSession.branchDelete")}
+                  </Button>
+                {/snippet}
+              </RowWithAction>
+            {/if}
+          {/each}
         {/each}
-      {/each}
-    </Listbox>
+      </Listbox>
+    </Stack>
   {/snippet}
   {#snippet footer()}
     <PaletteHint
       fid="branch-foot-choose"
       keys={[t("keys.enter")]}
-      label={t("newSession.branchFootChoose")}
+      label={t(created === null ? "newSession.branchFootChoose" : "newSession.branchFootCreate")}
     />
-    <PaletteHint keys={["↑", "↓"]} label={t("newSession.branchFootNavigate")} />
-    <PaletteHint
-      fid="branch-foot-close"
-      keys={[t("keys.escape")]}
-      label={t("newSession.branchFootClose")}
-    />
+    <PaletteHint fid="branch-foot-base" keys={[t("keys.tab")]} label={t("newSession.branchFootBase")} />
+    {#if proposed !== null}
+      <Spacer />
+      <Button
+        variant="plain"
+        onclick={() => {
+          branch = { name: proposed.branch, origin: "issue" };
+          open = false;
+        }}
+      >
+        <Stack direction="row" align="center" gapCss="var(--space-4)">
+          <Icon glyph={CircleDot} size={12} tone="sage" />
+          <Text size="xs" tone="di">{t("newSession.branchProposed", { number: proposed.number })}</Text>
+          <Text fid="branch-foot-proposal" size="xs" tone="title" mono fontSize="var(--fs-11)" truncate>{proposed.branch}</Text>
+        </Stack>
+      </Button>
+    {/if}
   {/snippet}
 </Picker>

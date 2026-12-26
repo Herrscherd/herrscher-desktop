@@ -70,15 +70,23 @@ export function formatMemoryFigure(language: Language, bytes: number): string {
   );
 }
 
-export function formatMemory(language: Language, bytes: number): string {
+function formatGibibytes(language: Language, bytes: number, decimals: number): string {
   return cachedNumberFormat(language, {
     style: "unit",
     unit: "gigabyte",
     unitDisplay: "short",
-    maximumFractionDigits: 0,
+    maximumFractionDigits: decimals,
   })
     .format(bytes / bytesPerGibibyte)
     .replace("\u202f", "\u00a0");
+}
+
+export function formatMemory(language: Language, bytes: number): string {
+  return formatGibibytes(language, bytes, 0);
+}
+
+export function formatDiskSize(language: Language, bytes: number): string {
+  return formatGibibytes(language, bytes, 1);
 }
 
 export function formatPercent(language: Language, percent: number): string {

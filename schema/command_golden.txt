@@ -153,7 +153,7 @@ node	session commit	read_only=false	access=session/écrire	reach=all=true own=tr
 node	session commits	read_only=true	access=-	reach=all=true own=true other=true	params=name*
 node	session compact	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,instruction,origin
 node	session context	read_only=true	access=-	reach=all=false own=true other=false	params=name*
-node	session create	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,channel-id,under,project,clone,cmd,backend,vendor,model,effort,gateways,terminal-only,shared,agent,account,connection,host,approvals,memory-project,memory-agent,project-pinned,extractor,journal,consolidate-every,lang,base,repo,parent,cost-cap,token-cap,cohort-cost-cap,cohort-token-cap
+node	session create	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,channel-id,under,project,clone,cmd,backend,vendor,model,effort,gateways,terminal-only,shared,agent,account,connection,host,approvals,memory-project,memory-agent,project-pinned,extractor,journal,consolidate-every,lang,base,branch,repo,parent,cost-cap,token-cap,cohort-cost-cap,cohort-token-cap
 node	session delegate	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=agent*,task*,role,approvals
 node	session done	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=summary*
 node	session end	read_only=false	access=session/administrer	reach=all=false own=true other=false	params=name*

@@ -9,7 +9,7 @@ export interface Screen extends ScreenGate {
   name: string;
   maquette: string;
   route: string;
-  ready: string;
+  ready: string[];
   maquetteReady?: string;
   readFromStart?: string;
   viewport?: Viewport;
@@ -153,6 +153,14 @@ function isTextList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(isNonEmptyText);
 }
 
+function isReady(value: unknown): value is string | string[] {
+  return isNonEmptyText(value) || (isTextList(value) && value.length > 0);
+}
+
+function listed(value: string | string[]): string[] {
+  return typeof value === "string" ? [value] : value;
+}
+
 function parseBoxCheck(check: Record<string, unknown>, index: number): BoxCheck {
   const label = isNonEmptyText(check.name) ? check.name : `à l'indice ${index}`;
   const owner = `screens.json : contrôle de boîtes ${label}`;
@@ -199,7 +207,15 @@ function parseScreen(screen: Record<string, unknown>, index: number): Screen {
     name: fieldOf(screen, owner, "name", isNonEmptyText, "doit être une chaîne non vide"),
     maquette: fieldOf(screen, owner, "maquette", isNonEmptyText, "doit être une chaîne non vide"),
     route: fieldOf(screen, owner, "route", isNonEmptyText, "doit être une chaîne non vide"),
-    ready: fieldOf(screen, owner, "ready", isNonEmptyText, "doit être une chaîne non vide"),
+    ready: listed(
+      fieldOf(
+        screen,
+        owner,
+        "ready",
+        isReady,
+        "doit être un data-fid ou une liste non vide de data-fid",
+      ),
+    ),
     ...(screen.maquetteReady === undefined
       ? {}
       : {

@@ -5,14 +5,15 @@ interface Props {
   overlay?: boolean;
   revealed?: boolean;
   flush?: boolean;
+  within?: boolean;
   main: Snippet;
   action: Snippet;
 }
 
-let { overlay = false, revealed = false, flush = false, main, action }: Props = $props();
+let { overlay = false, revealed = false, flush = false, within = false, main, action }: Props = $props();
 </script>
 
-<div class="row" class:overlay class:revealed class:flush>
+<div class="row" class:overlay class:revealed class:flush class:within>
   <div class="main">{@render main()}</div>
   <div class="action">{@render action()}</div>
 </div>
@@ -61,6 +62,19 @@ let { overlay = false, revealed = false, flush = false, main, action }: Props = 
   .row.flush .main,
   .row.flush .action {
     margin: 0;
+  }
+
+  .row.within {
+    padding-right: var(--space-8);
+    border-radius: 6px;
+  }
+
+  .row.within:has(:global(.option.active)) {
+    background: var(--active);
+  }
+
+  .row.within :global(.option.active) {
+    background: none;
   }
 
   .row.revealed .action,

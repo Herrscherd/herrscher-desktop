@@ -86,7 +86,7 @@ const archived = $derived(session.status === "archived");
 const ancestors = $derived(parentChain(workspace.sessions, session.name));
 const rootAncestor = $derived(ancestors.at(0));
 const agentRows = $derived(threadRows(workspace.sessions, session.name, (name) => workspace.signalsOf(name)));
-const launches = $derived(launchPoints(blocks, agentRows.filter(hasThread)));
+const launches = $derived(launchPoints(blocks, asThreads ? agentRows.filter(hasThread) : []));
 const queued = $derived(workspace.queued?.session === session.name ? workspace.queued : null);
 const pendingTexts = $derived(queuedTexts(workspace.pending, session.name));
 const working = $derived(running && !offline && pendingApproval === null);

@@ -17,6 +17,17 @@ export function text(row: Row, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
+const zeroInstantPrefix = "0001-01-01T";
+
+export function instant(row: Row, key: string): number | null {
+  const value = text(row, key);
+  if (value.startsWith(zeroInstantPrefix)) {
+    return null;
+  }
+  const milliseconds = Date.parse(value);
+  return Number.isNaN(milliseconds) ? null : milliseconds;
+}
+
 export function textList(row: Row, key: string): string[] {
   const value = row[key];
   return Array.isArray(value)

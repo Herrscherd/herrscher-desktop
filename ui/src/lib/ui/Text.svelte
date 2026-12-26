@@ -5,7 +5,7 @@ import type { Tone } from "./tone";
 
 interface Props extends Fidable {
   id?: string | undefined;
-  as?: "span" | "p" | "h1" | "h2" | "h3" | "strong";
+  as?: "span" | "div" | "p" | "h1" | "h2" | "h3" | "strong";
   size?: "xs" | "caption" | "sm" | "md" | "base" | "lg" | "xl" | "kpi" | "figure" | "subhead" | "display" | "reply" | "heading" | "title" | "dialog";
   tone?: Tone;
   color?: string | undefined;
@@ -18,6 +18,7 @@ interface Props extends Fidable {
   grow?: boolean;
   width?: string | undefined;
   minWidth?: string | undefined;
+  align?: "start" | undefined;
   maxWidthCss?: string | undefined;
   title?: string | undefined;
   wrap?: "normal" | "pre" | "nowrap" | "words" | "anywhere";
@@ -48,6 +49,7 @@ let {
   grow = false,
   width,
   minWidth,
+  align = undefined,
   maxWidthCss,
   title,
   wrap = "normal",
@@ -72,6 +74,7 @@ let {
   style:color={color === "" ? undefined : color}
   style:width={width}
   style:min-width={minWidth}
+  style:text-align={align}
   style:max-width={maxWidthCss}
   style:font-size={fontSize}
   style:line-height={lineHeight}

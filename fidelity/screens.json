@@ -32,7 +32,7 @@
       "ready": "sous-agents-top",
       "note": "Restent quelques pixels de lissage. Comme dans la maquette, la liste des sessions ne déplie que les fils de la session ouverte ; la recherche fait exception et déplie la session dont un sous-agent porte le nom cherché.",
       "status": "conforme",
-      "maxPixelsDiffering": 17
+      "maxPixelsDiffering": 6
     },
     {
       "name": "SubagentsFil",
@@ -40,9 +40,9 @@
       "route": "/?fixture=SubagentsFil",
       "ready": "sous-agents-top",
       "readFromStart": "conversation",
-      "note": "La conversation est mesurée depuis son début, comme la maquette la dessine, alors que l'app l'ouvre à la fin. Restent la cloche de l'en-tête du fil, que cette maquette dessine avec un tracé plus ancien que sur ses autres écrans, et quelques pixels de lissage.",
+      "note": "La conversation est mesurée depuis son début, comme la maquette la dessine, alors que l'app l'ouvre à la fin. Restent la cloche de l'en-tête du fil, que cette maquette dessine avec un tracé plus ancien que sur ses autres écrans, le bord gauche des avatars du fil, que la couche de défilement lisse autrement quand le texte est rendu en niveaux de gris (60 pixels), et quelques pixels de lissage.",
       "status": "conforme",
-      "maxPixelsDiffering": 84
+      "maxPixelsDiffering": 144
     },
     {
       "name": "SubagentsLignee",
@@ -51,7 +51,7 @@
       "ready": "sous-agents-top",
       "note": "Fil, arbre, changements et détail viennent des sessions, de leur coût et de session changes. La citation, l'activité et le total des agents précédents se lisent dans des champs facultatifs ; absents, rien ne s'affiche. Les pixels restants sont des bords lissés.",
       "status": "conforme",
-      "maxPixelsDiffering": 29
+      "maxPixelsDiffering": 20
     },
     {
       "name": "ReviewFooter",
@@ -67,7 +67,7 @@
       "route": "/?fixture=Flotte",
       "ready": "fleet-new",
       "status": "conforme",
-      "maxPixelsDiffering": 32
+      "maxPixelsDiffering": 12
     },
     {
       "name": "ReviewOpen",
@@ -108,10 +108,10 @@
       "name": "NouvelleSessionBranche",
       "maquette": "design/maquettes/NouvelleSessionBranche.dc.html",
       "route": "/?fixture=NouvelleSessionBranche",
-      "ready": "branch-popover",
+      "ready": ["branch-fix/state-legacy", "issue-277", "branch-foot-proposal"],
       "maquetteReady": "div.pop[aria-label=\"Branche de départ\"]",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 23
     },
     {
       "name": "AgentProfil",
@@ -135,9 +135,8 @@
       "maquette": "design/maquettes/Main.dc.html",
       "route": "/?fixture=SessionMemoire",
       "ready": "session-memory",
-      "note": "En cours : les lignes « Coût » (data-fid session-cost) et « Mémoire » (data-fid session-memory), les titres Checks et Session (session-checks, session-title) et le bloc Git (session-git) servent de points de mesure, posés dans la maquette et dans l’app. Le bloc Git (branche, pastilles, carte Modifiés, boutons Commit, Pousser, Prête), le séparateur, les Checks de la PR #286 (fixture refonte-api) puis Session suivent l’ordre et les espacements de la maquette (gaps en tokens, pastilles md, carte à 4 px de padding). Les mesures sont relevées par la CI sur le commit de tête. Le banc compte en plus un décalage de 44 px : la maquette pose le panneau sous une barre supérieure de 44 px qui couvre toute la zone principale, l’app non. C’est un écart de shell, hors du panneau, qui reste ouvert. La carte Modifiés affiche ses lignes à partir de session changes --json --summary, qui renvoie files. En cours, une erreur de mesure fait échouer le job ; seuls les écarts mesurés ne le font pas échouer.",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 6
     },
     {
       "name": "ModeImages",
@@ -145,7 +144,7 @@
       "route": "/?fixture=ModeImages",
       "ready": "fiche-journal",
       "status": "conforme",
-      "maxPixelsDiffering": 5
+      "maxPixelsDiffering": 0
     },
     {
       "name": "ImagesTri",
@@ -153,7 +152,7 @@
       "route": "/?fixture=ImagesTri",
       "ready": "tri-composer",
       "status": "conforme",
-      "maxPixelsDiffering": 70
+      "maxPixelsDiffering": 2
     }
   ],
   "boxChecks": [
@@ -178,11 +177,11 @@
       "untruncated": [],
       "oneLine": [],
       "apart": [
-        "session-row-inventaire-protocole-branch",
-        "session-row-inventaire-protocole-agents",
-        "session-row-inventaire-protocole-pr",
-        "session-row-inventaire-protocole-issue",
-        "session-row-inventaire-protocole-host"
+        "session-row-hr-286-branch",
+        "session-row-hr-286-agents",
+        "session-row-hr-286-pr",
+        "session-row-hr-286-issue",
+        "session-row-hr-286-host"
       ]
     },
     {
@@ -368,7 +367,7 @@
           "margin": 6
         },
         {
-          "inner": "branch-foot-close",
+          "inner": "branch-foot-base",
           "outer": "branch-foot",
           "margin": 6
         }
@@ -392,7 +391,7 @@
           "margin": 6
         },
         {
-          "inner": "branch-foot-close",
+          "inner": "branch-foot-base",
           "outer": "branch-foot",
           "margin": 6
         },

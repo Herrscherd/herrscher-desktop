@@ -2,7 +2,7 @@
 import type { Snippet } from "svelte";
 
 interface Props {
-  size?: 26 | 28;
+  size?: 22 | 26 | 28;
   children: Snippet;
 }
 

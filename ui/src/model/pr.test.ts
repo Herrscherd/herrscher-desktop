@@ -283,11 +283,11 @@ describe("pull request watch target", () => {
   );
 
   it("watches the session on the session tab when the list carries its pull request", () => {
-    expect(pullRequestWatchTarget("session", "alpha", true)).toBe("alpha");
+    expect(pullRequestWatchTarget("context", "alpha", true)).toBe("alpha");
   });
 
   it("watches nothing on the session tab of a session without a pull request", () => {
-    expect(pullRequestWatchTarget("session", "alpha", false)).toBeNull();
+    expect(pullRequestWatchTarget("context", "alpha", false)).toBeNull();
   });
 
   it("watches nothing on the agents tab", () => {

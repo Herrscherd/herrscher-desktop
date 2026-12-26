@@ -16,6 +16,7 @@ import {
   spendMonthVerb,
 } from "./approvals";
 import { settleLimited } from "./concurrency";
+import { type ForgeIssue, type ForgePull, forgeIssuesVerb, forgePullsVerb } from "./forge";
 import { type HostRow, hostRowsVerb } from "./hosts";
 import type { Listing, Reading } from "./listing";
 import { type MCPServerRow, mcpWeightVerb } from "./mcp";
@@ -51,6 +52,14 @@ export function loadWorktrees(language: Language): Promise<Listing<WorktreeRow>>
 
 export function loadBranches(language: Language, project: string): Promise<Reading<BranchList>> {
   return read(worktreeBranchesVerb, { project }, language);
+}
+
+export function loadIssues(language: Language, project: string): Promise<Listing<ForgeIssue>> {
+  return list(forgeIssuesVerb, { project }, language);
+}
+
+export function loadPulls(language: Language, project: string): Promise<Listing<ForgePull>> {
+  return list(forgePullsVerb, { project }, language);
 }
 
 export function loadModels(language: Language): Promise<Listing<ModelOption>> {

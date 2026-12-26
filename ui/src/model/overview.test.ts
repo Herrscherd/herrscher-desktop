@@ -140,7 +140,14 @@ describe("parseApprovals", () => {
       ]),
     );
     expect(approvals).toEqual([
-      { id: "ap1", session: "fix-auth", tool: "Bash", subject: "rm -rf build", ageMs: 4000 },
+      {
+        id: "ap1",
+        session: "fix-auth",
+        tool: "Bash",
+        subject: "rm -rf build",
+
+        ageMs: 4000,
+      },
     ]);
   });
 

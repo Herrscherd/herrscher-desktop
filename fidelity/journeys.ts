@@ -1,4 +1,6 @@
+import { isDeepStrictEqual } from "node:util";
 import { type Browser, chromium, type Page } from "playwright";
+import { animationsEnded } from "./settle.ts";
 
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
@@ -22,6 +24,65 @@ async function seen(page: Page, text: string) {
   await page.getByText(text, { exact: true }).first().waitFor({ state: "visible" });
 }
 
+const newSessionParts = {
+  menu: '[data-fid="branch-popover"]',
+  "pied du menu": '[data-fid="branch-foot"]',
+  "bouton de branche": '[aria-haspopup="dialog"][aria-expanded="true"]',
+  "champ du message": "textarea",
+  "carte des issues": '[data-fid="issue-card"]',
+  "carte des skills": '[data-fid="skill-card"]',
+};
+
+type PartName = keyof typeof newSessionParts;
+type PartBoxes = Record<PartName, { x: number; y: number; width: number; height: number }>;
+
+async function partBoxes(page: Page): Promise<PartBoxes> {
+  await animationsEnded(page);
+  const measured = await Promise.all(
+    Object.entries(newSessionParts).map(async ([name, selector]) => {
+      const box = await page.locator(selector).boundingBox();
+      if (box === null) {
+        throw new Error(`${name} : absent de l'écran`);
+      }
+      return [name, box];
+    }),
+  );
+  return Object.fromEntries(measured);
+}
+
+async function openLoadingBranches(page: Page, held: string): Promise<PartBoxes> {
+  await open(page, `NouvelleSessionBranche&held=${held}`);
+  await page.locator('[data-fid="branch-message"]').waitFor({ state: "visible" });
+  await page.locator('[data-fid="issue-card"]').getByRole("status").waitFor({ state: "visible" });
+  return partBoxes(page);
+}
+
+async function releaseReplies(page: Page): Promise<PartBoxes> {
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+  await page.locator('[data-fid="branch-fix/state-legacy"]').waitFor({ state: "visible" });
+  await page.locator('[data-fid="issue-277"]').waitFor({ state: "visible" });
+  return partBoxes(page);
+}
+
+function assertUnmoved(before: PartBoxes, after: PartBoxes) {
+  const moved = Object.keys(newSessionParts).filter(
+    (name) => !isDeepStrictEqual(before[name as PartName], after[name as PartName]),
+  );
+  if (moved.length > 0) {
+    const detail = moved.map(
+      (name) =>
+        `${name} : ${JSON.stringify(before[name as PartName])} puis ${JSON.stringify(after[name as PartName])}`,
+    );
+    throw new Error(`déplacé à l'arrivée des réponses\n  ${detail.join("\n  ")}`);
+  }
+}
+
+function assertAttached({ menu, "bouton de branche": trigger }: PartBoxes) {
+  if (Math.abs(menu.x - trigger.x) > 2) {
+    throw new Error(`le menu est à ${menu.x} px, son bouton à ${trigger.x} px`);
+  }
+}
+
 async function openSessionAgents(page: Page, session: string) {
   await page.keyboard.press("Control+k");
   await page.getByRole("dialog").getByRole("combobox").fill(session);
@@ -30,7 +91,7 @@ async function openSessionAgents(page: Page, session: string) {
     .first()
     .click();
   const panel = page.getByRole("complementary", { name: "Détails de la session" });
-  await panel.getByRole("button", { name: "Agents", exact: true }).click();
+  await panel.getByRole("radio", { name: "Agents", exact: true }).click();
   await panel.getByText("Ramener dans la session").waitFor({ state: "visible" });
 }
 
@@ -110,6 +171,94 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "le menu des branches et les cartes gardent leur place quand les réponses arrivent",
+    async (page) => {
+      const loading = await openLoadingBranches(page, "worktree,forge,skill");
+      assertUnmoved(loading, await releaseReplies(page));
+    },
+  ],
+  [
+    "le menu des branches reste sous son bouton quand le nom du projet change de largeur",
+    async (page) => {
+      const loading = await openLoadingBranches(page, "project,worktree,forge,skill");
+      const loaded = await releaseReplies(page);
+      if (loading["bouton de branche"].x === loaded["bouton de branche"].x) {
+        throw new Error("le bouton de projet n'a pas changé de largeur");
+      }
+      assertAttached(loading);
+      assertAttached(loaded);
+    },
+  ],
+  [
+    "le menu ne propose de créer une branche que si le démon l'annonce",
+    async (page) => {
+      const doors = page.getByText(/^(Créer |#277 propose)/).filter({ visible: true });
+      await open(page, "NouvelleSessionBranche");
+      await page.locator('[data-fid="branch-fix/state-legacy"]').waitFor({ state: "visible" });
+      if ((await doors.count()) !== 2) {
+        throw new Error(`${await doors.count()} portes de création au lieu de 2`);
+      }
+      await open(page, "NouvelleSessionBrancheNonAnnoncee");
+      await page.locator('[data-fid="issue-277"]').waitFor({ state: "visible" });
+      await page.locator('[data-fid="branch-foot-choose"]').waitFor({ state: "visible" });
+      if ((await doors.count()) !== 0) {
+        throw new Error(`proposé sans annonce : ${(await doors.allTextContents()).join(", ")}`);
+      }
+    },
+  ],
+  [
+    "choisir une issue puis une skill garde la consigne déjà écrite",
+    async (page) => {
+      await open(page, "NouvelleSessionBranche");
+      const message = page.locator("textarea");
+      const typed = (await message.inputValue()).trimEnd();
+      await page.locator('[data-fid="issue-277"]').click();
+      await page.locator('[data-fid="skill-card"]').getByRole("button").first().click();
+      const [first, ...starts] = (await message.inputValue()).split("\n\n");
+      if (first !== typed || starts.length !== 2) {
+        throw new Error(`consigne après les deux choix : ${await message.inputValue()}`);
+      }
+    },
+  ],
+  [
+    "choisir deux fois la même issue ne l'écrit qu'une fois dans la consigne",
+    async (page) => {
+      await open(page, "NouvelleSessionBranche");
+      const issue = page.locator('[data-fid="issue-277"]');
+      await issue.click();
+      const once = await page.locator("textarea").inputValue();
+      await issue.click();
+      const twice = await page.locator("textarea").inputValue();
+      if (once !== twice) {
+        throw new Error(`consigne après le second choix : ${twice}`);
+      }
+    },
+  ],
+  [
+    "changer de projet garde la branche tapée et retire celle que l'issue proposait",
+    async (page) => {
+      const change = async (from: string, to: string) => {
+        await button(page, from).click();
+        await page.getByRole("option", { name: to }).click();
+      };
+      await open(page, "NouvelleSessionBranche");
+      await button(page, "#277 propose fix/277-etat-legacy").click();
+      const proposed = page.getByRole("button", { name: /fix\/277-etat-legacy/ });
+      await proposed.waitFor({ state: "visible" });
+      await change("Herrscherd/herrscher", "neublox");
+      await proposed.waitFor({ state: "detached" });
+      await change("neublox", "herrscher");
+      await button(page, "origin/master").click();
+      await page.getByRole("combobox").fill("fix/tapee");
+      await page.getByText("Créer fix/tapee").waitFor({ state: "visible" });
+      await page.keyboard.press("Enter");
+      const typed = page.getByRole("button", { name: /fix\/tapee/ });
+      await typed.waitFor({ state: "visible" });
+      await change("Herrscherd/herrscher", "neublox");
+      await typed.waitFor({ state: "visible" });
+    },
+  ],
+  [
     "avec un fil ouvert à côté, Entrée n'approuve que depuis la conversation qui porte l'accord",
     async (page) => {
       await open(page, "SubagentsFil");
@@ -157,7 +306,7 @@ const journeys: Journey[] = [
     "un réglage de la nouvelle session annonce son nom et sa valeur en français",
     async (page) => {
       await open(page, "NouvelleSessionBranche");
-      await button(page, "suivre sur : passerelles par défaut").waitFor();
+      await button(page, "suivre sur : app, Discord #state").waitFor();
       await page.getByRole("button", { name: /^Approbations : / }).waitFor();
     },
   ],
@@ -166,6 +315,23 @@ const journeys: Journey[] = [
     async (page) => {
       await open(page, "ModeImages");
       await page.getByRole("button", { name: /^trié par : / }).waitFor();
+    },
+  ],
+  [
+    "le refus du choix par défaut se lit dans le menu de l'agent et part à la réouverture",
+    async (page) => {
+      const menu = button(page, "Plus d’actions");
+      const refusal = page.getByRole("alert").getByText(/fixture: agent /);
+      await open(page, "AgentProfil");
+      await menu.click();
+      await button(page, "Choisir par défaut").click();
+      await refusal.waitFor({ state: "visible" });
+      await menu.click();
+      await menu.click();
+      await button(page, "Choisir par défaut").waitFor({ state: "visible" });
+      if ((await refusal.count()) > 0) {
+        throw new Error("le refus précédent est resté dans le menu");
+      }
     },
   ],
   [

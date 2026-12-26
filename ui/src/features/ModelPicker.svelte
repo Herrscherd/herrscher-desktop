@@ -1,24 +1,22 @@
 <script lang="ts">
+import { joinedClauses } from "../i18n";
 import { useLocale } from "../i18n/context";
 import {
   Button,
-  Check,
   Chip,
-  Icon,
   Listbox,
   ListboxHeading,
   ListboxOption,
   ListboxState,
-  Monogram,
   Picker,
   PickerSearch,
   PickerSplit,
-  SectionLabel,
   Segmented,
   Separator,
   Stack,
   Text,
 } from "../lib/ui";
+import type { AgentOption } from "../model/agents";
 import { type Effort, effortLabelKey, knownEfforts } from "../model/efforts";
 import {
   contextLabel,
@@ -28,9 +26,12 @@ import {
   modelKey,
   vendorsOf,
 } from "../model/models";
-import { accountDetailOf, chosenAccountOf, shownAccountOf } from "../model/newSession";
-import { type AccountLimits, maxUsedPercent } from "../model/providers";
+import { chosenAccountOf, shownAccountOf } from "../model/newSession";
+import type { AccountLimits } from "../model/providers";
 import { vendorNames } from "../model/vendors";
+import AccountRows from "./AccountRows.svelte";
+import AgentMonogram from "./AgentMonogram.svelte";
+import AgentPicker from "./AgentPicker.svelte";
 import BrandMark from "./BrandMark.svelte";
 
 interface Props {
@@ -39,6 +40,8 @@ interface Props {
   account?: string;
   accounts?: AccountLimits[];
   models: ModelOption[];
+  agent?: string;
+  agents: AgentOption[];
 }
 
 let {
@@ -47,6 +50,8 @@ let {
   account = $bindable(""),
   accounts = [],
   models,
+  agent = $bindable(""),
+  agents,
 }: Props = $props();
 
 interface Row {
@@ -55,7 +60,6 @@ interface Row {
   model: ModelOption | null;
 }
 
-const accountFills = ["var(--tx)", "var(--title)", "var(--mu)"] as const;
 const { t } = useLocale();
 const vendorName = vendorNames();
 const uid = $props.id();
@@ -86,8 +90,15 @@ const vendorAccounts = $derived(
   accounts.filter((entry) => entry.vendor === (chosen?.vendor ?? "") && entry.account !== ""),
 );
 const shownAccount = $derived(shownAccountOf(chosen?.vendor ?? "", account, accounts));
+const chosenAgent = $derived(agents.find((candidate) => candidate.name === agent) ?? null);
 const triggerLabel = $derived(
-  t("newSession.modelNamed", { name: chosen?.label ?? t("newSession.modelDefault") }),
+  joinedClauses(
+    [
+      chosenAgent === null ? "" : t("newSession.agentNamed", { name: chosenAgent.name }),
+      t("newSession.modelNamed", { name: chosen?.label ?? t("newSession.modelDefault") }),
+    ],
+    t,
+  ),
 );
 
 function optionId(index: number): string {
@@ -113,11 +124,6 @@ function toggleAccount(name: string) {
   account = account === name ? "" : name;
 }
 
-function usedPercentOf(entry: AccountLimits): string {
-  const percent = maxUsedPercent(entry);
-  return percent === null ? "" : `${percent} %`;
-}
-
 function pickVendor(name: string) {
   vendor = name;
   list.rest("first");
@@ -130,12 +136,18 @@ function pickVendor(name: string) {
   bind:open
   width={580}
   flush
+  chevron="up"
   align="start"
   onopen={() => {
     list.rest("selected");
   }}
 >
   {#snippet content()}
+    {#if chosenAgent !== null}
+      <AgentMonogram name={chosenAgent.name} color={chosenAgent.color} size={16} />
+      <Text size="sm">{chosenAgent.name}</Text>
+      <Text size="sm" tone="di">·</Text>
+    {/if}
     {#if chosen !== null}
       <BrandMark name={chosen.vendor} size="mark" />
     {/if}
@@ -195,11 +207,17 @@ function pickVendor(name: string) {
           </ListboxOption>
         {/each}
       </Listbox>
-      {#if efforts.length > 0 || vendorAccounts.length > 0}
+      {#if agents.length > 0 || efforts.length > 0 || vendorAccounts.length > 0}
         <Stack direction="column" gap={1}>
+          {#if agents.length > 0}
+            <Stack direction="row" gap={2} align="center" paddingCss="var(--space-8) var(--space-8) 0">
+              <Text size="sm" tone="di" width="var(--size-54)">{t("newSession.agent")}</Text>
+              <AgentPicker bind:value={agent} {agents} />
+            </Stack>
+          {/if}
           {#if efforts.length > 0}
             <Stack direction="row" gap={2} align="center" paddingCss="var(--space-8) var(--space-8) var(--space-6)">
-              <Text size="sm" tone="di" width="54px">{t("newSession.effort")}</Text>
+              <Text size="sm" tone="di" width="var(--size-54)">{t("newSession.effort")}</Text>
               <Segmented
                 label={t("newSession.effort")}
                 options={effortOptions}
@@ -212,38 +230,7 @@ function pickVendor(name: string) {
           {#if vendorAccounts.length > 0}
             <Separator />
             <Stack direction="column" gap={0}>
-              <SectionLabel inset>
-                {t("newSession.accountHeading")}
-                {#snippet aside()}
-                  <Text size="xs" tone="di">{t("newSession.accountFallback")}</Text>
-                {/snippet}
-              </SectionLabel>
-              {#each vendorAccounts as entry, index (entry.account)}
-                {#snippet accountMark(letter: string)}
-                  <Monogram
-                    {letter}
-                    size="xs"
-                    tone="account"
-                    fill={accountFills[index % accountFills.length] ?? accountFills[0]}
-                  />
-                {/snippet}
-                <Button
-                  variant="ghost"
-                  size="account"
-                  pressed={account === entry.account}
-                  onclick={() => toggleAccount(entry.account)}
-                >
-                  <BrandMark name={entry.account} size="xs" mark={accountMark} />
-                  <Stack direction="column" gap={0} grow>
-                    <Text tone="tx" size="md" dense truncate>{entry.account}</Text>
-                    <Text tone="di" size="xs" dense truncate>{accountDetailOf(entry, vendorName)}</Text>
-                  </Stack>
-                  <Text tone="di" size="xs">{usedPercentOf(entry)}</Text>
-                  {#if account === entry.account}
-                    <Icon glyph={Check} size={13} tone="fg" />
-                  {/if}
-                </Button>
-              {/each}
+              <AccountRows accounts={vendorAccounts} selected={account} onselect={toggleAccount} />
             </Stack>
           {/if}
         </Stack>

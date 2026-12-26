@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import {
+  accountInUse,
   checkReady,
   checksByGroup,
   daemonFacts,
@@ -555,5 +556,19 @@ describe("daemonFacts", () => {
     expect(daemonFacts({ pid: 1, version: "v0.130.1", socket: "" })).toEqual([
       { label: "health.daemon.version", value: "v0.130.1" },
     ]);
+  });
+});
+
+describe("accountInUse", () => {
+  const snapshot = parseHealth(
+    snapshotJson(
+      '{"group":"backends","name":"claude","account":"Personnel","default":true,"state":"ok"}',
+    ),
+  );
+
+  it("names the account of the session, or the default one of its vendor", () => {
+    expect(accountInUse(snapshot, { agent: "claude", account: "Travail" })).toBe("Travail");
+    expect(accountInUse(snapshot, { agent: "claude", account: "" })).toBe("Personnel");
+    expect(accountInUse(snapshot, { agent: "codex", account: "" })).toBe("");
   });
 });

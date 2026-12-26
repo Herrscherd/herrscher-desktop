@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Dialog, Ellipsis, IconButton, Kbd, Popover, Stack, Text } from "../lib/ui";
+import { ActionMenu, Button, Dialog, Kbd, Stack, Text } from "../lib/ui";
 import { refusalMessage, saveAgentEdits } from "../model/agentFields";
 import { type AgentWrite, writeAgent } from "../model/agentWrite";
 import { callOf } from "../verbs/call";
@@ -20,7 +20,6 @@ let open = $state(false);
 let deleting = $state(false);
 let busy = $state(false);
 let refusal = $state<string | null>(null);
-let wrapper = $state<HTMLDivElement | undefined>(undefined);
 
 async function write(task: () => Promise<AgentWrite>, done: () => void) {
   busy = true;
@@ -41,32 +40,42 @@ function close() {
   refusal = null;
 }
 
+function toggle(next: boolean) {
+  open = next;
+  refusal = null;
+}
+
 function askDeletion() {
   close();
   deleting = true;
 }
 
-const makeDefault = () => write(() => saveAgentEdits(name, [{ kind: "default", on: true }], language), onsaved);
+async function makeDefault() {
+  await write(() => saveAgentEdits(name, [{ kind: "default", on: true }], language), onsaved);
+  open = refusal !== null;
+}
+
 function remove() {
   const removed = name;
   return write(() => writeAgent(callOf(agentDelete, { name: removed }), language), () => ondeleted(removed));
 }
 </script>
 
-<Popover bind:wrapper {open} label={t("agents.menu.open")} width={200} onclose={close}>
-  {#snippet trigger()}
-    <IconButton glyph={Ellipsis} glyphSize={14} label={t("agents.menu.open")} size="sm" expanded={open} onclick={() => { open = !open; }} />
-  {/snippet}
-  <Stack direction="column" paddingCss="var(--space-8)">
-    <Button variant="ghost" size="sm" disabled={isDefault || busy} onclick={makeDefault}>
-      {t(isDefault ? "agents.menu.isDefault" : "agents.menu.makeDefault")}
-    </Button>
-    <Button variant="ghost" size="sm" disabled={busy} onclick={askDeletion}>{t("agents.menu.delete")}</Button>
-    {#if refusal !== null}
-      <Text size="xs" tone="err">{refusal}</Text>
-    {/if}
-  </Stack>
-</Popover>
+<ActionMenu
+  bind:open={() => open, toggle}
+  label={t("agents.menu.open")}
+  size="sm"
+  glyphSize={14}
+  {refusal}
+  actions={[
+    {
+      label: t(isDefault ? "agents.menu.isDefault" : "agents.menu.makeDefault"),
+      disabled: isDefault || busy,
+      onselect: makeDefault,
+    },
+    { label: t("agents.menu.delete"), disabled: busy, onselect: askDeletion },
+  ]}
+/>
 {#if deleting}
   <Dialog compact title={t("agents.delete.title", { name })} closeLabel={t("agents.create.close")} onclose={close}>
     {#snippet hints()}

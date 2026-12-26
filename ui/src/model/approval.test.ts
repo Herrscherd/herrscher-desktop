@@ -24,6 +24,7 @@ const approval: Approval = {
   session: "fix-auth",
   tool: "Bash",
   subject: "go test ./...",
+
   ageMs: 60_000,
 };
 

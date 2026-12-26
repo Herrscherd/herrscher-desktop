@@ -16,6 +16,8 @@ function row(name: string): WorktreeRow {
     head: "abc",
     dirty: false,
     merged: true,
+    size: null,
+    freeSince: null,
   };
 }
 

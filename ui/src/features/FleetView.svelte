@@ -40,7 +40,6 @@ import {
 import { isTextEntry } from "../lib/ui/listboxPress";
 import { gatewayLabel } from "../model/agentProfile";
 import { ignoreConsumed } from "../model/consumedKeys";
-import { loadModels } from "../model/creation";
 import { daemonResource } from "../model/daemonResource.svelte";
 import { loadExecutionDefaults } from "../model/executionDefaults";
 import { failureDetail, failureLead } from "../model/failure";
@@ -72,7 +71,7 @@ import {
 import { formatDollars } from "../model/format";
 import { gatewayTitle } from "../model/gateways";
 import { checkReady, identityLabel, noticeLook, stateChipTone, stateLook } from "../model/health";
-import type { ModelOption } from "../model/models";
+import { modelOptions } from "../model/modelOptions.svelte";
 import { projectMarkOf, projectMonogram } from "../model/projects";
 import { percentText } from "../model/providers";
 import { linkSchedules, scheduleCadence, scheduleTargetName } from "../model/schedules";
@@ -108,26 +107,11 @@ let filter = $state<FleetFilter>("all");
 let surface = $state<FleetSurface>({ kind: "all" });
 let query = $state("");
 let sort = $state<FleetSort | null>(null);
-let models = $state<ModelOption[]>([]);
+const models = modelOptions(language, () => workspace.online);
 let search = $state<HTMLInputElement | null>(null);
 const gateways = daemonResource(() => workspace.health.readGatewayChecks(language), { online: () => workspace.online });
 const defaults = daemonResource(() => loadExecutionDefaults(language), { online: () => workspace.online });
 const dayCap = $derived(defaults.value === null || defaults.value.dayCost <= 0 ? null : defaults.value.dayCost);
-
-$effect(() => {
-  if (!workspace.online) {
-    return;
-  }
-  let stale = false;
-  void loadModels(language).then((listing) => {
-    if (!stale && listing.ok) {
-      models = listing.items;
-    }
-  });
-  return () => {
-    stale = true;
-  };
-});
 
 const rows = $derived(
   fleetRows(inSidebarOrder(workspace.sessions, pinned), {
@@ -254,7 +238,7 @@ function focusSearch(event: KeyboardEvent) {
   {:else if key === "kind"}
     <SessionStatus {workspace} session={row.session} size="md" restingLabel={t("fleet.status.resting")} fid={`fleet-status-${row.name}`} />
   {:else if key === "model"}
-    {@const model = rowModelText(row, models, vendorName, t)}
+    {@const model = rowModelText(row, models.items, vendorName, t)}
     <Stack direction="row" gapCss="var(--space-4)" align="center">
       {#if row.vendor !== null}
         <BrandMark name={row.vendor} size="logo" />

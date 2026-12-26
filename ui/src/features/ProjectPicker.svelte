@@ -1,11 +1,11 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Listbox, ListboxOption, Monogram, Picker, Stack, Text, TextField } from "../lib/ui";
-import { type ProjectMark, projectMarkOf, projectMonogram } from "../model/projects";
+import { type ProjectRow, projectMonogram, projectRepo, projectRowOf } from "../model/projects";
 
 interface Props {
   value?: string;
-  projects: ProjectMark[];
+  projects: ProjectRow[];
 }
 
 let { value = $bindable(""), projects }: Props = $props();
@@ -19,8 +19,9 @@ function optionId(index: number): string {
   return `${uid}-option-${index}`;
 }
 
-const triggerLabel = $derived(value === "" ? t("newSession.projectChoose") : value);
-const chosenMark = $derived(projectMarkOf(value, projects));
+const chosen = $derived(projectRowOf(value, projects));
+const shownName = $derived(projectRepo(chosen) || value);
+const triggerLabel = $derived(value === "" ? t("newSession.projectChoose") : shownName);
 </script>
 
 <Picker
@@ -29,13 +30,14 @@ const chosenMark = $derived(projectMarkOf(value, projects));
   bind:open
   width={300}
   align="start"
+  variant="outline"
 >
   {#snippet content()}
     {#if value === ""}
       <Text tone="di" size="sm" truncate>{t("newSession.projectChoose")}</Text>
     {:else}
-      <Monogram letter={projectMonogram(chosenMark)} size="sm" tone="project" />
-      <Text tone="fg" size="sm" truncate>{value}</Text>
+      <Monogram letter={projectMonogram(chosen)} size="sm" tone="project" leading="inherit" />
+      <Text tone="tx" size="sm" truncate>{shownName}</Text>
     {/if}
   {/snippet}
   {#snippet panel({ close })}
