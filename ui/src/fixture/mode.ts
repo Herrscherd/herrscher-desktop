@@ -33,10 +33,18 @@ export function acceptZoom(level: ZoomLevel): Promise<boolean> {
 
 export const releaseEvent = "fixture-release";
 let release: Promise<void> | undefined;
+let isReleased = false;
 
 function released(): Promise<void> {
   release ??= new Promise((resolve) => {
-    globalThis.addEventListener(releaseEvent, () => resolve(), { once: true });
+    globalThis.addEventListener(
+      releaseEvent,
+      () => {
+        isReleased = true;
+        resolve();
+      },
+      { once: true },
+    );
   });
   return release;
 }
@@ -55,6 +63,14 @@ export function fixtureCommand(argv: string[]): CommandOutcome | Promise<Command
   return isHeld(argv) ? released().then(() => outcome) : outcome;
 }
 
+function repliesNow({ replies, repliesOnceReleased }: FixtureScreen): Record<string, string> {
+  if (repliesOnceReleased === undefined) {
+    return replies;
+  }
+  void released();
+  return isReleased ? { ...replies, ...repliesOnceReleased } : replies;
+}
+
 function fixtureOutcome(
   fixture: FixtureScreen,
   argv: string[],
@@ -62,7 +78,7 @@ function fixtureOutcome(
   if (isListed(fixture.unanswered, argv)) {
     return new Promise(() => undefined);
   }
-  const text = replyFor(fixture.replies, argv);
+  const text = replyFor(repliesNow(fixture), argv);
   if (text === undefined) {
     const reason = `fixture: ${argv.join(" ")}`;
     if (!isListed(fixture.refused, argv)) {

@@ -1462,6 +1462,7 @@
   "review.merge.method": "merge commit",
   "review.merge.detail": "Every commit of the branch is kept. The tag and the release follow if you turned them on.",
   "review.head.headMoved": "This diff and the pull request are not at the same commit. Reload the review before you decide.",
+  "review.head.diffChanged": "The diff changed while you were writing. Close this box and read it again: your text is kept.",
   "review.head.headUnknown": "The daemon does not say which commit this diff shows. Reload the review before you decide.",
   "review.head.reload": "Reload",
   "review.merge.lock.headUnknown": "Merge locked, commit unknown",

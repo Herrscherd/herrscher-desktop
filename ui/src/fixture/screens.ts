@@ -29,6 +29,7 @@ import { healthReply, type PageBasis, pageReplies, pageScreens, worktree } from 
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
+  repliesOnceReleased?: Record<string, string>;
   unanswered?: readonly string[];
   refused?: readonly string[];
   events?: Record<string, FixtureFrame[]>;
@@ -2024,6 +2025,19 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
         review: reviewModeVerdict,
       }),
       "session pr inbox --json": inboxReply(advancedInboxSessions),
+    },
+  },
+  ModeRevueDiffRemplace: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("revue").params,
+    session: mainSession,
+    replies: reviewModeReplies(),
+    repliesOnceReleased: {
+      ...reviewModeChanges(advancedHead),
+      [`session pr show --name=${mainSession} --json`]: recordedPullRequestShow("passed", {
+        headSha: advancedHead,
+      }),
     },
   },
   ReviewGitUnavailable: {

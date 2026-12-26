@@ -3,16 +3,20 @@ import { useLocale } from "../i18n/context";
 import {
   Button,
   Check,
+  CircleAlert,
   Dialog,
+  Icon,
   MenuItem,
   MenuList,
   MessageSquare,
   Popover,
   Sparkles,
+  Stack,
   Text,
   TextArea,
 } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
+import { ChangeRequest } from "../model/changeRequest.svelte";
 import type { ReviewedHead } from "../model/pr";
 import AgentLogo from "./AgentLogo.svelte";
 
@@ -30,24 +34,12 @@ let { agents, head, approved, busy, onreview, onchanges, onapprove }: Props = $p
 
 const { t } = useLocale();
 let choosing = $state(false);
-let requesting = $state(false);
-let requestedHead = $state("");
-let body = $state("");
+const request = new ChangeRequest(() => head);
 const lockReason = $derived(head.kind === "locked" ? t(`review.head.${head.lock}`) : undefined);
+const requestLockReason = $derived(request.lock === null ? undefined : t(`review.head.${request.lock}`));
 const ordered = $derived(
   agents.toSorted((a, b) => Number(b.defaultReviewer === true) - Number(a.defaultReviewer === true)),
 );
-
-function closeRequest() {
-  requesting = false;
-}
-
-function openRequest() {
-  if (head.kind === "shown") {
-    requestedHead = head.sha;
-    requesting = true;
-  }
-}
 
 function approve() {
   if (head.kind === "shown") {
@@ -56,10 +48,12 @@ function approve() {
 }
 
 function sendRequest() {
-  requesting = false;
-  onchanges(requestedHead, body.trim(), () => {
-    body = "";
-  });
+  const sent = request.send();
+  if (sent !== null) {
+    onchanges(sent.headSha, sent.body, () => {
+      request.body = "";
+    });
+  }
 }
 
 function requestReview(agent: string) {
@@ -108,19 +102,25 @@ function requestReview(agent: string) {
     {/each}
   </MenuList>
 </Popover>
-<Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={busy} locked={head.kind === "locked"} title={lockReason} description={lockReason} onclick={openRequest}>
+<Button variant="outline" size="sm" icon={MessageSquare} iconSize={13} disabled={busy} locked={head.kind === "locked"} title={lockReason} description={lockReason} onclick={() => request.open()}>
   {t("review.requestChanges")}
 </Button>
 <Button variant="accent" size="sm" icon={Check} iconSize={13} iconStrokeWidth={2} disabled={busy || approved} locked={head.kind === "locked"} title={lockReason} description={lockReason} onclick={approve}>
   {approved ? t("review.approved") : t("review.approve")}
 </Button>
 
-{#if requesting}
-  <Dialog title={t("review.requestChanges")} closeLabel={t("review.requestChanges.close")} onclose={closeRequest}>
-    <TextArea bind:value={body} label={t("review.requestChanges.label")} placeholder={t("review.requestChanges.placeholder")} />
+{#if request.opened}
+  <Dialog title={t("review.requestChanges")} closeLabel={t("review.requestChanges.close")} onclose={() => request.close()}>
+    <TextArea bind:value={request.body} label={t("review.requestChanges.label")} placeholder={t("review.requestChanges.placeholder")} />
+    {#if requestLockReason !== undefined}
+      <Stack direction="row" gap={2} align="center" fid="review-request-lock">
+        <Icon glyph={CircleAlert} size={14} tone="warn" />
+        <Text size="sm" tone="tx" wrap="words" role="status">{requestLockReason}</Text>
+      </Stack>
+    {/if}
     {#snippet footer()}
-      <Button variant="ghost" onclick={closeRequest}>{t("review.requestChanges.cancel")}</Button>
-      <Button variant="primary" disabled={busy || head.kind === "locked" || body.trim() === ""} onclick={sendRequest}>{t("review.requestChanges.send")}</Button>
+      <Button variant="ghost" onclick={() => request.close()}>{t("review.requestChanges.cancel")}</Button>
+      <Button variant="primary" disabled={busy || request.body.trim() === ""} locked={request.lock !== null} title={requestLockReason} description={requestLockReason} onclick={sendRequest}>{t("review.requestChanges.send")}</Button>
     {/snippet}
   </Dialog>
 {/if}

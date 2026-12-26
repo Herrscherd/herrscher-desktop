@@ -5,6 +5,7 @@ import { animationsEnded } from "./settle.ts";
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
 const settleMs = 300;
+const reviewRefreshMs = 30_000;
 
 type Journey = [name: string, walk: (page: Page) => Promise<void>];
 
@@ -75,6 +76,11 @@ async function openLoadingBranches(page: Page, held: string): Promise<PartBoxes>
   await page.locator('[data-fid="branch-message"]').waitFor({ state: "visible" });
   await page.locator('[data-fid="issue-card"]').getByRole("status").waitFor({ state: "visible" });
   return partBoxes(page);
+}
+
+async function refreshReviewWithNextReplies(page: Page) {
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+  await page.clock.fastForward(reviewRefreshMs);
 }
 
 async function releaseReplies(page: Page): Promise<PartBoxes> {
@@ -590,6 +596,43 @@ const journeys: Journey[] = [
       if (sent.length > 0 || asked > 0) {
         throw new Error("une décision est partie sur un diff en retard");
       }
+    },
+  ],
+  [
+    "un diff remplacé pendant la rédaction verrouille la demande et garde son texte",
+    async (page) => {
+      const request = "Renommer Kind avant la fusion";
+      const sent: string[] = [];
+      page.on("console", (message) => {
+        if (message.text().includes("session pr request-changes")) {
+          sent.push(message.text());
+        }
+      });
+      await page.clock.install();
+      await open(page, "ModeRevueDiffRemplace");
+      const field = page.getByRole("textbox", { name: "Changements demandés", exact: true });
+      const send = button(page, "Envoyer la demande");
+      await button(page, "Demander des changements").click();
+      await field.fill(request);
+      await refreshReviewWithNextReplies(page);
+      await page
+        .getByRole("dialog")
+        .getByRole("status")
+        .filter({ hasText: /^Le diff a changé pendant que tu écrivais/ })
+        .waitFor({ state: "visible" });
+      await send.click({ force: true });
+      if (sent.length > 0 || (await field.inputValue()) !== request) {
+        throw new Error("la demande est partie, ou son texte est perdu");
+      }
+      await button(page, "Annuler").click();
+      await button(page, "Demander des changements").click();
+      await sends(
+        page,
+        () => send.click(),
+        "session pr request-changes",
+        "--confirm=9e9c77d8f05393e469d0aa6d2e6122d15d5413a9",
+        request,
+      );
     },
   ],
   [

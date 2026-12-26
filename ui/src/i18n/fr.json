@@ -1462,6 +1462,7 @@
   "review.merge.method": "commit de merge",
   "review.merge.detail": "Tous les commits de la branche sont gardés. Le tag et la release suivent si tu les as activés.",
   "review.head.headMoved": "Ce diff et la pull request ne sont pas au même commit. Recharge la revue avant de décider.",
+  "review.head.diffChanged": "Le diff a changé pendant que tu écrivais. Ferme cette boîte et relis-le : ton texte est gardé pour la suite.",
   "review.head.headUnknown": "Le daemon ne dit pas à quel commit correspond ce diff. Recharge la revue avant de décider.",
   "review.head.reload": "Recharger",
   "review.merge.lock.headUnknown": "Fusion bloquée, commit inconnu",
