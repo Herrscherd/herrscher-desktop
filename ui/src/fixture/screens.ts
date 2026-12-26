@@ -2013,6 +2013,11 @@ const telegramSettings = {
   ],
 };
 
+const discordSettings = {
+  plugin: "discord",
+  settings: [{ key: "token", kind: "secret", label: "jeton", secret: true }],
+};
+
 const fleetScreenReplies: Record<string, string> = {
   ...protocolReplies,
   "models list --json": JSON.stringify({
@@ -2304,6 +2309,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       ...creationReplies,
       "commands --json": JSON.stringify(daemonVerbs),
       "health --json": JSON.stringify(followHealth),
+      "settings describe --plugin=discord --json": JSON.stringify(discordSettings),
       "settings describe --plugin=telegram --json": JSON.stringify(telegramSettings),
     },
   },
