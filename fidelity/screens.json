@@ -189,6 +189,14 @@
       "maxPixelsDiffering": 6
     },
     {
+      "name": "ReglagesWorktrees",
+      "maquette": "design/maquettes/ReglagesWorktrees.dc.html",
+      "route": "/?fixture=ReglagesWorktrees",
+      "ready": "worktrees-rules",
+      "status": "conforme",
+      "maxPixelsDiffering": 8
+    },
+    {
       "name": "SessionMemoire",
       "maquette": "design/maquettes/Main.dc.html",
       "route": "/?fixture=SessionMemoire",

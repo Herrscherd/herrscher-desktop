@@ -7,6 +7,7 @@ import type { WorktreeRow } from "./worktrees";
 function row(name: string): WorktreeRow {
   return {
     path: `/repos/example/.herrscher-sessions/${name}/a1`,
+    host: "",
     repo: "/repos/example",
     session: null,
     missing: false,
@@ -16,7 +17,10 @@ function row(name: string): WorktreeRow {
     head: "abc",
     dirty: false,
     merged: true,
+    ahead: null,
+    unpushed: null,
     size: null,
+    sizeComplete: true,
     freeSince: null,
   };
 }

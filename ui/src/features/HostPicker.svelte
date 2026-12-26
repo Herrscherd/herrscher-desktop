@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Icon, Picker, Server, Text } from "../lib/ui";
+import { Icon, Picker, Separator, Server, Stack, Text } from "../lib/ui";
 import { type HostRow, isHostMissing } from "../model/hosts";
 import HostOptions from "./HostOptions.svelte";
 
@@ -16,6 +16,7 @@ let open = $state(false);
 
 const missing = $derived(isHostMissing(value, hosts));
 const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
+const consequence = $derived(value === "" || missing ? "" : t("newSession.hostRuns", { host: value }));
 </script>
 
 <Picker
@@ -41,8 +42,16 @@ const triggerLabel = $derived(value === "" ? t("newSession.hostLocal") : value);
       {hosts}
       onchoose={(host) => {
         value = host;
-        close();
+        if (host === "") {
+          close();
+        }
       }}
     />
+    {#if consequence !== ""}
+      <Stack paddingCss="var(--space-4) 0">
+        <Separator />
+      </Stack>
+      <Text as="p" role="status" size="xs" tone="mu" paddingCss="var(--space-6) var(--space-8) var(--space-8)">{consequence}</Text>
+    {/if}
   {/snippet}
 </Picker>

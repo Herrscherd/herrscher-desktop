@@ -2,7 +2,8 @@
 import type { Snippet } from "svelte";
 import { tick } from "svelte";
 import Button from "./Button.svelte";
-import { ChevronDown, ChevronUp } from "./icons";
+import IconButton from "./IconButton.svelte";
+import { ChevronDown, ChevronUp, type IconGlyph } from "./icons";
 import Popover from "./Popover.svelte";
 import type { PopoverAlign } from "./popoverLeft";
 import type { Tone } from "./tone";
@@ -29,7 +30,8 @@ interface Props {
   headless?: boolean;
   footFid?: string | undefined;
   onopen?: () => void;
-  content: Snippet;
+  glyph?: IconGlyph | undefined;
+  content?: Snippet | undefined;
   header?: Snippet<[{ close: Close }]> | undefined;
   panel: Snippet<[{ close: Close }]>;
   footer?: Snippet | undefined;
@@ -55,7 +57,8 @@ let {
   headless = false,
   footFid = undefined,
   onopen,
-  content,
+  glyph = undefined,
+  content = undefined,
   header = undefined,
   panel,
   footer = undefined,
@@ -101,7 +104,8 @@ function onwindowpointerdown(event: PointerEvent) {
 }
 
 function onwindowfocusout(event: FocusEvent) {
-  if (open && within(event.target) && !within(event.relatedTarget)) {
+  const next = event.relatedTarget;
+  if (open && next !== null && within(event.target) && !within(next)) {
     close();
   }
 }
@@ -144,21 +148,25 @@ function onwindowkeydown(event: KeyboardEvent) {
     onclose={close}
   >
     {#snippet trigger()}
-      <Button
-        {variant}
-        {disabled}
-        size="sm"
-        label={triggerLabel}
-        expanded={open}
-        popup="dialog"
-        iconEnd={chevronGlyph}
-        iconEndSize={12}
-        iconEndTone={chevronTone}
-        gap={triggerGap}
-        onclick={toggle}
-      >
-        {@render content()}
-      </Button>
+      {#if glyph !== undefined}
+        <IconButton {glyph} label={triggerLabel} size="sm" {disabled} expanded={open} popup="dialog" onclick={toggle} />
+      {:else}
+        <Button
+          {variant}
+          {disabled}
+          size="sm"
+          label={triggerLabel}
+          expanded={open}
+          popup="dialog"
+          iconEnd={chevronGlyph}
+          iconEndSize={12}
+          iconEndTone={chevronTone}
+          gap={triggerGap}
+          onclick={toggle}
+        >
+          {@render content?.()}
+        </Button>
+      {/if}
     {/snippet}
     {#snippet children()}
       {@render panel({ close })}

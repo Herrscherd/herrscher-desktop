@@ -31,10 +31,12 @@ import { announcedBranchNaming, branchLoadDelay, branchProjectOf } from "../mode
 import { type BranchDeleteNotice, removeBranch } from "../model/branchDelete";
 import { launchShortcutOf, shortcutKeysOf } from "../model/commandShortcuts";
 import { loadAgents, loadModels, loadSkills } from "../model/creation";
+import { daemonResource } from "../model/daemonResource.svelte";
 import { detailOrNoDetail, failureDetail, failureLead } from "../model/failure";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import { issueNamedIn } from "../model/forge";
 import type { GatewayCheck } from "../model/gateways";
+import { loadHostAccounts } from "../model/hostAccounts";
 import { isHostMissing } from "../model/hosts";
 import { isLaunchKey } from "../model/launchKey";
 import type { Listing } from "../model/listing";
@@ -116,6 +118,29 @@ let closed = false;
 let launchFailure = $state<Failure | null>(null);
 let refusal = $state<string | null>(null);
 
+const hostMissing = $derived(isHostMissing(host, workspace.hostRows));
+const elsewhere = $derived(host !== "" && !hostMissing);
+const hostAccounts = daemonResource(() => loadHostAccounts(language, host), {
+  online: () => workspace.online && elsewhere,
+  key: () => host,
+});
+const accounts = $derived(host === "" ? workspace.usageLimits : (hostAccounts.value ?? []));
+const hostAccountsUnread = $derived(elsewhere && hostAccounts.reading === null);
+const accountsNote = $derived.by(() => {
+  if (hostAccountsUnread) {
+    return t("newSession.hostAccountsLoading", { host });
+  }
+  if (!elsewhere) {
+    return "";
+  }
+  if (hostAccounts.failure !== null) {
+    return t("newSession.hostAccountsFailed", {
+      host,
+      detail: failureDetail(hostAccounts.failure, t),
+    });
+  }
+  return accounts.length === 0 ? t("newSession.hostAccountsNone", { host }) : "";
+});
 const chosenModel = $derived(modelByKey(models, modelChoice));
 const draft = $derived<SessionDraft>({
   prompt,
@@ -132,15 +157,15 @@ const draft = $derived<SessionDraft>({
           vendor: chosenModel.vendor,
           effort: chosenModel.efforts.includes(effort) ? effort : "",
         },
-  account: chosenAccountOf(chosenModel?.vendor ?? "", accountChoice, workspace.usageLimits),
+  account: chosenAccountOf(chosenModel?.vendor ?? "", accountChoice, accounts),
   approvals: approvalModeOf(approvals),
   costCap,
   shared,
   host,
   gateways,
 });
-const hostMissing = $derived(isHostMissing(host, workspace.hostRows));
-const ready = $derived(canLaunch(draft) && !launching && !hostMissing);
+const accountPending = $derived(hostAccountsUnread && accountChoice !== "");
+const ready = $derived(canLaunch(draft) && !launching && !hostMissing && !accountPending);
 const projectMissing = $derived(project.trim() === "");
 const projects = $derived(
   projectsOf(workspace.sessions).map((name) => projectRowOf(name, workspace.projects)),
@@ -369,7 +394,8 @@ function onPromptKeydown(event: KeyboardEvent) {
           bind:effort
           bind:account={accountChoice}
           bind:open={modelMenuOpen}
-          accounts={workspace.usageLimits}
+          {accounts}
+          {accountsNote}
           {models}
           snapshot={workspace.health.snapshot}
           onaddprovider={() => onaddprovider(draft)}

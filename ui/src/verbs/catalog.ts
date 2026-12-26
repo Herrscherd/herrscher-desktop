@@ -230,6 +230,16 @@ export const worktreeDeleteBranch = worktree.act("delete-branch", {
 export const worktreeDelete = worktree.act("delete", {
   params: { path: text(true), force: flag() },
 });
+export const worktreeSetRules = worktree.act("set-rules", {
+  params: {
+    project: text(true),
+    base: text(),
+    template: text(),
+    "after-merge": text(),
+    push: text(),
+    forbidden: list(),
+  },
+});
 
 const settings = family("settings");
 

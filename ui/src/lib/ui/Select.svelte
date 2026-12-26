@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import type { Fidable } from "./fid";
 import Icon from "./Icon.svelte";
 import { ChevronDown, ChevronsUpDown } from "./icons";
@@ -25,6 +26,7 @@ interface Props extends Fidable {
   tooltip?: boolean;
   unfolds?: boolean;
   shrinks?: boolean;
+  mono?: boolean;
 }
 
 let {
@@ -38,8 +40,19 @@ let {
   tooltip = false,
   unfolds = false,
   shrinks = false,
+  mono = false,
   fid = undefined,
 }: Props = $props();
+
+let element: HTMLSelectElement | undefined = $state();
+
+async function choose(next: string) {
+  value = next;
+  await tick();
+  if (element !== undefined) {
+    element.value = value;
+  }
+}
 
 const selectedLabel = $derived(
   groups.flatMap((group) => group.options).find((option) => option.value === value)?.label,
@@ -50,12 +63,14 @@ const selectedLabel = $derived(
   <select
     class="select"
     class:framed
+    class:mono
     {disabled}
     aria-label={label}
     title={tooltip ? selectedLabel : undefined}
     data-fid={fid}
     data-leading={leading === "body" ? leading : undefined}
-    bind:value
+    bind:this={element}
+    bind:value={() => value, (next) => void choose(next)}
   >
     {#each groups as group, index (index)}
       {#if group.label === null}
@@ -105,6 +120,11 @@ const selectedLabel = $derived(
     font: 400 var(--fs-12-5) / 1 var(--font);
     background: var(--field-fill);
     box-shadow: inset 0 0 0 1px var(--input);
+  }
+
+  .select.framed.mono {
+    font-family: var(--mono);
+    font-size: var(--fs-11-5);
   }
 
   .select.framed:hover:enabled {

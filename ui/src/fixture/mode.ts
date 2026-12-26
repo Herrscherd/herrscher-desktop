@@ -78,10 +78,11 @@ function fixtureOutcome(
   if (isListed(fixture.unanswered, argv)) {
     return new Promise(() => undefined);
   }
-  const text = replyFor(repliesNow(fixture), argv);
+  const refused = isListed(fixture.refused, argv);
+  const text = refused ? undefined : replyFor(repliesNow(fixture), argv);
   if (text === undefined) {
     const reason = `fixture: ${argv.join(" ")}`;
-    if (!isListed(fixture.refused, argv)) {
+    if (!refused) {
       console.error(reason);
     }
     return { ok: true, reply: { kind: "refused", reason, notice: null } };

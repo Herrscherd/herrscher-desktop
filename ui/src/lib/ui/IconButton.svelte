@@ -11,6 +11,7 @@ interface Props {
   expanded?: boolean | undefined;
   expandedFill?: boolean;
   controls?: string | undefined;
+  popup?: "dialog" | "listbox" | undefined;
   disabled?: boolean;
   marked?: boolean;
   variant?: "plain" | "send" | "stop";
@@ -28,6 +29,7 @@ let {
   expanded,
   expandedFill = true,
   controls,
+  popup,
   disabled = false,
   marked = false,
   variant = "plain",
@@ -49,6 +51,7 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
   aria-pressed={active ? true : undefined}
   aria-expanded={expanded}
   aria-controls={controls}
+  aria-haspopup={popup}
   title={label}
   {type}
   {disabled}

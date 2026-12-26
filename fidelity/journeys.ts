@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { type Browser, chromium, type Page } from "playwright";
+import { type Browser, chromium, type Locator, type Page } from "playwright";
 import { animationsEnded } from "./settle.ts";
 
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
@@ -175,15 +175,15 @@ async function sessionBarFits(page: Page, fixture: string) {
 
 const settingsNarrowWidths = [360, 520, 720, 900];
 
-async function providersPageFits(page: Page) {
+async function settingsPageFits(page: Page, fixture: string, prefix: string) {
   for (const width of settingsNarrowWidths) {
     await page.setViewportSize({ width, height: 900 });
-    await open(page, "ReglagesProviders");
-    await page.locator('[data-fid="provider-claude-models"]').waitFor({ state: "visible" });
-    const spilled = await page.evaluate(() => {
+    await open(page, fixture);
+    await page.locator(`[data-fid^="${prefix}"]`).last().waitFor({ state: "visible" });
+    const spilled = await page.evaluate((start) => {
       const root = document.documentElement;
       const cards = [
-        ...document.querySelectorAll('[data-fid^="provider-"], [data-fid^="provider-"] *'),
+        ...document.querySelectorAll(`[data-fid^="${start}"], [data-fid^="${start}"] *`),
       ];
       return [
         ...(root.scrollWidth > root.clientWidth ? ["la page"] : []),
@@ -195,10 +195,30 @@ async function providersPageFits(page: Page) {
           })
           .map((card) => card.closest("[data-fid]")?.getAttribute("data-fid")),
       ];
-    });
+    }, prefix);
     if (spilled.length > 0) {
       throw new Error(`à ${width} px de large, dépassent : ${spilled.join(", ")}`);
     }
+  }
+}
+
+function sentCommands(page: Page, verb: string): string[] {
+  const lines: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes(verb)) {
+      lines.push(message.text());
+    }
+  });
+  return lines;
+}
+
+async function tableShows(table: Locator, branches: string[]) {
+  const rows = table.locator("tbody tr");
+  for (const [index, branch] of branches.entries()) {
+    await rows.nth(index).getByText(branch, { exact: true }).waitFor({ state: "visible" });
+  }
+  if ((await rows.count()) !== branches.length) {
+    throw new Error(`${await rows.count()} lignes au lieu de ${branches.length}`);
   }
 }
 
@@ -1463,7 +1483,184 @@ const journeys: Journey[] = [
       await button(page, "Refuser").waitFor({ state: "visible" });
     },
   ],
-  ["la page Providers tient dans une fenêtre étroite", providersPageFits],
+  [
+    "la page Providers tient dans une fenêtre étroite",
+    (page) => settingsPageFits(page, "ReglagesProviders", "provider-"),
+  ],
+  [
+    "nettoyer les worktrees fusionnés nomme ce qui part, puis les supprime un par un",
+    async (page) => {
+      await open(page, "ReglagesWorktrees");
+      await button(page, "Nettoyer 3 fusionnés").click();
+      for (const branch of ["fix/learned-skills-native", "fix/studio-lint", "feat/cache-tiers"]) {
+        await dialog(page).getByText(branch, { exact: true }).waitFor({ state: "visible" });
+      }
+      const sent = sentCommands(page, "worktree delete");
+      await button(page, "Supprimer 3 worktrees").click();
+      await page
+        .getByText(/worktree delete/)
+        .nth(2)
+        .waitFor({ state: "visible" });
+      if (sent.length !== 3 || sent.some((line) => line.includes("force"))) {
+        throw new Error(`envoyé : ${sent.join(" | ")}`);
+      }
+    },
+  ],
+  [
+    "supprimer un worktree demande confirmation, et dit le travail non poussé",
+    async (page) => {
+      await page.setViewportSize({ width: 720, height: 900 });
+      await open(page, "ReglagesWorktrees");
+      const sent = sentCommands(page, "worktree delete");
+      await button(page, "Supprimer le worktree fix/state-legacy").click();
+      await dialog(page).getByText("2 commits ne sont pas poussés.").waitFor({ state: "visible" });
+      await dialog(page).getByRole("button", { name: "Annuler", exact: true }).last().click();
+      await dialog(page).waitFor({ state: "hidden" });
+      if (sent.length > 0) {
+        throw new Error(`annulé, et pourtant envoyé : ${sent.join(" | ")}`);
+      }
+      await button(page, "Supprimer le worktree fix/state-legacy").click();
+      await sends(
+        page,
+        () => button(page, "Supprimer le worktree").click(),
+        "worktree delete",
+        ".herrscher/wt/state-legacy",
+      );
+    },
+  ],
+  [
+    "reprendre un worktree libre ouvre une session sur son projet et sa branche",
+    async (page) => {
+      await open(page, "ReglagesWorktrees");
+      await button(page, "Reprendre").click();
+      await page.locator('[data-fid="new-session-stage"]').waitFor({ state: "visible" });
+      await page.getByText("fix/state-legacy").first().waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "le filtre des worktrees garde les utilisés, puis les fusionnés, et le dépôt se change",
+    async (page) => {
+      await open(page, "ReglagesWorktrees");
+      const table = page.locator('[data-fid="worktrees-table"]');
+      const branches = (names: string[]) => tableShows(table, names);
+      const all = [
+        "feat/protocol-schema",
+        "feat/studio-sync",
+        "fix/state-legacy",
+        "fix/learned-skills-native",
+      ];
+      await branches(all);
+      await table.getByRole("radio", { name: "Utilisés" }).click();
+      await branches(all.slice(0, 2));
+      await table.getByRole("radio", { name: "Fusionnés" }).click();
+      await branches(all.slice(3));
+      await button(page, "Dépôt affiché : Herrscherd/herrscher").click();
+      await page.getByRole("option", { name: /neublox/ }).click();
+      await branches(["fix/studio-lint"]);
+    },
+  ],
+  [
+    "chaque règle s'enregistre, et un refus du daemon se lit à côté du réglage sans le changer",
+    async (page) => {
+      await open(page, "ReglagesWorktrees");
+      const rules = page.locator('[data-fid="worktrees-rules"]');
+      const base = rules.getByLabel("Base par défaut", { exact: true });
+      await sends(
+        page,
+        () => base.selectOption("head").then(() => undefined),
+        "worktree set-rules",
+        "--project=herrscher",
+        "--base=head",
+      );
+      await rules.getByText(/--base=head/).waitFor({ state: "visible" });
+      if ((await base.inputValue()) !== "origin") {
+        throw new Error(`la base refusée reste affichée : ${await base.inputValue()}`);
+      }
+      const name = rules.getByLabel("Nom des branches", { exact: true });
+      await name.fill("{titre}");
+      await sends(page, () => name.blur(), "worktree set-rules", "--template={titre}");
+      await sends(
+        page,
+        () =>
+          rules
+            .getByLabel("Après la fusion de la PR", { exact: true })
+            .selectOption("keep")
+            .then(() => undefined),
+        "worktree set-rules",
+        "--after-merge=keep",
+      );
+      await sends(
+        page,
+        () => rules.getByRole("switch", { name: "Pousser à la fin du tour" }).click(),
+        "worktree set-rules",
+        "--push=manual",
+      );
+      await button(page, "Ajouter").click();
+      const pattern = page.getByLabel("Branche ou motif", { exact: true });
+      await pattern.fill("prod");
+      await sends(
+        page,
+        () => button(page, "Interdire").click(),
+        "worktree set-rules",
+        "master",
+        "release/*",
+        "prod",
+      );
+      await sends(
+        page,
+        () => button(page, "Retirer release/*").click(),
+        "worktree set-rules",
+        "--forbidden=master",
+      );
+    },
+  ],
+  [
+    "la page des worktrees tient dans une fenêtre étroite",
+    (page) => settingsPageFits(page, "ReglagesWorktrees", "worktrees-"),
+  ],
+  [
+    "une session sur un autre hôte montre les comptes de cet hôte et le dit",
+    async (page) => {
+      await open(page, "NouvelleSessionVide");
+      const sentence = page.getByText(/^La session tournera sur/);
+      await button(page, "Ce poste").click();
+      await page.getByRole("option", { name: /runner-eu/ }).click();
+      await seen(page, "La session tournera sur runner-eu, avec ses fichiers.");
+      await page.getByRole("option", { name: /Ce poste/ }).click();
+      await sentence.waitFor({ state: "hidden" });
+      await button(page, "Ce poste").click();
+      if ((await sentence.count()) > 0) {
+        throw new Error("la phrase reste affichée pour ce poste");
+      }
+      await page.getByRole("option", { name: /runner-eu/ }).click();
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: /^Modèle/ }).click();
+      await page.getByRole("option", { name: /Opus 5\.5/ }).click();
+      await page.getByRole("button", { name: /^Modèle/ }).click();
+      await page.getByRole("button", { name: /Serveur/ }).waitFor({ state: "visible" });
+      if (!(await page.getByRole("button", { name: /Ancien/ }).isDisabled())) {
+        throw new Error("un compte non connecté se laisse choisir");
+      }
+      if ((await page.getByRole("button", { name: /VSK Studio/ }).count()) > 0) {
+        throw new Error("un compte de ce poste est proposé sur runner-eu");
+      }
+      await page.getByRole("button", { name: /Serveur/ }).click();
+      await page.keyboard.press("Escape");
+      await page.locator("textarea").fill("Mets à jour la doc");
+      await button(page, "Choisis un projet").click();
+      await page
+        .getByRole("option", { name: /herrscher/ })
+        .first()
+        .click();
+      await sends(
+        page,
+        () => button(page, "Lancer la session").click(),
+        "session create",
+        "--account=Serveur",
+        "--host=runner-eu",
+      );
+    },
+  ],
   [
     "un provider s'éteint par le réglage du daemon, et l'interrupteur attend la mise en route",
     async (page) => {

@@ -46,6 +46,7 @@ import {
   pageScreens,
   worktree,
 } from "./pages";
+import { worktreeSessions, worktreesReplies } from "./worktrees";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
@@ -738,8 +739,31 @@ const creationReplies: Record<string, string> = {
   ]),
 };
 
+function hostAccountReplies(limits: readonly ReturnType<typeof usage>[]): Record<string, string> {
+  const reply = (host: string, accounts: readonly object[]) => ({
+    [`host accounts --name=${host} --json`]: JSON.stringify([{ host, accounts }]),
+  });
+  return {
+    ...reply(
+      "build1",
+      limits.map(({ account, ...facts }) => ({
+        ...accountRows.find((row) => row.name === account),
+        keyHint: accountConnections.find(({ id }) => id === `claude:${account}`)?.keyHint,
+        ...facts,
+        name: account,
+        state: "connected",
+      })),
+    ),
+    ...reply("runner-eu", [
+      { vendor: "claude", name: "Serveur", default: true, state: "connected" },
+      { vendor: "claude", name: "Ancien", state: "disconnected" },
+    ]),
+  };
+}
+
 const newSessionReplies: Record<string, string> = {
   ...creationReplies,
+  ...hostAccountReplies(usageLimits.limits),
   "project list --json": JSON.stringify([
     {
       name: "herrscher",
@@ -818,7 +842,19 @@ function claudeAccount(account: string, extra: Record<string, unknown>) {
   return { ...usage(account, "", 0), limits: [], ...extra };
 }
 
+const modelMenuLimits = [
+  { ...usage("Personnel", "Claude Max", 62), authMode: "subscription" },
+  {
+    ...usage("VSK Studio", "Claude Team", 18, 2),
+    authMode: "subscription",
+    seat: "développeur",
+  },
+  claudeAccount("key", claudeKeyFacts),
+  { ...usage("ChatGPT", "Plus", 12), vendor: "codex", authMode: "subscription" },
+];
+
 const modelMenuReplies: Record<string, string> = {
+  ...hostAccountReplies(modelMenuLimits),
   "health --json": JSON.stringify({
     ...health,
     checks: [
@@ -841,16 +877,7 @@ const modelMenuReplies: Record<string, string> = {
   }),
   "usage --range=24h --json": JSON.stringify({
     ...fleetUsage,
-    limits: [
-      { ...usage("Personnel", "Claude Max", 62), authMode: "subscription" },
-      {
-        ...usage("VSK Studio", "Claude Team", 18, 2),
-        authMode: "subscription",
-        seat: "développeur",
-      },
-      claudeAccount("key", claudeKeyFacts),
-      { ...usage("ChatGPT", "Plus", 12), vendor: "codex", authMode: "subscription" },
-    ],
+    limits: modelMenuLimits,
   }),
   "models list --json": JSON.stringify({
     models: [
@@ -2450,6 +2477,24 @@ const readNotifications = [
   "fleet:1:127:worktree-pr|4",
 ];
 
+function worktreesScreen(replies: Record<string, string>): FixtureScreen {
+  return {
+    kind: "section",
+    section: "worktrees",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
+      ...sessionListReplies(
+        worktreeSessions.map((session) => ({
+          ...sessionRow(session.name, "", "running", 0, ""),
+          ...session,
+        })),
+      ),
+      ...replies,
+    },
+  };
+}
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   EtatEnCours: {
     kind: "session",
@@ -2616,6 +2661,15 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
       ...sessionListReplies([executionSession]),
     },
+  },
+  ReglagesWorktrees: worktreesScreen(worktreesReplies),
+  ReglagesWorktreesVide: worktreesScreen({
+    ...worktreesReplies,
+    "worktree list --json": JSON.stringify({ worktrees: [] }),
+  }),
+  ReglagesWorktreesRefuses: {
+    ...worktreesScreen(worktreesReplies),
+    refused: ["worktree list --json"],
   },
   ReviewLongBranch: {
     kind: "session",

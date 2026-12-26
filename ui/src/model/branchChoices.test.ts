@@ -32,7 +32,15 @@ function harness() {
     const request = pending.find((entry) => entry.project === project);
     request?.answer({
       ok: true,
-      value: { project, repo: "", current: "", default: "main", checkedOut: [], local: [] },
+      value: {
+        project,
+        repo: "",
+        current: "",
+        default: "main",
+        checkedOut: [],
+        local: [],
+        localTruncated: false,
+      },
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
   };
@@ -75,7 +83,15 @@ describe("projectLoader", () => {
     await run.reply("b");
     expect(run.last()).toEqual({
       ok: true,
-      value: { project: "b", repo: "", current: "", default: "main", checkedOut: [], local: [] },
+      value: {
+        project: "b",
+        repo: "",
+        current: "",
+        default: "main",
+        checkedOut: [],
+        local: [],
+        localTruncated: false,
+      },
     });
   });
 
@@ -105,7 +121,15 @@ describe("branchProjectOf", () => {
 describe("branchPickerStatus", () => {
   const list: Reading<BranchList> = {
     ok: true,
-    value: { project: "work", repo: "", current: "", default: "main", checkedOut: [], local: [] },
+    value: {
+      project: "work",
+      repo: "",
+      current: "",
+      default: "main",
+      checkedOut: [],
+      local: [],
+      localTruncated: false,
+    },
   };
 
   it("is idle without a project, loading while the choices are unknown", () => {
@@ -150,7 +174,15 @@ describe("branchLoadDelay", () => {
 });
 
 describe("announcedBranchNaming", () => {
-  const list = { project: "a", repo: "", current: "", default: "main", checkedOut: [], local: [] };
+  const list = {
+    project: "a",
+    repo: "",
+    current: "",
+    default: "main",
+    checkedOut: [],
+    local: [],
+    localTruncated: false,
+  };
 
   it("is unknown while the branches load, then follows the daemon's list", () => {
     expect(announcedBranchNaming("loading", undefined)).toBeNull();

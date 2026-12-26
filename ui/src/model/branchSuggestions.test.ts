@@ -85,6 +85,7 @@ const listing: BranchList = {
   default: "origin/master",
   checkedOut: ["feat/schema"],
   local: [localBranch("feat/schema", true), localBranch("fix/legacy"), localBranch("master")],
+  localTruncated: false,
 };
 
 const naming: BranchList = { ...listing, acceptsBranchName: true };
@@ -182,6 +183,7 @@ describe("branchGroups", () => {
     const list = { ...listing, repo: "/repos/herrscher" };
     const held = (repo: string, path: string) => ({
       path,
+      host: "",
       repo,
       session: null,
       missing: false,
@@ -191,7 +193,10 @@ describe("branchGroups", () => {
       head: "",
       dirty: false,
       merged: null,
+      ahead: null,
+      unpushed: null,
       size: null,
+      sizeComplete: true,
       freeSince: null,
     });
     const worktrees = [held("/repos/other", "/w/other"), held("/repos/herrscher", "/w/here")];

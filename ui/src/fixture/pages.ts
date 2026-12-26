@@ -573,7 +573,6 @@ const settingsPages = {
   ReglagesMemoire: "memory",
   ReglagesComposants: "components",
   ReglagesHotes: "hosts",
-  ReglagesWorktrees: "worktrees",
   ReglagesSurfaces: "surfaces",
   ReglagesPlanification: "schedules",
   ReglagesPasserelles: "passerelles",
