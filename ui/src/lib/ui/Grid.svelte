@@ -41,7 +41,12 @@ let { gap = 4, wide = false, pair = false, minColumn = undefined, children }: Pr
   }
 
   .grid.pair {
-    grid-template-columns: minmax(0, 20fr) minmax(0, 21fr);
+    display: flex;
+  }
+
+  .grid.pair > :global(*) {
+    flex: 1 1 auto;
+    min-width: 40%;
   }
 
   @container (min-width: 880px) {

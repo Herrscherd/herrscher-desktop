@@ -4,13 +4,14 @@ import Text from "./Text.svelte";
 
 interface Props {
   dense?: boolean;
+  snug?: boolean;
   children: Snippet;
 }
 
-let { dense = false, children }: Props = $props();
+let { dense = false, snug = false, children }: Props = $props();
 </script>
 
-<div role="presentation" class="heading" class:dense>
+<div role="presentation" class="heading" class:dense class:snug>
   <Text size="xs" tone="di" weight={500}>{@render children()}</Text>
 </div>
 
@@ -23,7 +24,11 @@ let { dense = false, children }: Props = $props();
     padding: var(--space-6) var(--space-8) var(--space-3);
   }
 
-  .heading.dense :global(.text) {
+  .heading.snug {
+    padding: var(--space-4) var(--space-10) var(--space-2);
+  }
+
+  .heading:is(.dense, .snug) :global(.text) {
     display: block;
   }
 </style>

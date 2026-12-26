@@ -28,6 +28,10 @@ let { body, foot, end }: Props = $props();
       var(--shadow);
   }
 
+  .frame:has(:popover-open) {
+    --resting-caret: inline-block;
+  }
+
   .foot {
     display: flex;
     align-items: center;

@@ -47,6 +47,10 @@ export function parseAgentList(json: string): AgentOption[] | null {
   return agents;
 }
 
+export function defaultAgentNameOf(agents: readonly AgentOption[]): string {
+  return agents.find((agent) => agent.isDefault)?.name ?? "";
+}
+
 export function agentDetail(
   agent: Pick<AgentOption, "tags" | "backend">,
   vendorName: VendorNames,

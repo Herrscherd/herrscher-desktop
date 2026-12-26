@@ -7,16 +7,17 @@ interface Props {
   fill?: string | undefined;
   image?: string | null;
   crisp?: boolean;
+  largeLetter?: boolean;
   title?: string | undefined;
 }
 
-let { letter, size, fill = undefined, image = null, crisp = false, title = undefined }: Props = $props();
+let { letter, size, fill = undefined, image = null, crisp = false, largeLetter = false, title = undefined }: Props = $props();
 </script>
 
 {#if image !== null}
   <img class="portrait" class:crisp src={image} width={size} height={size} alt="" {title} />
 {:else}
-  <span class="portrait letter" class:filled={fill !== undefined} data-size={size} style:width={`${size}px`} style:height={`${size}px`} style:background={fill} {title} aria-hidden="true">{letter}</span>
+  <span class="portrait letter" class:filled={fill !== undefined} class:largeLetter data-size={size} style:width={`${size}px`} style:height={`${size}px`} style:background={fill} {title} aria-hidden="true">{letter}</span>
 {/if}
 
 <style>
@@ -44,6 +45,10 @@ let { letter, size, fill = undefined, image = null, crisp = false, title = undef
   .portrait.letter.filled {
     color: var(--swatch-ink);
     box-shadow: none;
+  }
+
+  .portrait.letter.largeLetter {
+    font-size: var(--fs-12);
   }
 
   .portrait.letter[data-size="14"] {

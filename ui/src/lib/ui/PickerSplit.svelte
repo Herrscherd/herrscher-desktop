@@ -26,8 +26,8 @@ let { side, children, sideWidth = "var(--size-132)" }: Props = $props();
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: var(--space-2);
     border-right: 1px solid var(--line);
+    background: var(--foot);
   }
 
   .main {
@@ -35,6 +35,5 @@ let { side, children, sideWidth = "var(--size-132)" }: Props = $props();
     padding: var(--space-4);
     display: flex;
     flex-direction: column;
-    gap: var(--space-6);
   }
 </style>

@@ -10,7 +10,10 @@ import antigravityMark from "./brands/antigravity.svg?raw";
 import codexMark from "./brands/codex.svg?raw";
 import cursorMark from "./brands/cursor.svg?raw";
 import discordMark from "./brands/discord.svg?raw";
+import geminiMark from "./brands/gemini.svg?raw";
 import grokMark from "./brands/grok.svg?raw";
+import ollamaMark from "./brands/ollama.svg?raw";
+import openrouterMark from "./brands/openrouter.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { dayMs, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
@@ -730,6 +733,94 @@ const newSessionForm: SessionFormSeed = {
   branchQuery: "fix/st",
 };
 
+const withoutAgents: Record<string, string> = { "agent list --json": "[]" };
+
+function namedAgent(name: string, color: string, description: string) {
+  return { name, tags: [], backend: "claude", color, description };
+}
+
+const sessionAgents: Record<string, string> = {
+  "agent list --json": JSON.stringify([
+    namedAgent("Companion", "#e5e5e5", "l’âme par défaut de herrscher, agenda et mails"),
+    namedAgent("Rin", "#f0abfc", "relectrice, Grok 4 et repli Sonnet"),
+    namedAgent("Neublox", "#86efac", "studio Roblox, MCP neublox"),
+    namedAgent("Pixel", "#fcd34d", "art génératif, banque d’images"),
+  ]),
+};
+
+function provider(name: string, extra: Record<string, unknown> = {}) {
+  return { ...backend(name, "", "ok", notice(connectedCode)), ...extra };
+}
+
+function claudeAccount(account: string, extra: Record<string, unknown>) {
+  return { ...usage(account, "", 0), limits: [], ...extra };
+}
+
+const modelMenuReplies: Record<string, string> = {
+  "health --json": JSON.stringify({
+    ...health,
+    checks: [
+      provider("claude"),
+      provider("codex"),
+      backend(
+        "cursor",
+        "",
+        "degraded",
+        notice(notLoggedInCode),
+        commandRemedy("cursor-agent login"),
+      ),
+      provider("antigravity", { maker: "Google" }),
+      provider("grok", { maker: "xAI" }),
+      provider("gemini", { display_name: "Gemini CLI", access: "api" }),
+      provider("ollama", { access: "local" }),
+      provider("openrouter", { access: "key" }),
+      gateway("discord", "Discord #state", "ok"),
+    ],
+  }),
+  "usage --range=24h --json": JSON.stringify({
+    ...fleetUsage,
+    limits: [
+      { ...usage("Personnel", "Claude Max", 62), authMode: "subscription", initial: "S" },
+      {
+        ...usage("VSK Studio", "Claude Team", 18, 2),
+        authMode: "subscription",
+        seat: "développeur",
+      },
+      claudeAccount("Clé API facturée", {
+        authMode: "key",
+        keyHint: "sk-ant…4f2a",
+        initial: "K",
+      }),
+      { ...usage("ChatGPT", "Plus", 12), vendor: "codex", authMode: "subscription" },
+    ],
+  }),
+  "models list --json": JSON.stringify({
+    models: [
+      {
+        ...model("claude-opus-5-5", "Opus 5.5"),
+        contextWindow: 1_000_000,
+        description: "Le plus capable, raisonnement long",
+      },
+      {
+        ...model("claude-sonnet-5-5", "Sonnet 5.5"),
+        description: "Rapide et solide pour le code courant",
+      },
+      {
+        ...model("claude-haiku-5-5", "Haiku 5.5"),
+        description: "Sous-agents et tâches de fond",
+        role: "subagents",
+      },
+    ],
+  }),
+  "ui contributions --json": JSON.stringify([
+    ...fleetBrands,
+    ...galleryBundles,
+    brandBundle("gemini", geminiMark),
+    brandBundle("ollama", ollamaMark),
+    brandBundle("openrouter", openrouterMark),
+  ]),
+};
+
 const rinProfile = {
   name: "Rin",
   description: "relit les PR, duo de Companion et Neublox",
@@ -1303,6 +1394,13 @@ const protocolPins = [mainSession, "migration-etat-daemon"];
 
 const conversationPlace: Place = { route: sessionsRoute, session: mainSession };
 const fleetPlace: Place = { route: nativeRoute("fleet"), session: null };
+
+const newSessionOverlay = {
+  newSession: true,
+  project: "herrscher",
+  form: newSessionForm,
+  visited: [fleetPlace],
+};
 
 function fleetReplies(sessions: readonly FleetSession[]): Record<string, string> {
   return {
@@ -1911,19 +2009,37 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     events: mainTurns,
     replies: pickerReplies,
   },
+  NouvelleSession: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: newSessionOverlay,
+    events: mainTurns,
+    replies: { ...mainReplies, ...newSessionReplies, ...sessionAgents },
+  },
+  NouvelleSessionModele: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { ...newSessionOverlay, modelMenu: true },
+    events: mainTurns,
+    replies: { ...mainReplies, ...newSessionReplies, ...withoutAgents, ...modelMenuReplies },
+  },
+  NouvelleSessionAgent: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { ...newSessionOverlay, agentMenu: true },
+    events: mainTurns,
+    replies: { ...mainReplies, ...newSessionReplies, ...sessionAgents },
+  },
   NouvelleSessionBranche: {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    overlay: {
-      newSession: true,
-      branch: true,
-      project: "herrscher",
-      form: newSessionForm,
-      visited: [fleetPlace],
-    },
+    overlay: { ...newSessionOverlay, branch: true },
     events: mainTurns,
-    replies: { ...mainReplies, ...newSessionReplies },
+    replies: { ...mainReplies, ...newSessionReplies, ...withoutAgents },
   },
   NouvelleSessionBrancheNonAnnoncee: {
     kind: "session",

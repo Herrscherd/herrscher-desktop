@@ -1,7 +1,11 @@
 import { family } from "../verbs/declare";
-import { decodeJson, isRow, positiveNumber, text, textList } from "./wire";
+import { oneOf } from "./health";
+import { decodeJson, isRow, positiveNumber, type Row, text, textList } from "./wire";
 
 const gatewayRoute = "gateway";
+
+const modelRoles = ["subagents"] as const;
+export type ModelRole = (typeof modelRoles)[number];
 
 export interface ModelOption {
   id: string;
@@ -10,6 +14,8 @@ export interface ModelOption {
   gateway: boolean;
   contextWindow: number;
   efforts: string[];
+  description?: string;
+  role?: ModelRole;
 }
 
 export function parseModelList(json: string): ModelOption[] | null {
@@ -37,9 +43,19 @@ export function parseModelList(json: string): ModelOption[] | null {
       gateway: text(row, "route") === gatewayRoute,
       contextWindow: positiveNumber(row, "contextWindow"),
       efforts: textList(row, "efforts"),
+      ...presentedOf(row),
     });
   }
   return models;
+}
+
+function presentedOf(row: Row): Pick<ModelOption, "description" | "role"> {
+  const description = text(row, "description");
+  const role = oneOf(text(row, "role"), modelRoles);
+  return {
+    ...(description === "" ? {} : { description }),
+    ...(role === null ? {} : { role }),
+  };
 }
 
 export function modelKey(model: Pick<ModelOption, "vendor" | "id">): string {
@@ -76,12 +92,18 @@ export function filterModels(
   );
 }
 
+const longContextTokens = 1_000_000;
+
+export function longContextLabel(tokens: number): string {
+  return tokens >= longContextTokens ? contextLabel(tokens) : "";
+}
+
 export function contextLabel(tokens: number): string {
   if (tokens <= 0) {
     return "";
   }
-  if (tokens >= 1_000_000) {
-    return `${roundOneDecimal(tokens / 1_000_000)}M`;
+  if (tokens >= longContextTokens) {
+    return `${roundOneDecimal(tokens / longContextTokens)}M`;
   }
   if (tokens >= 1_000) {
     return `${roundOneDecimal(tokens / 1_000)}k`;

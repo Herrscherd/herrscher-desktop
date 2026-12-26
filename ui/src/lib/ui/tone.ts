@@ -3,6 +3,7 @@ export type Tone =
   | "tx"
   | "mu"
   | "di"
+  | "faint"
   | "ok"
   | "warn"
   | "err"

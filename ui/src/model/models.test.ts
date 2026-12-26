@@ -3,6 +3,7 @@ import { modelOption } from "./modelOption.testing";
 import {
   contextLabel,
   filterModels,
+  longContextLabel,
   modelByKey,
   modelKey,
   normalizeSearch,
@@ -49,6 +50,19 @@ describe("parseModelList", () => {
       models: [{ id: "m", vendor: "v", contextWindow: "200000" }],
     });
     expect(parseModelList(json)).toEqual([modelOption({ id: "m", vendor: "v" })]);
+  });
+
+  it("reads the description and the known role of a model, and drops any other role", () => {
+    const json = JSON.stringify({
+      models: [
+        { id: "a", vendor: "v", description: "Rapide", role: "subagents" },
+        { id: "b", vendor: "v", role: "pilot" },
+      ],
+    });
+    expect(parseModelList(json)).toEqual([
+      modelOption({ id: "a", vendor: "v", description: "Rapide", role: "subagents" }),
+      modelOption({ id: "b", vendor: "v" }),
+    ]);
   });
 
   it("marks a model listed through a gateway route", () => {
@@ -147,6 +161,13 @@ describe("contextLabel", () => {
 
   it("shows a small window as a plain count", () => {
     expect(contextLabel(512)).toBe("512");
+  });
+});
+
+describe("longContextLabel", () => {
+  it("names a window only from one million tokens", () => {
+    expect(longContextLabel(1_000_000)).toBe("1M");
+    expect(longContextLabel(999_999)).toBe("");
   });
 });
 

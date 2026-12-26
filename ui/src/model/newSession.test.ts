@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import type { VerbCall } from "../verbs/call";
 import { argvOfCall } from "../verbs/call";
 import { accountLimits } from "./accountLimits.testing";
@@ -193,15 +194,26 @@ describe("approvalModeOf", () => {
 
 describe("accountDetailOf", () => {
   const names = (kind: string) => `<${kind}>`;
-  const entry = (plan: string): AccountLimits =>
-    accountLimits({ vendor: "claude", account: "Personnel", plan });
+  const french = translator("fr");
+  const cases: [string, Partial<AccountLimits>, string][] = [
+    ["the plan alone", { plan: "Claude Max" }, "Claude Max"],
+    [
+      "the plan and the sign-in",
+      { plan: "Claude Max", authMode: "subscription" },
+      "Claude Max, connecté par OAuth",
+    ],
+    [
+      "the seat rather than the sign-in",
+      { plan: "Claude Team", authMode: "subscription", seat: "développeur" },
+      "Claude Team, siège développeur",
+    ],
+    ["a key and its hint", { authMode: "key", keyHint: "sk-ant…4f2a" }, "console, sk-ant…4f2a"],
+    ["the vendor when the usage reports nothing", {}, "<claude>"],
+  ];
 
-  it("shows the plan the usage reports", () => {
-    expect(accountDetailOf(entry("Claude Max"), names)).toBe("Claude Max");
-  });
-
-  it("falls back to the vendor when the usage reports no plan", () => {
-    expect(accountDetailOf(entry(""), names)).toBe("<claude>");
+  it.each(cases)("shows %s", (_, fields, expected) => {
+    const entry = accountLimits({ vendor: "claude", account: "Personnel", ...fields });
+    expect(accountDetailOf(entry, names, french)).toBe(expected);
   });
 });
 

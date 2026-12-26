@@ -183,7 +183,7 @@ function accountEntries({
 }
 
 function quotaDetail(entry: AccountLimits, vendorName: VendorNames, translate: Translate): string {
-  const plan = accountDetailOf(entry, vendorName);
+  const plan = accountDetailOf(entry, vendorName, translate);
   const percent = maxUsedPercent(entry);
   if (percent === null) {
     return plan;

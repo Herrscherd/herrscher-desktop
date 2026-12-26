@@ -1,4 +1,4 @@
-import type { MessageKey } from "../i18n";
+import { joinedClauses, type MessageKey, type Translate } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
 import { sessionCreate } from "../verbs/catalog";
 import { parseAmountInput } from "./format";
@@ -175,8 +175,25 @@ export function chosenAccountOf(
   return accountNamesOf(vendor, accounts).includes(chosen) ? chosen : "";
 }
 
-export function accountDetailOf(entry: AccountLimits, vendorName: VendorNames): string {
-  return entry.plan !== "" ? entry.plan : vendorName(entry.vendor);
+export function accountDetailOf(
+  entry: AccountLimits,
+  vendorName: VendorNames,
+  t: Translate,
+): string {
+  const detail = joinedClauses(
+    entry.authMode === "key"
+      ? [entry.plan === "" ? t("newSession.accountConsole") : entry.plan, entry.keyHint ?? ""]
+      : [entry.plan, connectionOf(entry, t)],
+    t,
+  );
+  return detail === "" ? vendorName(entry.vendor) : detail;
+}
+
+function connectionOf(entry: AccountLimits, t: Translate): string {
+  if (entry.seat !== undefined) {
+    return t("newSession.accountSeat", { seat: entry.seat });
+  }
+  return entry.authMode === "subscription" ? t("newSession.accountOAuth") : "";
 }
 
 export function shownAccountOf(

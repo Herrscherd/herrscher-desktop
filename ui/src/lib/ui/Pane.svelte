@@ -18,7 +18,7 @@ let { label, header, children, side, fluidHeader = false, focusable = false, ele
 const focus = $derived(focusable ? { tabindex: -1 } : {});
 </script>
 
-<main bind:this={element} class="pane" aria-label={label} {...focus}>
+<main bind:this={element} class="pane" data-popover-column aria-label={label} {...focus}>
   {#if header}
     <header class="top" class:fluid={fluidHeader} data-fid={fid} use:fitHeader>{@render header()}</header>
   {/if}

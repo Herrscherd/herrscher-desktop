@@ -27,11 +27,25 @@ let {
   resting = undefined,
 }: Props = $props();
 
+const modifierKeys: ReadonlySet<string> = new Set(["Alt", "AltGraph", "Control", "Meta", "Shift"]);
 const rowsOf = { default: 3, composer: 2, inline: 1 };
 
 let field: HTMLTextAreaElement | undefined = $state();
+let engaged = $state(false);
+
+function engage() {
+  engaged = true;
+}
+
+function pressKey(event: KeyboardEvent) {
+  if (!modifierKeys.has(event.key)) {
+    engage();
+  }
+  onkeydown?.(event);
+}
 
 function leave() {
+  engaged = false;
   field?.scrollTo({ top: 0 });
   onblur?.();
 }
@@ -39,6 +53,7 @@ function leave() {
 onMount(() => {
   if (focusOnMount) {
     field?.focus();
+    field?.setSelectionRange(value.length, value.length);
   }
 });
 </script>
@@ -54,7 +69,9 @@ onMount(() => {
   aria-label={label}
   {placeholder}
   bind:value
-  {onkeydown}
+  oninput={engage}
+  onpointerdown={engage}
+  onkeydown={pressKey}
   onblur={leave}
 ></textarea>
 {/snippet}
@@ -62,7 +79,7 @@ onMount(() => {
 {#if resting === undefined}
   {@render input()}
 {:else}
-  <div class="layered" class:filled={value !== ""}>
+  <div class="layered" class:previewed={value !== "" && !engaged}>
     {@render input()}
     <div class="resting" data-variant={variant} aria-hidden="true">{@render resting()}</div>
   </div>
@@ -135,13 +152,34 @@ onMount(() => {
     font: var(--fs-13-5) / 1.55 var(--font);
   }
 
-  .layered.filled .field:not(:focus) {
+  .layered.previewed .field {
     color: transparent;
+    caret-color: transparent;
   }
 
-  .layered:not(.filled) .resting,
-  .field:focus + .resting {
+  .layered:not(.previewed) .resting {
     display: none;
+  }
+
+  .resting::after {
+    content: "";
+    display: var(--resting-caret, none);
+    width: 1px;
+    height: var(--size-16);
+    margin-left: 1px;
+    background: var(--fg);
+    vertical-align: -3px;
+  }
+
+  .field:focus + .resting::after {
+    display: inline-block;
+    animation: caret 1s steps(1) infinite;
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
   }
 
   .field::placeholder {
