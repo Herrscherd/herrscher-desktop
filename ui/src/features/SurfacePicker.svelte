@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onDestroy, type Snippet, tick } from "svelte";
+import { onDestroy, type Snippet, tick, untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import {
   Button,
@@ -51,8 +51,12 @@ function hide() {
   picker.hide();
 }
 
+let wasOpen = untrack(() => picker.open);
+
 $effect(() => {
-  if (picker.open) {
+  const opening = picker.open && !wasOpen;
+  wasOpen = picker.open;
+  if (opening) {
     void tick().then(() => wrapper?.querySelector<HTMLElement>("[role='dialog'] input")?.focus());
   }
 });

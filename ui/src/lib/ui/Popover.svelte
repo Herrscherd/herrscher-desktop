@@ -208,19 +208,21 @@ $effect(() => {
       aria-label={label}
       tabindex="-1"
     >
-      <div class="head" class:compact={compactHead} data-fid={headFid}>
-        {#if header}
-          {@render header()}
-        {:else}
-          <Text weight={500} tone="fg">{label}</Text>
+      <div class="column">
+        <div class="head" class:compact={compactHead} data-fid={headFid}>
+          {#if header}
+            {@render header()}
+          {:else}
+            <Text weight={500} tone="fg">{label}</Text>
+          {/if}
+        </div>
+        <div class="content" class:flush={flush || padded}>
+          {@render children()}
+        </div>
+        {#if footer}
+          <div class="foot" data-fid={footFid}>{@render footer()}</div>
         {/if}
       </div>
-      <div class="content" class:flush={flush || padded}>
-        {@render children()}
-      </div>
-      {#if footer}
-        <div class="foot" data-fid={footFid}>{@render footer()}</div>
-      {/if}
     </div>
   {/if}
 </div>
@@ -295,6 +297,10 @@ $effect(() => {
     }
   }
 
+  .column {
+    display: contents;
+  }
+
   .head {
     height: 44px;
     padding: 0 var(--space-10) 0 var(--space-14);
@@ -339,17 +345,20 @@ $effect(() => {
     left: calc(var(--rail-width) + var(--space-8));
     z-index: 30;
     transform-origin: top left;
-    display: flex;
-    flex-direction: column;
-    max-height: var(--popover-beside-max-height);
   }
 
-  .pop.beside > .head,
-  .pop.beside > .foot {
+  .pop.beside > .column {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(var(--popover-beside-max-height) - 2px);
+  }
+
+  .pop.beside .head,
+  .pop.beside .foot {
     flex: none;
   }
 
-  .pop.beside > .content {
+  .pop.beside .content {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;

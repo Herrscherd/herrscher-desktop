@@ -138,13 +138,23 @@ export function titleParts(title: string): { surface: string; channel: string } 
   return { surface: title.slice(0, space), channel: title.slice(space + 1) };
 }
 
+const minuteSeconds = 60;
+const hourSeconds = 3600;
+
 export function phoneSubLine(listing: DeviceListing, translate: Translate): string {
   const phones = listing.devices.filter((device) => device.platform === "phone");
   if (phones.length === 0) {
     return translate("follow.phoneNone");
   }
   const names = phones.map((device) => device.name).join(", ");
-  return listing.linkHours === undefined
-    ? translate("follow.phonePaired", { names })
-    : translate("follow.phonePairedLink", { names, hours: listing.linkHours });
+  const seconds = listing.linkSeconds;
+  if (seconds === undefined) {
+    return translate("follow.phonePaired", { names });
+  }
+  return seconds < hourSeconds
+    ? translate("follow.phonePairedLinkMinutes", {
+        names,
+        minutes: Math.max(1, Math.round(seconds / minuteSeconds)),
+      })
+    : translate("follow.phonePairedLink", { names, hours: Math.round(seconds / hourSeconds) });
 }

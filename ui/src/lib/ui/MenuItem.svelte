@@ -47,13 +47,17 @@ let { leading, trailing, current = false, density = "default", children, ...rest
   .logo {
     width: 28px;
     height: 28px;
-    border-radius: 7px;
+    border-radius: var(--r-sm);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: none;
-    background: var(--logo-well);
+    background: var(--card);
     box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .row.picker .logo {
+    background: var(--logo-well);
   }
 
   .body {

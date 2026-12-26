@@ -43,7 +43,7 @@ export interface PendingPairing {
 export interface DeviceListing {
   devices: DeviceRow[];
   pending: PendingPairing | null;
-  linkHours?: number;
+  linkSeconds?: number;
 }
 
 export interface ApprovalRequest {
@@ -93,8 +93,6 @@ function parsePending(value: unknown): PendingPairing | null {
   };
 }
 
-const hourSeconds = 3600;
-
 export function parseDeviceListing(json: string): DeviceListing | null {
   const decoded = decodeJson(json);
   if (!isRow(decoded) || !Array.isArray(decoded.devices)) {
@@ -109,7 +107,7 @@ export function parseDeviceListing(json: string): DeviceListing | null {
     devices.push(device);
   }
   const linkSeconds = positiveNumber(decoded, "linkSeconds");
-  const link = linkSeconds === 0 ? {} : { linkHours: Math.round(linkSeconds / hourSeconds) };
+  const link = linkSeconds === 0 ? {} : { linkSeconds };
   if (decoded.pending === undefined) {
     return { devices, pending: null, ...link };
   }

@@ -219,22 +219,36 @@ describe("phoneSubLine", () => {
     certificate: "valid" as const,
     certExpiresAt: null,
   });
-  const listing = (devices: DeviceListing["devices"], linkHours?: number): DeviceListing => ({
+  const listing = (devices: DeviceListing["devices"], linkSeconds?: number): DeviceListing => ({
     devices,
     pending: null,
-    ...(linkHours === undefined ? {} : { linkHours }),
+    ...(linkSeconds === undefined ? {} : { linkSeconds }),
   });
   const paired = [device("portable", "computer"), device("Pixel 9", "phone")];
 
   it("ne nomme que les téléphones appairés", () => {
     expect(phoneSubLine(listing(paired), translate)).toBe("follow.phonePaired(Pixel 9)");
-    expect(phoneSubLine(listing([device("portable", "computer")], 24), translate)).toBe(
+    expect(phoneSubLine(listing([device("portable", "computer")], 86_400), translate)).toBe(
       "follow.phoneNone",
     );
   });
 
   it("ajoute la durée du lien quand le démon la donne", () => {
-    expect(phoneSubLine(listing(paired, 24), translate)).toBe("follow.phonePairedLink(Pixel 9|24)");
+    expect(phoneSubLine(listing(paired, 86_400), translate)).toBe(
+      "follow.phonePairedLink(Pixel 9|24)",
+    );
+    expect(phoneSubLine(listing(paired, 3600), translate)).toBe(
+      "follow.phonePairedLink(Pixel 9|1)",
+    );
+  });
+
+  it("donne en minutes un lien de moins d'une heure, jamais zéro", () => {
+    expect(phoneSubLine(listing(paired, 900), translate)).toBe(
+      "follow.phonePairedLinkMinutes(Pixel 9|15)",
+    );
+    expect(phoneSubLine(listing(paired, 20), translate)).toBe(
+      "follow.phonePairedLinkMinutes(Pixel 9|1)",
+    );
   });
 });
 

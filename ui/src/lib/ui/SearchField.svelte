@@ -79,9 +79,14 @@ function clearOnEscape(event: KeyboardEvent) {
   .search.bare {
     padding: 0;
     border: 0;
-    border-radius: 0;
+    border-radius: var(--r-sm);
     background: none;
     gap: var(--space-8);
+  }
+
+  .search.bare:has(.field:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: var(--space-4);
   }
 
   .search:not(.bare):focus-within {

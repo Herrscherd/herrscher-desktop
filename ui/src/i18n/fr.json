@@ -67,6 +67,7 @@
   "follow.phone": "Téléphone",
   "follow.phonePaired": "{names} appairé",
   "follow.phonePairedLink": "{names} appairé, lien de {hours} h",
+  "follow.phonePairedLinkMinutes": "{names} appairé, lien de {minutes} min",
   "follow.phoneNone": "Aucun téléphone appairé",
   "follow.phoneLink": "Lien",
   "follow.defaultsHint": "Passerelles par défaut dans Réglages",

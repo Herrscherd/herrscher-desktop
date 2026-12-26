@@ -67,6 +67,7 @@
   "follow.phone": "Phone",
   "follow.phonePaired": "{names}, paired",
   "follow.phonePairedLink": "{names}, paired, {hours} h link",
+  "follow.phonePairedLinkMinutes": "{names}, paired, {minutes} min link",
   "follow.phoneNone": "No paired phone",
   "follow.phoneLink": "Link",
   "follow.defaultsHint": "Default gateways are set in Settings",

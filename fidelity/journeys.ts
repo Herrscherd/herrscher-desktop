@@ -397,6 +397,26 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "le bouton d'en-tête annonce le sélecteur ouvert et le champ de recherche montre son focus",
+    async (page) => {
+      await open(page, "SurfacePicker");
+      await page.keyboard.press("Escape");
+      await picker(page).waitFor({ state: "detached" });
+      const opener = page.getByRole("button", { name: "Ouvrir une surface", exact: true });
+      await opener.and(page.locator('[aria-expanded="false"]')).focus();
+      await page.keyboard.press("Enter");
+      await opener.and(page.locator('[aria-expanded="true"]')).waitFor();
+      const search = picker(page).getByRole("searchbox");
+      await search.and(page.locator(":focus")).waitFor();
+      const ring = await search.evaluate(
+        (field) => getComputedStyle(field.closest("label") ?? field).outlineStyle,
+      );
+      if (ring !== "solid") {
+        throw new Error(`anneau de focus du champ : ${ring}`);
+      }
+    },
+  ],
+  [
     "le menu « Suivre » coupe une passerelle et en branche une autre dans le mode choisi",
     async (page) => {
       await open(page, "SessionSuivre");

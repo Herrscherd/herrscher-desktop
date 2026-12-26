@@ -148,6 +148,8 @@ export {
 } from "@lucide/svelte";
 export { default as BookOpen } from "./BookOpenGlyph.svelte";
 export { default as CircleCheck } from "./CircleCheckGlyph.svelte";
+export { default as LinkGlyph } from "./LinkGlyph.svelte";
+export { default as PhoneGlyph } from "./PhoneGlyph.svelte";
 
 export const nativeIcons: Record<NativeIconName, IconGlyph> = {
   "message-square": MessageSquareGlyph,
