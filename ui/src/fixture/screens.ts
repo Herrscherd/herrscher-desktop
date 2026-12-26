@@ -2477,11 +2477,7 @@ const readNotifications = [
   "fleet:1:127:worktree-pr|4",
 ];
 
-function worktreesScreen(
-  replies: Record<string, string>,
-  unread: readonly string[] = [],
-): FixtureScreen {
-  const served = Object.entries(replies).filter(([command]) => !unread.includes(command));
+function worktreesScreen(replies: Record<string, string>): FixtureScreen {
   return {
     kind: "section",
     section: "worktrees",
@@ -2494,7 +2490,7 @@ function worktreesScreen(
           ...session,
         })),
       ),
-      ...Object.fromEntries(served),
+      ...replies,
     },
   };
 }
@@ -2672,7 +2668,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     "worktree list --json": JSON.stringify({ worktrees: [] }),
   }),
   ReglagesWorktreesRefuses: {
-    ...worktreesScreen(worktreesReplies, ["worktree list --json"]),
+    ...worktreesScreen(worktreesReplies),
     refused: ["worktree list --json"],
   },
   ReviewLongBranch: {

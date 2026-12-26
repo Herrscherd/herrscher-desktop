@@ -40,7 +40,7 @@ let {
 
 {#snippet content()}
   <Text size="xs" tone="di" weight={500}>{label}</Text>
-  <Stack direction="row" gap={2} align="center">
+  <Stack direction="row" gap={2} align="center" wrap={wrapHint}>
     {#if lead}
       {@render lead()}
     {/if}
