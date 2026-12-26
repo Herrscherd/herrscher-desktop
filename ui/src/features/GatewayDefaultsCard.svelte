@@ -72,7 +72,7 @@ function chooseSurfaces(index: string) {
 {/snippet}
 
 {#snippet askControl()}
-  <Segmented wrap label={t("gateways.defaults.ask")} options={asks} value={defaults.ask ?? undefined} onselect={onask} />
+  <Segmented wrap disabled={frozen} label={t("gateways.defaults.ask")} options={asks} value={defaults.ask ?? undefined} onselect={onask} />
 {/snippet}
 
 <Card bare fid="gateway-defaults">

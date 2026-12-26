@@ -2528,10 +2528,12 @@ function gatewaySettingsScreen(gateways: object[], listed: object | null): Fixtu
   };
 }
 
+const daemonGone = { "session list --json": "" };
+
 function noticeSettingsScreen(
   replies: Record<string, string>,
   verbs: object[] = [],
-  refused: string[] = [],
+  { refused = [], gateways = settingsGateways }: { refused?: string[]; gateways?: object[] } = {},
 ): FixtureScreen {
   return {
     kind: "section",
@@ -2539,7 +2541,7 @@ function noticeSettingsScreen(
     refused,
     replies: {
       ...pageReplies({ ...pageBasis, replies: shellReplies }),
-      "health --json": healthReply(pageBasis, settingsGateways),
+      "health --json": healthReply(pageBasis, gateways),
       "commands --json": JSON.stringify([...daemonVerbs, ...verbs]),
       "ui contributions --json": JSON.stringify(fleetBrands),
       ...replies,
@@ -2769,15 +2771,22 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     ...gatewaySettingsScreen(settingsGateways, settingsGatewayList),
     refused: [lineOf(gatewayListCall)],
   },
+  ReglagesPasserellesHorsLigne: {
+    ...gatewaySettingsScreen(settingsGateways, settingsGatewayList),
+    repliesOnceReleased: daemonGone,
+  },
   ReglagesNotifications: noticeSettingsScreen(noticeReplies, noticeVerbs),
+  ReglagesNotificationsHorsLigne: {
+    ...noticeSettingsScreen(noticeReplies, noticeVerbs),
+    repliesOnceReleased: daemonGone,
+  },
   ReglagesNotificationsSansCommande: noticeSettingsScreen({
     [quietRead]: JSON.stringify(quietOff),
   }),
-  ReglagesNotificationsRefuse: noticeSettingsScreen(
-    noticeReplies,
-    noticeVerbs,
-    Object.keys(noticeReplies),
-  ),
+  ReglagesNotificationsVide: noticeSettingsScreen(noticeReplies, noticeVerbs, { gateways: [] }),
+  ReglagesNotificationsRefuse: noticeSettingsScreen(noticeReplies, noticeVerbs, {
+    refused: Object.keys(noticeReplies),
+  }),
   ReglagesWorktrees: worktreesScreen(worktreesReplies),
   ReglagesWorktreesVide: worktreesScreen({
     ...worktreesReplies,

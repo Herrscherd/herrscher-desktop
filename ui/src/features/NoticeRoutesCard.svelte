@@ -77,7 +77,7 @@ const columns = $derived<CheckColumn[]>([
     {#snippet head(event)}
       {@const hint = t(`notices.event.${event}.hint`)}
       <Stack direction="row" align="center">
-        <Stack basisCss="var(--size-26)"><Text><Icon glyph={looks[event].glyph} size={14} tone={looks[event].tone} /></Text></Stack>
+        <Stack basisCss="var(--size-26)" minWidthCss="var(--size-26)"><Text><Icon glyph={looks[event].glyph} size={14} tone={looks[event].tone} /></Text></Stack>
         <Stack grow minWidthCss="0">
           <Stack direction="row" align="center" gapCss="var(--space-8)">
             <Text size="md" tone="fg" truncate title={t(`notices.event.${event}`)}>{t(`notices.event.${event}`)}</Text>

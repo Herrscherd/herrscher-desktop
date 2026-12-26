@@ -224,12 +224,15 @@ async function settingsPageFits(page: Page, fixture: string, prefix: string) {
     await page.locator(`[data-fid^="${prefix}"]`).last().waitFor({ state: "visible" });
     const spilled = await page.evaluate((start) => {
       const root = document.documentElement;
+      const scrollsAside = (part: Element) =>
+        part.closest("table") !== null || getComputedStyle(part).overflowX === "auto";
       const cards = [
         ...document.querySelectorAll(`[data-fid^="${start}"], [data-fid^="${start}"] *`),
       ];
       return [
         ...(root.scrollWidth > root.clientWidth ? ["la page"] : []),
         ...cards
+          .filter((card) => !scrollsAside(card))
           .filter((card) => {
             const box = card.getBoundingClientRect();
             const clipped = card.scrollWidth > card.clientWidth + 1 && card.clientWidth > 0;
@@ -448,14 +451,14 @@ const journeys: Journey[] = [
     },
   ],
   [
-    "Ne pas déranger se règle au pied des notifications et s'enregistre",
+    "Ne pas déranger se règle au pied des notifications et part au daemon",
     async (page) => {
       await open(page, "Notifications");
       const quiet = notifications(page).getByRole("switch", {
         name: "Ne pas déranger",
         exact: true,
       });
-      await sends(page, () => quiet.click(), "profile", "quiet");
+      await sends(page, () => quiet.click(), "approve quiet --from=22:00 --to=08:00");
     },
   ],
   [
@@ -1652,6 +1655,202 @@ const journeys: Journey[] = [
         .getByRole("button", { name: /Neublox/ })
         .first()
         .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "les pages Passerelles et Notifications tiennent dans une fenêtre étroite",
+    async (page) => {
+      await settingsPageFits(page, "ReglagesPasserelles", "gateway-");
+      await settingsPageFits(page, "ReglagesNotifications", "notice-");
+    },
+  ],
+  [
+    "chaque réglage d'une passerelle part au daemon",
+    async (page) => {
+      await open(page, "ReglagesPasserelles");
+      const discord = page.locator('[data-fid="gateway-discord"]');
+      const telegram = page.locator('[data-fid="gateway-telegram"]');
+      await sends(
+        page,
+        async () => {
+          await page
+            .getByLabel("Surfaces par défaut d’une nouvelle session", { exact: true })
+            .selectOption({ label: "App seulement" });
+        },
+        "gateway defaults --surfaces=app",
+      );
+      await sends(
+        page,
+        () => page.getByRole("radio", { name: "Surface active", exact: true }).click(),
+        "gateway defaults --ask=active",
+      );
+      await sends(
+        page,
+        () => discord.getByRole("switch", { name: "Discord", exact: true }).click(),
+        "gateway set --name=discord --enabled=off",
+      );
+      await sends(
+        page,
+        () => discord.getByRole("checkbox", { name: "Accords de neublox", exact: true }).click(),
+        "gateway place --gateway=discord --project=neublox --approvals=on",
+      );
+      await telegram.getByRole("button", { name: "Autoriser un chat", exact: true }).click();
+      await page.getByLabel("Identifiant du chat", { exact: true }).fill("4207");
+      await sends(
+        page,
+        () => button(page, "Autoriser").click(),
+        "gateway allow --gateway=telegram --chat=4207",
+      );
+      await sends(
+        page,
+        () => page.getByRole("switch", { name: "Web et téléphone", exact: true }).click(),
+        "gateway access --enabled=off",
+      );
+    },
+  ],
+  [
+    "un réglage de passerelle sans commande dit ce qui manque et ne part pas",
+    async (page) => {
+      const sent = sentCommands(page, "gateway ");
+      await open(page, "ReglagesPasserellesSansCommande");
+      const discord = page.getByRole("switch", { name: "Discord", exact: true });
+      await discord.click();
+      await page.getByText(/commande pour activer ou couper une passerelle/).waitFor();
+      if (!(await discord.isChecked()) || sent.length > 0) {
+        throw new Error(`un réglage sans commande est annoncé ou envoyé : ${sent.join(", ")}`);
+      }
+    },
+  ],
+  [
+    "installer une passerelle donne la commande à lancer, sans rien installer",
+    async (page) => {
+      const sent = sentCommands(page, "plugin add");
+      await open(page, "ReglagesPasserelles");
+      await button(page, "Installer Slack").click();
+      await dialog(page)
+        .getByText(/^herrscher plugin add --module=.*herrscher-slack-gateway$/)
+        .waitFor({ state: "visible" });
+      if (sent.length > 0) {
+        throw new Error("l'installation est partie sans passer par le terminal");
+      }
+    },
+  ],
+  [
+    "une lecture des passerelles refusée montre l'erreur, jamais une page vide",
+    async (page) => {
+      await open(page, "ReglagesPasserellesRefuse");
+      await page.getByText(/^fixture: gateway list/).waitFor({ state: "visible" });
+      if ((await page.getByText(/^Aucune passerelle/).count()) > 0) {
+        throw new Error("un refus est présenté comme une liste vide");
+      }
+    },
+  ],
+  [
+    "chaque destination d'un événement part à son propriétaire, le bureau à l'app et le reste au daemon",
+    async (page) => {
+      await open(page, "ReglagesNotifications");
+      const cell = (name: string) => page.getByRole("checkbox", { name, exact: true });
+      await sends(page, () => cell("Tour terminé, Bureau").click(), "profile", "turn");
+      await sends(
+        page,
+        () => cell("Tour terminé, Téléphone").click(),
+        "notice route --event=turn --surface=phone --value=on",
+      );
+      await sends(
+        page,
+        () => cell("Accord demandé, Telegram").click(),
+        "notice route --event=approval --surface=telegram --value=off",
+      );
+    },
+  ],
+  [
+    "une destination sans commande dit ce qui manque et ne part pas",
+    async (page) => {
+      const sent = sentCommands(page, "notice route");
+      await open(page, "ReglagesNotificationsSansCommande");
+      await page.getByRole("checkbox", { name: "Tour terminé, Discord", exact: true }).click();
+      await page.getByText(/commande pour choisir les destinations/).waitFor();
+      if (sent.length > 0) {
+        throw new Error(`une commande absente est partie : ${sent.join(", ")}`);
+      }
+    },
+  ],
+  [
+    "des destinations illisibles montrent l'erreur du daemon et ne se changent pas",
+    async (page) => {
+      await open(page, "ReglagesNotificationsRefuse");
+      await page.getByText(/fixture: notice routes/).waitFor({ state: "visible" });
+      const phone = page.getByRole("checkbox", { name: "Tour terminé, Téléphone", exact: true });
+      if (await phone.isEnabled()) {
+        throw new Error("une destination inconnue se laisse changer");
+      }
+    },
+  ],
+  [
+    "une coupure du daemon fige les réglages des passerelles et garde la dernière lecture",
+    async (page) => {
+      await open(page, "ReglagesPasserellesHorsLigne");
+      const everywhere = page.getByRole("radio", { name: "Partout", exact: true });
+      await everywhere.waitFor({ state: "visible" });
+      await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+      await page.getByText(/Ce qui suit vient de la dernière lecture/).waitFor({ state: "visible" });
+      if (await everywhere.isEnabled()) {
+        throw new Error("le choix d'où demander un accord reste actif hors ligne");
+      }
+      if (await page.getByRole("switch").first().isEnabled()) {
+        throw new Error("une passerelle se coupe encore hors ligne");
+      }
+    },
+  ],
+  [
+    "la relance, les heures calmes et le son se règlent depuis la page Notifications",
+    async (page) => {
+      await open(page, "ReglagesNotifications");
+      await sends(
+        page,
+        async () => {
+          await page
+            .getByLabel("Relancer sur le téléphone", { exact: true })
+            .selectOption({ label: "après 5 min" });
+        },
+        "approve quiet --remind=5m0s",
+      );
+      await sends(
+        page,
+        () => page.getByRole("switch", { name: "Ne pas déranger", exact: true }).click(),
+        "approve quiet --from=off",
+      );
+      await sends(
+        page,
+        async () => {
+          await page.getByLabel("Son", { exact: true }).selectOption({ label: "Aucun" });
+        },
+        "profile",
+        "none",
+      );
+    },
+  ],
+  [
+    "Envoyer un test montre une notification sur ce bureau et n'envoie rien au daemon",
+    async (page) => {
+      await open(page, "ReglagesNotifications");
+      const sent = sentCommands(page, "notice ");
+      await button(page, "Envoyer un test").click();
+      await seen(page, "Voilà comment une notification apparaît sur ce bureau.");
+      if (sent.length > 0) {
+        throw new Error(`le test est parti au daemon : ${sent.join(", ")}`);
+      }
+    },
+  ],
+  [
+    "l'aperçu montre chaque sorte de notification",
+    async (page) => {
+      await open(page, "ReglagesNotifications");
+      const preview = page.locator('[data-fid="notice-preview"]');
+      await preview.getByRole("radio", { name: "Fin", exact: true }).click();
+      await seen(page, "Tour terminé, Synchro du studio Roblox");
+      await preview.getByRole("radio", { name: "Échec", exact: true }).click();
+      await seen(page, "studio_sync_test échoue sur linux, 1 test sur 48");
     },
   ],
   [

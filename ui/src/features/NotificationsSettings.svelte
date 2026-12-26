@@ -68,7 +68,7 @@ function route(event: NoticeEvent, surface: string, on: boolean) {
         routes={routing.routes}
         gateways={health.gatewayChecks}
         muted={registry.mutedNotices}
-        frozen={!daemonOnline || write.busy !== null}
+        frozen={!daemonOnline || loaded.value === null || write.busy !== null}
         refusal={problem}
         onmute={(event, muted) => void registry.setNoticeMuted(event, muted)}
         onroute={route}
