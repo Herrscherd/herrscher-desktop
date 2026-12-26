@@ -25,7 +25,7 @@ import {
   triageUnanswered,
   unreadMailReply,
 } from "./gallery";
-import { pageScreens, worktree } from "./pages";
+import { healthReply, type PageBasis, pageReplies, pageScreens, worktree } from "./pages";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
@@ -126,7 +126,13 @@ const healthChecks: CheckRow[] = [
   backend("openrouter", "", "off", noDetail),
 ];
 
-const health = { pid: 4242, version: "0.23.0", socket: "", checks: healthChecks };
+const health = {
+  pid: 4242,
+  version: "0.23.0",
+  socket: "",
+  language: "fr",
+  checks: healthChecks,
+};
 
 const unsetInstant = "0001-01-01T00:00:00Z";
 
@@ -143,16 +149,14 @@ function gateway(name: string, displayName: string, state: CheckRow["state"]): C
   };
 }
 
-const settingsHealth = {
-  ...health,
-  checks: [
-    ...healthChecks,
-    gateway("discord", "Discord", "ok"),
-    gateway("telegram", "Telegram", "ok"),
-    gateway("terminal", "Terminal intégré", "ok"),
-    gateway("web", "Web et téléphone", "ok"),
-  ],
-};
+const settingsGateways = [
+  gateway("discord", "Discord", "ok"),
+  gateway("telegram", "Telegram", "ok"),
+  gateway("terminal", "Terminal intégré", "ok"),
+  gateway("web", "Web et téléphone", "ok"),
+];
+
+const settingsHealth = { ...health, checks: [...healthChecks, ...settingsGateways] };
 
 const followHealth = {
   ...health,
@@ -378,7 +382,7 @@ const fleetBrands = [
 const [rose, amber, teal, fuchsia] = colorPresets;
 
 const agentChoices = [
-  { name: "Companion", tags: [], backend: "claude", color: rose },
+  { name: "Companion", tags: [], backend: "claude", color: rose, default: true },
   { name: "Rin", tags: [], backend: "claude", color: fuchsia },
   { name: "Neublox", tags: [], backend: "codex", color: teal },
   { name: "Pixel", tags: [], backend: "claude", color: amber },
@@ -1637,6 +1641,16 @@ const galleryShellReplies = {
   "ui contributions --json": JSON.stringify([subagentProvider, ...galleryBundles]),
 };
 
+const pageBasis: PageBasis = {
+  replies: { ...shellReplies, ...fleetReplies(protocolSessions) },
+  health,
+  agents: agentChoices,
+  agentProfile: rinProfile,
+  sessionListReplies,
+  connected: notice(connectedCode),
+  interfaceRejected: notice(interfaceCatalogCode),
+};
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   EtatEnCours: {
     kind: "session",
@@ -1732,7 +1746,8 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "section",
     section: "approvals",
     replies: {
-      ...settingsReplies,
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
       "approve rules --json": JSON.stringify(executionRules),
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
@@ -1877,13 +1892,5 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     replies: { ...galleryShellReplies, ...triageReplies },
     unanswered: triageUnanswered,
   },
-  ...pageScreens({
-    replies: { ...shellReplies, ...fleetReplies(protocolSessions) },
-    health,
-    agents: agentChoices,
-    agentProfile: rinProfile,
-    sessionListReplies,
-    connected: notice(connectedCode),
-    interfaceRejected: notice(interfaceCatalogCode),
-  }),
+  ...pageScreens(pageBasis),
 };

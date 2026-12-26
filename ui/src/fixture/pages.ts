@@ -32,7 +32,10 @@ function check(group: string, name: string, more: object = {}) {
   };
 }
 
-function healthReply({ health, connected, interfaceRejected }: PageBasis): string {
+export function healthReply(
+  { health, connected, interfaceRejected }: PageBasis,
+  gateways: readonly object[],
+): string {
   return JSON.stringify({
     ...health,
     checks: [
@@ -41,8 +44,7 @@ function healthReply({ health, connected, interfaceRejected }: PageBasis): strin
         self_tools: { enabled: true, exposure: "core", tools: 42, schema_bytes: 38_400 },
       }),
       ...health.checks,
-      check("gateways", "discord", { display_name: "Discord #protocole", detail: connected }),
-      check("gateways", "telegram", { display_name: "Telegram @herrscher_bot", state: "off" }),
+      ...gateways,
       check("memory", "sqlite", { detail: connected }),
       check("memory", "obsidian", { state: "off" }),
       check("compaction", "claude"),
@@ -53,6 +55,13 @@ function healthReply({ health, connected, interfaceRejected }: PageBasis): strin
       check("plugins", "agenda"),
     ],
   });
+}
+
+function pageGateways({ connected }: PageBasis): object[] {
+  return [
+    check("gateways", "discord", { display_name: "Discord #protocole", detail: connected }),
+    check("gateways", "telegram", { display_name: "Telegram @herrscher_bot", state: "off" }),
+  ];
 }
 
 type AgentWords = Pick<AgentProfile, "tags" | "description" | "reply" | "channels" | "tokens"> &
@@ -473,13 +482,17 @@ const grantedRoles = {
   "telegram:invite": { role: "viewer" },
 };
 
-const vaultLines = ["GITHUB_TOKEN\tapi-key", "TAVILY_API_KEY\tapi-key"].join("\n");
+const vaultLines = [
+  "la clé du coffre est dans le trousseau système",
+  `GITHUB_TOKEN  api-key  ${daysAhead(-41)}`,
+  `TAVILY_API_KEY  api-key  ${daysAhead(-6)}`,
+].join("\n");
 
 export function pageReplies(basis: PageBasis): Replies {
   return {
     ...basis.replies,
     ...agentReplies(basis),
-    "health --json": healthReply(basis),
+    "health --json": healthReply(basis, pageGateways(basis)),
     "commands --json": JSON.stringify(verbs),
     "mcp list --json": JSON.stringify(mcpServers),
     "host list --json": JSON.stringify(hosts),
@@ -503,10 +516,10 @@ export function pageReplies(basis: PageBasis): Replies {
     "schedule list --json": JSON.stringify(plannedTasks),
     "vault list": vaultLines,
     "drive list --json": JSON.stringify([
-      { name: "studio", kind: "gdrive", default: true },
-      { name: "archives", kind: "dropbox", default: false, needs_reconnect: true },
+      { name: "studio", kind: "gdrive" },
+      { name: "archives", kind: "dropbox", needs_reconnect: true },
     ]),
-    "mail list --json": JSON.stringify([{ name: "studio", kind: "gmail", default: true }]),
+    "mail list --json": JSON.stringify([{ name: "studio", kind: "gmail" }]),
     "config get --key=telemetry.enabled": "false",
     "config get --key=compactAt": "80",
     "config get --key=contextDelta.enabled": "true",

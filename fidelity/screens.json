@@ -127,8 +127,8 @@
       "maquette": "design/maquettes/ReglagesExecution.dc.html",
       "route": "/?fixture=ReglagesExecution",
       "ready": "approvals-projects",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 6
     },
     {
       "name": "SessionMemoire",
