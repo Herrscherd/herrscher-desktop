@@ -20,15 +20,27 @@ describe("SettingsWrite", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it("refuses a second write while one is running", async () => {
+  it("runs a second write once the first is over", async () => {
     let finish: (value: null) => void = () => undefined;
     const write = new SettingsWrite(async () => undefined);
     const first = write.run("one", () => new Promise((resolve) => (finish = resolve)));
-    const second = vi.fn(async () => null);
+    const secondCall = vi.fn(async () => null);
+    const second = write.run("two", secondCall);
     expect(write.busy).toBe("one");
-    expect(await write.run("two", second)).toBe(false);
-    expect(second).not.toHaveBeenCalled();
+    expect(secondCall).not.toHaveBeenCalled();
     finish(null);
     expect(await first).toBe(true);
+    expect(await second).toBe(true);
+    expect(secondCall).toHaveBeenCalledOnce();
+    expect(write.busy).toBeNull();
+  });
+
+  it("keeps the first refusal when the write queued behind it succeeds", async () => {
+    const write = new SettingsWrite(async () => undefined);
+    const first = write.run("one", async () => refusal);
+    const second = write.run("two", async () => null);
+    expect(await first).toBe(false);
+    expect(await second).toBe(true);
+    expect(write.failure).toEqual(refusal);
   });
 });

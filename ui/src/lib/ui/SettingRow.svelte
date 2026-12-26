@@ -70,6 +70,7 @@ const figureStart = $derived(figure === undefined || description === undefined ?
   .problem {
     font-size: var(--fs-12);
     line-height: 1.45;
+    overflow-wrap: anywhere;
     color: var(--err);
   }
 

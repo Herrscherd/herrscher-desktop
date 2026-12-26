@@ -483,7 +483,7 @@ const grantedRoles = {
 };
 
 const vaultLines = [
-  "la clé du coffre est dans le trousseau système",
+  "la clé du coffre est dans le trousseau système, compte herrscher : la sauvegarder avec l'outil du trousseau, vault.json seul ne déchiffre rien",
   `GITHUB_TOKEN  api-key  ${daysAhead(-41)}`,
   `TAVILY_API_KEY  api-key  ${daysAhead(-6)}`,
 ].join("\n");

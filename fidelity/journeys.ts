@@ -472,6 +472,16 @@ const journeys: Journey[] = [
         .waitFor({ state: "visible" });
     },
   ],
+  [
+    "vider un montant de Conversation rend la main au réglage par défaut",
+    async (page) => {
+      await open(page, "ReglagesExecution");
+      await button(page, "Conversation").click();
+      const amount = page.getByRole("textbox", { name: "Compactage automatique", exact: true });
+      await amount.fill("");
+      await sends(page, () => amount.blur(), "fixture: config unset", "compactAt");
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {

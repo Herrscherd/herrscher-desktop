@@ -201,7 +201,7 @@ describe("garde du mode fidelity", () => {
 });
 
 describe("réponses de la fixture ReglagesProviders", () => {
-  it("donne un état de santé avec les fournisseurs de la maquette", () => {
+  it("donne un état de santé avec les providers de la maquette", () => {
     const health = parseHealth(replyOf("health --json"));
     expect(health?.checks.map((check) => check.name)).toContain("cursor");
     expect(health?.checks).toHaveLength(17);

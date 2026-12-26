@@ -74,7 +74,6 @@ function boundsText(key: MessageKey, bounds: AmountBounds): string {
           <Switch
             bind:checked={() => flagValue(values, field.key, field.fallback), (checked) => void save(field.key, checked)}
             label={t(field.title)}
-            disabled={write.busy !== null}
           />
         {:else}
           <TextField

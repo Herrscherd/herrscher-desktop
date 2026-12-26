@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Card, DashedNote, SettingRow, Text } from "../lib/ui";
 import { daemonResource } from "../model/daemonResource.svelte";
-import { formatDateTime } from "../model/format";
+import { capitalized, formatDateTime } from "../model/format";
 import { SettingsWrite } from "../model/settingsWrite.svelte";
 import { vaultListVerb } from "../model/vault";
 import { act, callOf, displayLine, read } from "../verbs/call";
@@ -50,7 +50,7 @@ const setCommand = $derived(displayLine(callOf(vaultSet, { name: t("command.toke
       </Card>
     {/if}
     {#each listed.notes as note (note)}
-      <Text size="sm" tone="di">{note}</Text>
+      <Text size="sm" tone="di">{capitalized(note)}</Text>
     {/each}
   {/snippet}
   {#snippet after()}
