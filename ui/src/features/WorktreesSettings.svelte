@@ -273,6 +273,7 @@ function askRemoval(row: WorktreeRow) {
   <Stack direction="row" gapCss="var(--space-12)" wrap>
     <Kpi
       dense="roomy"
+      wrapHint
       valueSize="stat"
       label={t("worktrees.kpi.worktrees")}
       value={figures.total}
@@ -281,6 +282,7 @@ function askRemoval(row: WorktreeRow) {
     {#if figures.bytes !== null}
       <Kpi
         dense="roomy"
+        wrapHint
         valueSize="stat"
         label={t("worktrees.kpi.disk")}
         value={atLeast(formatDiskSize(language, figures.bytes), figures.partial)}
@@ -290,6 +292,7 @@ function askRemoval(row: WorktreeRow) {
     {#if branchTotals !== null}
       <Kpi
         dense="roomy"
+        wrapHint
         valueSize="stat"
         label={t("worktrees.kpi.branches")}
         value={atLeast(String(branchTotals.total), branchTotals.partial)}
@@ -299,7 +302,7 @@ function askRemoval(row: WorktreeRow) {
   </Stack>
 {/snippet}
 
-<SettingsPage tight title={t("worktrees.title")} description={t("worktrees.intro")}>
+<SettingsPage gapCss="var(--space-16)" title={t("worktrees.title")} description={t("worktrees.intro")}>
   {#snippet actions()}
     {#if merged.length > 0}
       <Button variant="outline" size="sm" icon={TrashGlyph} iconSize={13} disabled={removalLock.held} onclick={() => { removal = { rows: merged, merged: true }; }}>
@@ -354,7 +357,7 @@ function askRemoval(row: WorktreeRow) {
                   {columns}
                   rows={visible}
                   rowKey={worktreeKey}
-                  compactMaxWidth={640}
+                  compactMaxWidth={700}
                   tightRows
                   {cell}
                 />

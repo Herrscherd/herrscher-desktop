@@ -26,15 +26,18 @@ it("keeps the typed text when the daemon refuses it", async () => {
 });
 
 it("keeps what is typed while the save is on its way", async () => {
-  const answer = Promise.withResolvers<boolean>();
+  let accept = (_kept: boolean) => {};
+  const answer = new Promise<boolean>((resolve) => {
+    accept = resolve;
+  });
   const draft = new DraftText(
     () => "a",
-    () => answer.promise,
+    () => answer,
   );
   draft.text = "b";
   const committed = draft.commit();
   draft.text = "bc";
-  answer.resolve(true);
+  accept(true);
   await committed;
   expect(draft.text).toBe("bc");
 });
