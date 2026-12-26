@@ -920,7 +920,7 @@
   "agents.create.gateway": "Bot gateway",
   "agents.create.noGateway": "No gateway is configured.",
   "agents.create.botUnavailable": "This daemon does not announce linking a bot. The agent will be created without one: give its token to the daemon through the environment.",
-  "agents.create.partial": "The agent {name} is created, but a setting was not applied.",
+  "agents.create.partial": "The agent {name} is created, but these settings were not applied.",
   "agents.create.refusedSetting": "{command}: {reason}",
   "agents.notSet": "Not set",
   "agents.sessionCount.one": "{count} session",

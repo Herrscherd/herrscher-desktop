@@ -3,8 +3,10 @@ import { argvOfCall } from "../verbs/call";
 import {
   avatarContentCall,
   bareStudio,
+  defaultTemplate,
   parseSharedSouls,
   parseSoulHistory,
+  parseSoulTemplates,
   parseStoredAvatar,
   parseTries,
   parseVersions,
@@ -12,6 +14,7 @@ import {
   setAvatarLine,
   setSoulLine,
   soulWriteCall,
+  startingTemplates,
   studioOf,
 } from "./agentStudio";
 import type { DaemonVerb } from "./commands";
@@ -158,5 +161,38 @@ describe("the replies of the studio", () => {
   it("has no stored avatar without a value", () => {
     expect(parseStoredAvatar('{"value":"rin.png"}')).toBe("rin.png");
     expect(parseStoredAvatar("{}")).toBeNull();
+  });
+});
+
+describe("the soul templates", () => {
+  const rows = [
+    { name: "vide", starter: true },
+    { name: "relecteur", soul: "# Relecteur", tags: ["review"], starter: true },
+    { name: "archiviste", soul: "# Archiviste" },
+  ];
+  const templates = parseSoulTemplates(JSON.stringify(rows)) ?? [];
+
+  it("reads a template that only has a name, and refuses one without", () => {
+    expect(templates[2]).toEqual({
+      name: "archiviste",
+      soul: "# Archiviste",
+      description: "",
+      icon: "",
+      tags: [],
+      starter: false,
+    });
+    expect(parseSoulTemplates('[{"soul":"# Sans nom"}]')).toBeNull();
+  });
+
+  it("offers the starters, plus the template picked elsewhere", () => {
+    const names = (picked: string | null) =>
+      startingTemplates(templates, picked).map((template) => template.name);
+    expect(names(null)).toEqual(["vide", "relecteur"]);
+    expect(names("archiviste")).toEqual(["vide", "relecteur", "archiviste"]);
+  });
+
+  it("starts from the empty starter, and from none when every starter has a soul", () => {
+    expect(defaultTemplate(templates)).toBe("vide");
+    expect(defaultTemplate(templates.slice(1))).toBeNull();
   });
 });

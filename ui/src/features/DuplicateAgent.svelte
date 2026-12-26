@@ -28,7 +28,7 @@ let { profile, taken, onclose }: Props = $props();
 const { language, t } = useLocale();
 let name = $state("");
 let creating = $state(false);
-let outcome = $state<PlanOutcome | null>(null);
+let outcome = $state.raw<PlanOutcome | null>(null);
 
 const slug = $derived(slugAgentName(name));
 const problem = $derived(agentNameProblem(name, taken));

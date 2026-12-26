@@ -74,6 +74,14 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
 }
 
 describe("parseHostRows", () => {
+  it("marks a host close to the images only when the daemon says so", () => {
+    const near = (fields: Record<string, unknown>) =>
+      parseHostRows(remoteJson(fields))?.[0]?.nearImages;
+    expect(near({ nearimages: true })).toBe(true);
+    expect(near({ nearimages: false })).toBeUndefined();
+    expect(near({})).toBeUndefined();
+  });
+
   it("reads the exposed fields of each registered host", () => {
     const json = remoteJson({
       load: 0.5,

@@ -90,7 +90,7 @@ let listingFailures = $state<Failure[]>([]);
 let loadingChoices = $state(true);
 
 let creating = $state(false);
-let outcome = $state<PlanOutcome | null>(null);
+let outcome = $state.raw<PlanOutcome | null>(null);
 
 const templates = daemonResource(() => pluginRead(soulTemplatesCall, language, parseSoulTemplates), {
   online: () => online && studio.announced.has("soulTemplates"),
@@ -348,9 +348,9 @@ async function create() {
     <Icon glyph={SquareTerminal} size={13} tone="di" />
     <Text size="xs" tone="di" mono truncate width="100%" minWidth="0" title={command}>{command}</Text>
     {#if creating}
-      <Text size="xs" tone="di" role="status">{t("agents.create.creating")}</Text>
+      <Text size="xs" tone="di" wrap="nowrap" role="status">{t("agents.create.creating")}</Text>
     {:else if loadingChoices}
-      <Text size="xs" tone="di" role="status">{t("agents.create.loadingChoices")}</Text>
+      <Text size="xs" tone="di" wrap="nowrap" role="status">{t("agents.create.loadingChoices")}</Text>
     {/if}
     {#if listingFailures.length > 0}
       <Button variant="ghost" size="sm" loose disabled={loadingChoices} onclick={() => void loadChoices()}>

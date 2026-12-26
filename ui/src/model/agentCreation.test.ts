@@ -1,28 +1,69 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { agentProfile } from "../../test/agents";
+import type { CommandOutcome } from "../daemon";
 import { translator } from "../i18n";
 import { argvOfCall } from "../verbs/call";
 import {
   type AgentDraft,
-  agentCreateCall,
+  type AgentPlan,
+  agentCreationPlan,
   backendOptionLabel,
   canCreateAgent,
-  type DuplicatePlan,
   duplicateAgentPlan,
-  parseHostNames,
+  emptyAgentDraft,
+  engineOptions,
+  planLine,
+  runAgentPlan,
 } from "./agentCreation";
 import { agentNameProblem, slugAgentName } from "./agentName";
 import { stateLook } from "./health";
 
-const draft: AgentDraft = { name: "Pixel", soul: "", backend: "", host: "" };
+const daemon = vi.hoisted(() => ({ runCommand: vi.fn() }));
 
-function planArgv(source: Parameters<typeof duplicateAgentPlan>[0], name: string) {
-  const plan: DuplicatePlan = duplicateAgentPlan(source, name);
+vi.mock("../daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../daemon")>()),
+  ...daemon,
+}));
+
+const refused = (reason: string): CommandOutcome => ({
+  ok: true,
+  reply: { kind: "refused", reason, notice: null },
+});
+
+const done: CommandOutcome = {
+  ok: true,
+  reply: { kind: "done", text: "", notice: null, output: null },
+};
+
+const draft: AgentDraft = { ...emptyAgentDraft, name: "Pixel" };
+
+const fullDraft: AgentDraft = {
+  name: "Pixel",
+  soul: "  # Pixel\nTu dessines.\n",
+  tags: ["art", "sprite"],
+  backend: "claude",
+  model: "opus-5-5",
+  account: "pro",
+  host: "atelier",
+  color: "#f0abfc",
+  servers: ["imagebank", "drive"],
+  gateway: "telegram",
+};
+
+function argvOfPlan(plan: AgentPlan) {
   return {
     create: argvOfCall(plan.create),
     followUps: plan.followUps.map(argvOfCall),
   };
 }
+
+function planArgv(source: Parameters<typeof duplicateAgentPlan>[0], name: string) {
+  return argvOfPlan(duplicateAgentPlan(source, name));
+}
+
+beforeEach(() => {
+  daemon.runCommand.mockReset();
+});
 
 describe("slugAgentName", () => {
   it("lowercases the name and turns each run of other characters into one dash", () => {
@@ -84,46 +125,106 @@ describe("canCreateAgent", () => {
   });
 });
 
-describe("agentCreateCall", () => {
-  it("sends only the slugged name for a bare draft", () => {
-    expect(agentCreateCall(draft).input).toEqual({ name: "pixel" });
+describe("agentCreationPlan", () => {
+  it("creates a bare draft with its slugged name and nothing else", () => {
+    expect(argvOfPlan(agentCreationPlan({ ...draft, soul: "  \n " }))).toEqual({
+      create: ["agent", "create", "--name=pixel"],
+      followUps: [],
+    });
   });
 
-  it("sends the trimmed soul, the backend and the host when given", () => {
-    expect(
-      agentCreateCall({
-        name: "Rin",
-        soul: "  # Rin\nTu relis.\n",
-        backend: "grok",
-        host: "build1",
-      }).input,
-    ).toEqual({ name: "rin", soul: "# Rin\nTu relis.", backend: "grok", host: "build1" });
-  });
-
-  it("leaves the soul out when it is only blank", () => {
-    expect(agentCreateCall({ ...draft, soul: "  \n " }).input).toEqual({ name: "pixel" });
+  it("creates with what the command takes, then sets the rest on the new agent", () => {
+    expect(argvOfPlan(agentCreationPlan(fullDraft))).toEqual({
+      create: [
+        "agent",
+        "create",
+        "--name=pixel",
+        "--tags=art,sprite",
+        "--backend=claude",
+        "--host=atelier",
+        "--soul=# Pixel\nTu dessines.",
+      ],
+      followUps: [
+        ["mcp", "enable", "--name=imagebank", "--agent=pixel"],
+        ["mcp", "enable", "--name=drive", "--agent=pixel"],
+        ["agent", "set-color", "--name=pixel", "--value=#f0abfc"],
+        ["agent", "set-model", "--name=pixel", "--value=opus-5-5"],
+        ["agent", "set-account", "--name=pixel", "--value=pro"],
+        ["agent", "set-bot", "--name=pixel", "--gateway=telegram", "--value=on"],
+      ],
+    });
   });
 });
 
-describe("parseHostNames", () => {
-  it("reads the name of each host", () => {
-    const json = JSON.stringify([{ name: "build1", ssh: "b1" }, { name: "lab" }]);
-    expect(parseHostNames(json)).toEqual(["build1", "lab"]);
+describe("planLine", () => {
+  const plan = agentCreationPlan({ ...draft, backend: "claude", servers: ["imagebank"] });
+  const followUp = "herrscher mcp enable --name=imagebank --agent=pixel";
+
+  it("names every option when the daemon takes no operand", () => {
+    expect(planLine(plan, false)).toBe(
+      `herrscher agent create --name=pixel --backend=claude && ${followUp}`,
+    );
   });
 
-  it("accepts an empty list", () => {
-    expect(parseHostNames("[]")).toEqual([]);
+  it("writes the name as an operand when the daemon takes one", () => {
+    expect(planLine(plan, true)).toBe(
+      `herrscher agent create pixel --backend=claude && ${followUp}`,
+    );
   });
 
-  it("reads the null reply of a daemon with no remote host as an empty list", () => {
-    expect(parseHostNames("null")).toEqual([]);
-    expect(parseHostNames("null\n")).toEqual([]);
+  it("quotes a soul of several words so the line can be pasted in a shell", () => {
+    const line = planLine(agentCreationPlan({ ...draft, soul: "Tu dessines" }), true);
+    expect(line).toBe("herrscher agent create pixel '--soul=Tu dessines'");
+  });
+});
+
+describe("runAgentPlan", () => {
+  const plan = agentCreationPlan({ ...draft, servers: ["imagebank", "drive"] });
+
+  it("sends no setting when the daemon refuses the agent", async () => {
+    daemon.runCommand.mockResolvedValue(refused("nom réservé"));
+    const outcome = await runAgentPlan(plan, "fr");
+    expect(outcome.created).toBe(false);
+    expect(outcome.failures.map((refusal) => refusal.failure.detail)).toEqual(["nom réservé"]);
+    expect(daemon.runCommand).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects a reply that is not a list of named hosts", () => {
-    expect(parseHostNames("{}")).toBeNull();
-    expect(parseHostNames("garbage")).toBeNull();
-    expect(parseHostNames(JSON.stringify([{ ssh: "b1" }]))).toBeNull();
+  it("still sends the next settings after a refused one, and reports only that one", async () => {
+    daemon.runCommand
+      .mockResolvedValueOnce(done)
+      .mockResolvedValueOnce(refused("serveur inconnu"))
+      .mockResolvedValueOnce(done);
+    const outcome = await runAgentPlan(plan, "fr");
+    expect(outcome.created).toBe(true);
+    expect(outcome.failures).toEqual([
+      { call: plan.followUps[0], failure: { code: "command_refused", detail: "serveur inconnu" } },
+    ]);
+    expect(daemon.runCommand).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("engineOptions", () => {
+  const french = translator("fr");
+  const kinds = [
+    { name: "claude", displayName: "Claude", state: "ok", detail: null, remedy: null },
+    { name: "codex", displayName: "Codex", state: "down", detail: null, remedy: null },
+  ] as const;
+  const models = [
+    { id: "opus", label: "Opus", vendor: "claude" },
+    { id: "gpt", label: "GPT", vendor: "codex" },
+    { id: "orphan", label: "Orphan", vendor: "absent" },
+  ].map((model) => ({ ...model, gateway: false, contextWindow: 0, efforts: [] }));
+
+  it("offers each vendor alone then with its models, and blocks the ones that are not ready", () => {
+    const options = engineOptions(kinds, models, french);
+    expect(options.map(({ vendor, model, disabled }) => [vendor, model, disabled])).toEqual([
+      ["", "", false],
+      ["claude", "", false],
+      ["claude", "opus", false],
+      ["codex", "", true],
+      ["codex", "gpt", true],
+    ]);
+    expect(new Set(options.map((option) => option.value)).size).toBe(options.length);
   });
 });
 
@@ -140,9 +241,9 @@ describe("duplicateAgentPlan", () => {
         "agent",
         "create",
         "--name=reviewer-two",
-        "--soul=# Reviewer\n\nTu relis.\n",
-        "--backend=codex",
         "--tags=review,pr",
+        "--backend=codex",
+        "--soul=# Reviewer\n\nTu relis.\n",
       ],
       followUps: [["agent", "set-reply", "--name=reviewer-two", "--rule=mention"]],
     });

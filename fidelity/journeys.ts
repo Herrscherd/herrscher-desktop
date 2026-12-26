@@ -82,6 +82,23 @@ async function holds(page: Page, expected: string) {
   );
 }
 
+function soulMode(page: Page, name: string) {
+  return page
+    .getByRole("group", { name: "Mode de l’âme", exact: true })
+    .getByRole("radio", { name, exact: true });
+}
+
+function plannedCommand(page: Page, ...parts: string[]) {
+  return page.waitForFunction(
+    (expected) => {
+      const line = document.querySelector('[role="dialog"] [title^="herrscher "]');
+      return expected.every((part) => line?.getAttribute("title")?.includes(part));
+    },
+    parts,
+    { timeout: stepMs },
+  );
+}
+
 const newSessionParts = {
   menu: '[data-fid="branch-popover"]',
   "pied du menu": '[data-fid="branch-foot"]',
@@ -1796,6 +1813,170 @@ const journeys: Journey[] = [
         .waitFor({ state: "visible" });
       await button(page, "Mes connexions").first().click();
       await page.getByRole("heading", { name: "Mes connexions" }).first().waitFor();
+    },
+  ],
+  [
+    "la barre de l'âme compte les lignes modifiées, enregistre par le démon et annule",
+    async (page) => {
+      await open(page, "ModeAgents");
+      await seen(page, "2 lignes modifiées");
+      await sends(
+        page,
+        () => button(page, "Enregistrer").click(),
+        "fixture: agent set-soul --name=Rin",
+        "Tu parles à Shan en français, sans détour.",
+      );
+      await page
+        .getByText(/fixture: agent set-soul/)
+        .first()
+        .waitFor({ state: "visible" });
+      await seen(page, "2 lignes modifiées");
+      await button(page, "Annuler").first().click();
+      await page.getByText("2 lignes modifiées", { exact: true }).waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "l'aperçu rend l'âme mise en forme et l'historique reprend une version",
+    async (page) => {
+      await open(page, "ModeAgents");
+      await soulMode(page, "Aperçu").check();
+      await page.getByRole("heading", { name: "Ce que tu ne fais pas" }).waitFor();
+      await soulMode(page, "Historique").check();
+      await button(page, "Reprendre cette version").last().click();
+      await page
+        .getByRole("textbox", { name: "Âme de Rin", exact: true })
+        .waitFor({ state: "visible" });
+      await seen(page, "1 ligne modifiée");
+    },
+  ],
+  [
+    "Ctrl I mène à la demande de réécriture, qui part avec l'âme affichée",
+    async (page) => {
+      await open(page, "ModeAgents");
+      await page.keyboard.press("Control+i");
+      await page.keyboard.type("plus patiente");
+      await sends(
+        page,
+        () => page.keyboard.press("Enter"),
+        "fixture: agent soul write --prompt=plus patiente",
+        "--soul=# Rin",
+      );
+      await page
+        .getByRole("alert")
+        .getByText(/agent soul write/)
+        .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "relancer la session enregistre d'abord l'âme, puis relance quand il n'y a rien à enregistrer",
+    async (page) => {
+      await open(page, "ModeAgents");
+      const relaunch = button(page, "Relancer avec la nouvelle");
+      await sends(page, () => relaunch.click(), "fixture: agent set-soul --name=Rin");
+      await button(page, "Annuler").first().click();
+      await sends(
+        page,
+        () => relaunch.click(),
+        "fixture: session relaunch --name=inventaire-protocole",
+      );
+    },
+  ],
+  [
+    "Voir ouvre le fichier commun, et la présence d'un bot se règle ou se lie",
+    async (page) => {
+      await open(page, "ModeAgents");
+      await button(page, "Voir").click();
+      await dialog(page)
+        .getByText(/Réponses en français, sans tiret long/)
+        .waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await dialog(page).waitFor({ state: "detached" });
+      await page.locator('[data-fid="agent-side"]').getByRole("switch").first().click();
+      await button(page, "Annuler").first().click();
+      await button(page, "Lier").click();
+      await page.getByRole("tab", { name: /^Bots/, selected: true }).waitFor();
+    },
+  ],
+  [
+    "« Modifier le moteur » ouvre les réglages du moteur depuis le menu de l'agent",
+    async (page) => {
+      await open(page, "ModeAgents");
+      await button(page, "Plus d’actions").click();
+      await button(page, "Modifier le moteur").click();
+      await dialog(page).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "chaque choix du nouvel agent se lit dans la commande affichée",
+    async (page) => {
+      await open(page, "AgentNouveau");
+      await plannedCommand(page, "agent create pixel", "--tags=art", "--backend=claude");
+      await plannedCommand(page, "mcp enable --name=imagebank --agent=pixel");
+      await dialog(page).getByRole("radio", { name: "Relecteur", exact: true }).check();
+      await plannedCommand(page, "# Relecteur");
+      await dialog(page)
+        .getByRole("combobox", { name: "Hôte", exact: true })
+        .selectOption({ label: "build1" });
+      await plannedCommand(page, "--host=build1");
+      await dialog(page).getByRole("checkbox", { name: "github", exact: true }).check();
+      await plannedCommand(page, "mcp enable --name=github --agent=pixel");
+      await dialog(page)
+        .getByRole("combobox", { name: "Compte", exact: true })
+        .selectOption({ label: "Compte par défaut" });
+      await dialog(page)
+        .getByRole("combobox", { name: "Moteur", exact: true })
+        .selectOption({ label: "Défaut de herrscher" });
+      await dialog(page).getByRole("switch", { name: "Exposer comme bot", exact: true }).click();
+      const line = await dialog(page).locator('[title^="herrscher "]').getAttribute("title");
+      const dropped = ["set-account", "--backend", "set-model", "set-bot"].filter((part) =>
+        line?.includes(part),
+      );
+      if (dropped.length > 0) {
+        throw new Error(`la commande garde ${dropped.join(", ")} : ${line}`);
+      }
+    },
+  ],
+  [
+    "un nom sans lettre bloque la création, et un refus du démon se lit dans le dialogue",
+    async (page) => {
+      await open(page, "AgentNouveau");
+      const name = dialog(page).getByRole("textbox", { name: "Nom", exact: true });
+      await name.fill("!!!");
+      await seen(page, "Le nom doit contenir au moins une lettre ou un chiffre.");
+      await button(page, "Créer l’agent").and(page.locator(":disabled")).waitFor();
+      await name.fill("Autre");
+      await sends(
+        page,
+        () => button(page, "Créer l’agent").click(),
+        "fixture: agent create --name=autre",
+      );
+      await seen(page, "L’agent n’a pas été créé.");
+    },
+  ],
+  [
+    "un agent créé dont un réglage est refusé le dit, sans proposer de le recréer",
+    async (page) => {
+      await open(page, "AgentNouveau");
+      await sends(
+        page,
+        () => button(page, "Créer l’agent").click(),
+        "fixture: agent set-bot --name=pixel --gateway=telegram --value=on",
+      );
+      await seen(page, "L’agent pixel est créé, mais ces réglages n’ont pas été appliqués.");
+      await button(page, "Créer l’agent").and(page.locator(":disabled")).waitFor();
+    },
+  ],
+  [
+    "Décrire mène au champ vide, puis demande l'âme au démon",
+    async (page) => {
+      await open(page, "AgentNouveau");
+      await button(page, "Décrire").click();
+      await page.keyboard.type("Range mes sprites");
+      await sends(
+        page,
+        () => button(page, "Décrire").click(),
+        "fixture: agent soul write --prompt=Range mes sprites",
+      );
     },
   ],
 ];

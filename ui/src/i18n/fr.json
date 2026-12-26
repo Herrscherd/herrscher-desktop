@@ -920,7 +920,7 @@
   "agents.create.gateway": "Passerelle du bot",
   "agents.create.noGateway": "Aucune passerelle n’est configurée.",
   "agents.create.botUnavailable": "Ce daemon n’annonce pas la liaison d’un bot. L’agent sera créé sans bot : donne son jeton au daemon par l’environnement.",
-  "agents.create.partial": "L’agent {name} est créé, mais un réglage n’a pas été appliqué.",
+  "agents.create.partial": "L’agent {name} est créé, mais ces réglages n’ont pas été appliqués.",
   "agents.create.refusedSetting": "{command} : {reason}",
   "agents.notSet": "Non défini",
   "agents.sessionCount.one": "{count} session",

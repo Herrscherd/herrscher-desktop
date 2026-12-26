@@ -2,6 +2,7 @@ import rinFirst from "../../../design/maquettes/img/rin1.png?inline";
 import rinSecond from "../../../design/maquettes/img/rin2.png?inline";
 import rinThird from "../../../design/maquettes/img/rin3.png?inline";
 import rinFourth from "../../../design/maquettes/img/rin4.png?inline";
+import { agentCreationPlan, emptyAgentDraft } from "../model/agentCreation";
 import {
   type AgentStudio,
   avatarContentCall,
@@ -15,6 +16,7 @@ import {
 import type { AvatarFrame } from "../model/avatarFrame";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import type { SessionRow } from "../protocol/types";
+import { argvOfCall } from "../verbs/call";
 import { lineOf, replyTo } from "./calls";
 import { verb, verbParam } from "./daemonVerbs";
 import type { FixtureScreen } from "./screens";
@@ -418,6 +420,16 @@ export function agentSoulScreen(basis: AgentProfileBasis): FixtureScreen {
   return agentScreen(basis, soulScene);
 }
 
+const artist = startingSouls[2];
+
+const createdPixel = agentCreationPlan({
+  ...emptyAgentDraft,
+  name: "Pixel",
+  soul: artist?.soul ?? "",
+  tags: artist?.tags ?? [],
+  backend: "claude",
+}).create;
+
 const lettered = { avatar: "", avatarFrame: undefined, color: storedColors.creationRin };
 
 export function agentCreationScreen(basis: AgentProfileBasis): FixtureScreen {
@@ -440,6 +452,7 @@ export function agentCreationScreen(basis: AgentProfileBasis): FixtureScreen {
       "agent list --json": JSON.stringify(
         agents.map((row) => (row.name === agent ? { ...row, ...lettered } : row)),
       ),
+      [argvOfCall(createdPixel).join(" ")]: "",
       "mcp list --json": JSON.stringify(creationServers),
       "host list --json": JSON.stringify(creationHosts),
     },
