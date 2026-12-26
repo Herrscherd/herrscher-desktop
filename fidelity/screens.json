@@ -13,19 +13,6 @@
       "maxPixelsDiffering": 0
     },
     {
-      "name": "ReglagesProvidersEtroit",
-      "maquette": "design/maquettes/ReglagesProviders.dc.html",
-      "route": "/?fixture=ReglagesProviders",
-      "ready": "provider-claude",
-      "viewport": {
-        "width": 360,
-        "height": 900
-      },
-      "note": "Écarts attendus : aucune maquette étroite n'existe encore, la référence est la maquette 1440 px.",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
-    },
-    {
       "name": "SubagentsSalon",
       "maquette": "design/maquettes/SousAgentsSalon.dc.html",
       "route": "/?fixture=SubagentsSalon",

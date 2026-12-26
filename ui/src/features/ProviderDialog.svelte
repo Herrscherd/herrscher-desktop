@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { identityLabel } from "../model/health";
 import type { ProviderCard } from "../model/providers";
-import { commandLine, callOf } from "../verbs/call";
+import { callOf, commandLine } from "../verbs/call";
 import { accountRemove } from "../verbs/catalog";
 import AccountAddDialog from "./AccountAddDialog.svelte";
 import ProviderAddDialog from "./ProviderAddDialog.svelte";

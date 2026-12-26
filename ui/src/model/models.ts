@@ -58,7 +58,8 @@ export function parseModelCatalog(json: string): CatalogModel[] | null {
       contextWindow: positiveNumber(row, "contextWindow"),
       efforts: textList(row, "efforts"),
       ...presentedOf(row),
-      hiddenBy: row.hidden === true ? (oneOf(text(row, "hiddenBy"), modelHiders) ?? "vendor") : null,
+      hiddenBy:
+        row.hidden === true ? (oneOf(text(row, "hiddenBy"), modelHiders) ?? "vendor") : null,
       isDefault: row.default === true,
     });
   }

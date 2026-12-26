@@ -80,7 +80,6 @@
   --kbd-edge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.06));
   --code: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06));
   --chip: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06));
-  --badge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12));
   --secondary: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.07));
   --secondary-hover: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1));
   --track: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.07));

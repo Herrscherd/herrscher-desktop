@@ -7,6 +7,7 @@ import {
   modelByKey,
   modelKey,
   normalizeSearch,
+  parseModelCatalog,
   parseModelList,
   vendorsOf,
 } from "./models";
@@ -94,6 +95,27 @@ describe("parseModelList", () => {
   it("rejects a model without an id or a vendor", () => {
     expect(parseModelList(JSON.stringify({ models: [{ id: "x" }] }))).toBeNull();
     expect(parseModelList(JSON.stringify({ models: [{ vendor: "v" }] }))).toBeNull();
+  });
+});
+
+describe("parseModelCatalog", () => {
+  it("keeps the hidden models, with who hid them and which one is the default", () => {
+    const catalog = parseModelCatalog(
+      JSON.stringify({
+        models: [
+          { id: "opus", vendor: "claude", default: true },
+          { id: "fable", vendor: "claude", hidden: true, hiddenBy: "user" },
+          { id: "legacy", vendor: "claude", hidden: true, hiddenBy: "vendor" },
+          { id: "old", vendor: "claude", hidden: true },
+        ],
+      }),
+    );
+    expect(catalog?.map(({ id, hiddenBy, isDefault }) => [id, hiddenBy, isDefault])).toEqual([
+      ["opus", null, true],
+      ["fable", "user", false],
+      ["legacy", "vendor", false],
+      ["old", "vendor", false],
+    ]);
   });
 });
 

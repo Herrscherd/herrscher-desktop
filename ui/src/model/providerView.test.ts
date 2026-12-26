@@ -11,13 +11,14 @@ import {
   providerChip,
   providerSetup,
   providerSummary,
+  providerTogglable,
   setupLabel,
   setupReason,
 } from "./providerView";
 
 const t = translator("fr");
 const now = Date.parse("2026-12-16T14:00:00Z");
-const loginMissing = { code: 40, args: [] };
+const loginMissing = { code: 38, args: [] };
 const variableMissing = { code: 42, args: [{ name: "Name", value: "OPENROUTER_API_KEY" }] };
 
 function run(command: string) {
@@ -60,7 +61,12 @@ describe("mise en route d’un provider", () => {
   const absent = provider({ state: "off", remedy: run("curl outil.dev | sh") });
   const packaged = provider({
     state: "off",
-    cli: { command: "outil", version: "", path: "", install: ["npm", "install", "-g", "mon outil"] },
+    cli: {
+      command: "outil",
+      version: "",
+      path: "",
+      install: ["npm", "install", "-g", "mon outil"],
+    },
   });
   const keyless = provider({ state: "off", detail: variableMissing });
 
@@ -115,12 +121,10 @@ describe("mise en route d’un provider", () => {
     expect(summaryOf(provider({ access: "local", models: local }))).toBe(
       "local, 3 modèles, qwen3-coder par défaut",
     );
-    expect(summaryOf(provider({ access: "key", maker: "xAI", models: models("Grok 4", "Rapide") }))).toBe(
-      "clé xAI, Grok 4 et Rapide",
-    );
-    expect(summaryOf({ ...signedOut, maker: "Google" })).toBe(
-      "détecté, compte Google à connecter",
-    );
+    expect(
+      summaryOf(provider({ access: "key", maker: "xAI", models: models("Grok 4", "Rapide") })),
+    ).toBe("clé xAI, Grok 4 et Rapide");
+    expect(summaryOf({ ...signedOut, maker: "Google" })).toBe("détecté, compte Google à connecter");
     expect(summaryOf(signedOut)).toBe("");
     expect(summaryOf(absent)).toBe("non installé");
     expect(summaryOf({ ...keyless, models: models("a", "b", "c") })).toBe("clé requise, 3 modèles");
@@ -131,6 +135,20 @@ describe("mise en route d’un provider", () => {
     expect(cliLine(cli, t)).toBe("claude 2.4.1, ~/bin/claude");
     expect(cliLine({ ...cli, channel: "npm global" }, t)).toBe("claude 2.4.1, npm global");
     expect(cliLine({ ...cli, path: "" }, t)).toBe("claude 2.4.1");
+  });
+});
+
+describe("interrupteur d’un provider", () => {
+  const unset = { state: "off" as const, detail: variableMissing };
+
+  it("attend que l’installation soit finie, mais laisse toujours rallumer", () => {
+    expect(providerTogglable(provider({ enabled: true }))).toBe(true);
+    expect(providerTogglable(provider({ ...unset, enabled: true }))).toBe(false);
+    expect(providerTogglable(provider({ ...unset, enabled: false }))).toBe(true);
+  });
+
+  it("disparaît quand le daemon ne dit rien", () => {
+    expect(providerTogglable(provider({}))).toBe(false);
   });
 });
 
@@ -159,9 +177,7 @@ describe("compte d’un provider", () => {
     const team = account({
       limits: { ...subscribed, seat: "team", projects: ["karamon", "neublox"] },
     });
-    expect(accountDetail(team, now, "fr", t)).toBe(
-      "Abonnement équipe, projets karamon et neublox",
-    );
+    expect(accountDetail(team, now, "fr", t)).toBe("Abonnement équipe, projets karamon et neublox");
     expect(accountDetail(account({ limits: subscribed }), now, "fr", t)).toBe("Abonnement");
   });
 

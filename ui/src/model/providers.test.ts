@@ -10,10 +10,10 @@ import {
   accountTitle,
   buildProviderCards,
   limitsView,
-  parseUsageLimits,
-  percentText,
   type ProviderReadings,
   type ProviderSources,
+  parseUsageLimits,
+  percentText,
   providerPage,
   quotaRatio,
 } from "./providers";
@@ -275,23 +275,26 @@ describe("buildProviderCards", () => {
   });
 
   it("ignores accounts whose provider has no account-less check", () => {
-    const cards = buildProviderCards(snapshot([check({ name: "grok", account: "work" })]), noSources);
+    const cards = buildProviderCards(
+      snapshot([check({ name: "grok", account: "work" })]),
+      noSources,
+    );
     expect(cards).toEqual([]);
   });
 
   it("ignores checks outside the backends group", () => {
-    const cards = buildProviderCards(snapshot([check({ group: "core", name: "claude" })]), noSources);
+    const cards = buildProviderCards(
+      snapshot([check({ group: "core", name: "claude" })]),
+      noSources,
+    );
     expect(cards).toEqual([]);
   });
 
   it("lists the models of the provider's own vendor only", () => {
-    const [card] = buildProviderCards(
-      snapshot([check({ name: "claude" })]),
-      {
-        ...noSources,
-        models: [model("claude", "Opus 5.5"), model("codex", "GPT"), model("claude", "Haiku 5.5")],
-      },
-    );
+    const [card] = buildProviderCards(snapshot([check({ name: "claude" })]), {
+      ...noSources,
+      models: [model("claude", "Opus 5.5"), model("codex", "GPT"), model("claude", "Haiku 5.5")],
+    });
     expect(card?.models.map((item) => item.label)).toEqual(["Opus 5.5", "Haiku 5.5"]);
   });
 
@@ -369,7 +372,10 @@ describe("providerPage", () => {
 
   it("fails with the health failure when the providers cannot be read", () => {
     const failure = { code: "daemon_unreachable" as const, detail: "socket" };
-    expect(providerPage({ ...readings, health: { ok: false, failure } })).toEqual({ ok: false, failure });
+    expect(providerPage({ ...readings, health: { ok: false, failure } })).toEqual({
+      ok: false,
+      failure,
+    });
   });
 
   it("keeps the providers and reports the failure when the quota cannot be read", () => {

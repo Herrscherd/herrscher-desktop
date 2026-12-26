@@ -3,7 +3,7 @@ import { useLocale } from "../i18n/context";
 import { Chip, LogoTile, Stack, Switch, Text } from "../lib/ui";
 import { identityLabel } from "../model/health";
 import type { ProviderCard } from "../model/providers";
-import { providerChip, providerSummary } from "../model/providerView";
+import { providerChip, providerSummary, providerTogglable } from "../model/providerView";
 import BrandMark from "./BrandMark.svelte";
 import ProviderSetupButton from "./ProviderSetupButton.svelte";
 import type { ProviderDialogState } from "./providerDialog";
@@ -20,6 +20,7 @@ let { card, divided, frozen, onopen, ontoggle }: Props = $props();
 
 const { language, t } = useLocale();
 const chip = $derived(providerChip(card));
+const togglable = $derived(providerTogglable(card));
 const summary = $derived(providerSummary(card, language, t));
 </script>
 
@@ -35,7 +36,7 @@ const summary = $derived(providerSummary(card, language, t));
     <Chip tone={chip.tone}>{t(chip.key)}</Chip>
   {/if}
   <ProviderSetupButton {card} {onopen} />
-  {#if card.enabled !== undefined}
+  {#if togglable}
     <Switch
       label={t("providers.toggle", { provider: identityLabel(card) })}
       disabled={frozen}

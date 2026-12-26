@@ -61,7 +61,9 @@ describe("providerLayout", () => {
   });
 
   it("deux comptes, le premier sans nom, reste une carte", () => {
-    expect(providerLayout(card({ accounts: [...card({}).accounts, namedAccount] }), null)).toBe("card");
+    expect(providerLayout(card({ accounts: [...card({}).accounts, namedAccount] }), null)).toBe(
+      "card",
+    );
   });
 });
 

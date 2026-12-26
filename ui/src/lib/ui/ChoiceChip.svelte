@@ -44,6 +44,11 @@ let { pressed, disabled = false, title = undefined, onclick, children }: Props =
       color var(--motion) ease-out;
   }
 
+  .choice:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
   .choice:hover:enabled {
     color: var(--tx);
     background: var(--hover);
@@ -57,10 +62,5 @@ let { pressed, disabled = false, title = undefined, onclick, children }: Props =
 
   .choice[aria-pressed="true"]:hover:enabled {
     background: var(--active);
-  }
-
-  .choice:disabled {
-    opacity: 0.45;
-    cursor: default;
   }
 </style>

@@ -38,10 +38,7 @@ export function modelVisibility(
   return chosenHidden ? "hidden" : "shown";
 }
 
-export function awaitsRestart(
-  model: CatalogModel,
-  listed: readonly string[] | null,
-): boolean {
+export function awaitsRestart(model: CatalogModel, listed: readonly string[] | null): boolean {
   return (model.hiddenBy === null) !== (modelVisibility(model, listed) === "shown");
 }
 

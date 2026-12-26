@@ -43,6 +43,10 @@ export function providerSetup(card: ProviderCard): ProviderSetup | null {
   return command === null ? null : { kind: "install", command };
 }
 
+export function providerTogglable(card: ProviderCard): boolean {
+  return card.enabled !== undefined && (!card.enabled || providerSetup(card) === null);
+}
+
 export function setupLabel(card: ProviderCard, setup: ProviderSetup, t: Translate): string {
   switch (setup.kind) {
     case "install":
@@ -148,11 +152,7 @@ const keyStoreKeys: Record<KeyStore, MessageKey> = {
 };
 
 function keyClauses({ issuer, keyHint, keyStore }: AccountLimits, t: Translate): string[] {
-  return [
-    issuer ?? "",
-    keyHint ?? "",
-    keyStore === undefined ? "" : t(keyStoreKeys[keyStore]),
-  ];
+  return [issuer ?? "", keyHint ?? "", keyStore === undefined ? "" : t(keyStoreKeys[keyStore])];
 }
 
 function projectsClause(projects: readonly string[], language: Language, t: Translate): string {
@@ -188,9 +188,7 @@ export function accountDetail(
   const { limits } = account;
   if (account.state === "ok" && limits?.authMode !== undefined) {
     return joinedClauses(
-      paysByUse(limits)
-        ? keyClauses(limits, t)
-        : subscriptionClauses(limits, now, language, t),
+      paysByUse(limits) ? keyClauses(limits, t) : subscriptionClauses(limits, now, language, t),
       t,
     );
   }

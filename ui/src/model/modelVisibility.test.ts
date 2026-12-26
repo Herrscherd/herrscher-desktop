@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type CommandOutcome, runCommand } from "../daemon";
 import { catalogModel } from "./modelOption.testing";
-import { awaitsRestart, loadHiddenModels, modelVisibility, setModelHidden } from "./modelVisibility";
+import {
+  awaitsRestart,
+  loadHiddenModels,
+  modelVisibility,
+  setModelHidden,
+} from "./modelVisibility";
 
 vi.mock("../daemon", async (original) => ({
   ...(await original<typeof import("../daemon")>()),

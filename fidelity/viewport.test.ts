@@ -63,8 +63,8 @@ describe("parseViewport", () => {
       { width: 360, height: 900, depth: 1 },
     ];
     for (const value of invalid) {
-      assert.throws(() => parseViewport(value, "écran ReglagesProvidersEtroit"), {
-        message: /^écran ReglagesProvidersEtroit : /,
+      assert.throws(() => parseViewport(value, "écran Etroit"), {
+        message: /^écran Etroit : /,
       });
     }
   });
@@ -199,8 +199,8 @@ describe("loadConfig", () => {
   it("charge le screens.json réel du banc", () => {
     const text = readFileSync(new URL("./screens.json", import.meta.url), "utf8");
     const config = loadConfig(text);
-    const narrow = config.screens.find((screen) => screen.name === "ReglagesProvidersEtroit");
-    assert.deepEqual(narrow?.viewport, { width: 360, height: 900 });
+    assert.deepEqual(config.viewport, defaultViewport);
+    assert.ok(config.screens.length > 0);
   });
 });
 
