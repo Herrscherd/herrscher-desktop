@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Button, Card, DashedNote, SettingRow, Text, TextField } from "../lib/ui";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
-import { isOrganisationName, loadOrganisations, personListVerb } from "../model/organisations";
+import { isOrganisationName, loadOrganisations, organisationRoleKey, personListVerb } from "../model/organisations";
 import { SettingsWrite } from "../model/settingsWrite.svelte";
 import { act, list } from "../verbs/call";
 import { orgCreate, orgJoin, orgLeave } from "../verbs/catalog";
@@ -64,7 +64,8 @@ async function join() {
           {#each organisation.members as member, index (member.person)}
             <SettingRow title={personName(member.person)} divided={index > 0}>
               {#snippet control()}
-                <Text size="sm" tone="mu">{member.role}</Text>
+                {@const roleKey = organisationRoleKey(member.role)}
+                <Text size="sm" tone="mu">{roleKey === null ? member.role : t(roleKey)}</Text>
               {/snippet}
             </SettingRow>
           {/each}

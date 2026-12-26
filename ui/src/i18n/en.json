@@ -2201,6 +2201,8 @@
   "organisation.leave": "Leave",
   "organisation.leave.confirm": "Leave the organisation",
   "organisation.leaveNamed": "Leave {name}",
+  "organisation.role.admin": "Admin",
+  "organisation.role.member": "Member",
   "organisation.create": "Create an organisation",
   "organisation.create.description": "A name with no space or colon.",
   "organisation.create.placeholder": "my-team",

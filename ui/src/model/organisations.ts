@@ -1,4 +1,4 @@
-import type { Language } from "../i18n";
+import type { Language, MessageKey } from "../i18n";
 import { list, read } from "../verbs/call";
 import { family } from "../verbs/declare";
 import type { Reading } from "./listing";
@@ -17,6 +17,15 @@ export interface Organisation {
 export interface PersonRow {
   id: string;
   name: string;
+}
+
+const roleKeys = new Map<string, MessageKey>([
+  ["admin", "organisation.role.admin"],
+  ["member", "organisation.role.member"],
+]);
+
+export function organisationRoleKey(role: string): MessageKey | null {
+  return roleKeys.get(role) ?? null;
 }
 
 export function parseOrganisationNames(json: string): string[] | null {

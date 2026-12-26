@@ -11,7 +11,7 @@ import {
 } from "./configValues";
 import { connectionTitle, parseConnections } from "./connections";
 import { loadConnectorAccounts } from "./connectorAccounts";
-import { isOrganisationName, loadOrganisations } from "./organisations";
+import { isOrganisationName, loadOrganisations, organisationRoleKey } from "./organisations";
 import { parseRoleGrants } from "./roles";
 import { emptyScheduleDraft, scheduleDraftReady, scheduleOfDraft } from "./schedules";
 import { diskByRepo } from "./storage";
@@ -169,6 +169,12 @@ describe("loadConnectorAccounts", () => {
 });
 
 describe("loadOrganisations", () => {
+  it("names the roles the daemon grants in an organisation and no other", () => {
+    expect(organisationRoleKey("admin")).toBe("organisation.role.admin");
+    expect(organisationRoleKey("member")).toBe("organisation.role.member");
+    expect(organisationRoleKey("viewer")).toBeNull();
+  });
+
   it("reads the members of each organisation the person belongs to", async () => {
     answers({
       "whoami --json": JSON.stringify({ name: "Ada", organisations: ["studio"] }),

@@ -2201,6 +2201,8 @@
   "organisation.leave": "Quitter",
   "organisation.leave.confirm": "Quitter l’organisation",
   "organisation.leaveNamed": "Quitter {name}",
+  "organisation.role.admin": "Administration",
+  "organisation.role.member": "Membre",
   "organisation.create": "Créer une organisation",
   "organisation.create.description": "Un nom sans espace ni deux-points.",
   "organisation.create.placeholder": "mon-equipe",
