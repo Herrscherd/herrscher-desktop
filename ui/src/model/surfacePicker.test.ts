@@ -46,7 +46,7 @@ describe("pickerSections", () => {
     text: plain(id),
     description: plain(`à quoi sert ${id}`),
     icon: { kind: "native", name: neutralIcon },
-    route: { source: "plugin", kind: id, view: id, params: {} },
+    route: { source: "plugin", view: id, params: {} },
     footer: false,
     hideable: true,
     hidden: false,

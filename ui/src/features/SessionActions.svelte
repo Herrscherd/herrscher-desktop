@@ -81,7 +81,6 @@ async function edit(path: string) {
 <IconButton
   glyph={PanelRightOpen}
   label={t("surfaces.open")}
-  expanded={surfaces.open}
   controls="surface-picker"
   onclick={() => surfaces.toggle()}
 />

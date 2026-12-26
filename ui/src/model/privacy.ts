@@ -3,7 +3,7 @@ import { callOf, type VerbCall } from "../verbs/call";
 import { family, flag, number as numberParam, text as textParam } from "../verbs/declare";
 import { oneOf } from "./health";
 import { type Elapsed, elapsedSince } from "./time";
-import { decodeJson, instant, isRow, text } from "./wire";
+import { decodeJson, instant, isRow, positiveNumber, text } from "./wire";
 
 export const deviceStatuses = ["active", "expired", "revoked", "unknown"] as const;
 export type DeviceStatus = (typeof deviceStatuses)[number];

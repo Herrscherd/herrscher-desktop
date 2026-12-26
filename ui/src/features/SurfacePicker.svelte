@@ -161,7 +161,7 @@ onDestroy(() => picker.hide());
     {/if}
   </Stack>
   {#snippet footer()}
-    <Stack direction="row" align="center" gapCss="var(--space-8)">
+    <Stack direction="row" align="center" gapCss="var(--space-8)" grow>
       <Stack grow>
         <Text size="xs" tone="di">{t("surfaces.footer")}</Text>
       </Stack>

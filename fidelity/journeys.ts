@@ -366,7 +366,7 @@ const journeys: Journey[] = [
     "le sélecteur d'apps cherche une app, l'ajoute au rail et ouvre la création d'une app",
     async (page) => {
       await open(page, "SurfacePicker");
-      const search = picker(page).getByRole("textbox", { name: "Chercher une app", exact: true });
+      const search = picker(page).getByRole("searchbox", { name: "Chercher une app", exact: true });
       await search.fill("lin");
       await picker(page).getByText("Notion", { exact: true }).waitFor({ state: "detached" });
       await sends(
@@ -389,7 +389,7 @@ const journeys: Journey[] = [
     "le sélecteur d'apps se ferme avec Échap et se rouvre depuis le rail",
     async (page) => {
       await open(page, "SurfacePicker");
-      await picker(page).getByRole("textbox").focus();
+      await picker(page).getByRole("searchbox").focus();
       await page.keyboard.press("Escape");
       await picker(page).waitFor({ state: "detached" });
       await page.locator("#rail-surfaces").click();

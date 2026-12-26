@@ -16,12 +16,12 @@ import {
   LiveStatus,
   LogoTile,
   Monitor,
+  PhoneGlyph,
   Popover,
   Row,
   Segmented,
   Separator,
   Share2,
-  Smartphone,
   Spacer,
   SquareTerminal,
   Stack,
@@ -159,7 +159,7 @@ function onwindowpointerdown(event: PointerEvent) {
 }
 
 function onwindowfocusout(event: FocusEvent) {
-  if (open && within(event.target) && !within(event.relatedTarget)) {
+  if (open && within(event.target) && event.relatedTarget !== null && !within(event.relatedTarget)) {
     hide();
   }
 }
@@ -314,7 +314,7 @@ async function copyCommand() {
       />
     </Row>
     <Row fid="follow-phone">
-      <LogoTile><Icon glyph={Smartphone} size={14} tone="tx" /></LogoTile>
+      <LogoTile><Icon glyph={PhoneGlyph} size={14} tone="tx" /></LogoTile>
       <Stack grow>
         <Text size="md" weight={500} tone="fg">{t("follow.phone")}</Text>
         <Text size="caption" tone="di">{phoneHint}</Text>
