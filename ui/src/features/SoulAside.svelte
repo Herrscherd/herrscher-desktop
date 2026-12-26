@@ -134,7 +134,7 @@ function glyphOf(file: DeliveredFile): IconGlyph {
           : t("agents.engine.fallbackHint", { fallback, model: shortVendorName(vendor) }),
       fallbackMark,
     )}
-    {@render engineRow(t("agents.field.host"), values.host.trim() === "" ? t("agents.create.hostDefault") : values.host.trim(), hostMark)}
+    {@render engineRow(t("agents.field.host"), values.host.trim() === "" ? t("hosts.local") : values.host.trim(), hostMark)}
     {@render engineRow(
       t("agents.engine.budget"),
       budget === null || budget === 0 ? t("agents.notSet") : t("agents.engine.budgetHint", { amount: formatDollars(budget) }),

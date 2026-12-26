@@ -3,12 +3,10 @@ import { untrack } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Pane, Stack } from "../lib/ui";
 import { agentSessions } from "../model/agentProfile";
-import { bareStudio, studioOf } from "../model/agentStudio";
 import type { AgentTab } from "../model/agentTabs";
 import { AgentWorkbench } from "../model/agentWorkbench.svelte";
 import { AvatarImages, provideAvatarImages } from "../model/avatarImages.svelte";
-import { loadDaemonVerbs } from "../model/commands";
-import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
+import { daemonStudio } from "../model/daemonStudio.svelte";
 import { fixtureOverlay } from "../model/fixtureOverlay";
 import type { Workspace } from "../model/workspace.svelte";
 import AgentDetail from "./AgentDetail.svelte";
@@ -26,7 +24,7 @@ let { workspace, onopen, onnewsession }: Props = $props();
 const { language, t } = useLocale();
 const overlay = fixtureOverlay();
 let tab = $state<AgentTab>(overlay?.agentTab ?? "profile");
-let startingSoul = $state<string | null>(null);
+let creation = $state<{ template: string | null } | null>(overlay?.newAgent === undefined ? null : { template: null });
 
 const drafts = untrack(() => workspace.agentDrafts);
 if (overlay?.agent !== undefined && overlay.agentDraft !== undefined) {
@@ -38,14 +36,14 @@ const workbench = new AgentWorkbench({
   drafts,
   opened: overlay?.agent ?? null,
 });
-const verbs = daemonResource(() => loadDaemonVerbs(language).then(readingOfListing), { online: () => workspace.online });
-const studio = $derived(verbs.value === null ? bareStudio : studioOf(verbs.value));
+const daemon = daemonStudio(language, () => workspace.online);
+const studio = $derived(daemon.current);
 const current = $derived(workbench.current);
 
 provideAvatarImages(new AvatarImages(language, () => studio));
 
 function closeCreation(created: string | null) {
-  startingSoul = null;
+  creation = null;
   if (created !== null) {
     void workbench.show(created);
   }
@@ -64,9 +62,9 @@ function closeCreation(created: string | null) {
       {studio}
       online={workspace.online}
       onpick={(name) => workbench.pick(name)}
-      oncreate={() => { startingSoul = ""; }}
+      oncreate={() => { creation = { template: null }; }}
       onsoul={() => { tab = "soul"; }}
-      ontemplate={(soul) => { startingSoul = soul; }}
+      ontemplate={(template) => { creation = { template }; }}
     />
     {#if current !== null}
       <AgentDetail
@@ -83,7 +81,7 @@ function closeCreation(created: string | null) {
       />
     {/if}
   </Stack>
-  {#if startingSoul !== null}
-    <NewAgent agents={workbench.agents} {startingSoul} onclose={closeCreation} health={workspace.health} />
+  {#if creation !== null}
+    <NewAgent agents={workbench.agents} {studio} online={workspace.online} startingTemplate={creation.template} onclose={closeCreation} health={workspace.health} />
   {/if}
 </Pane>

@@ -118,6 +118,8 @@
   --scrim: light-dark(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.55));
   --scrim-compact: light-dark(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.6));
   --font: Inter, system-ui, sans-serif;
+  --choice-fill: light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.03));
+  --choice-edge: light-dark(rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.4));
   --swatch-ink: #0a0a0a;
   --swatch-font: 600 9px / 1 var(--font);
   --swatch-size: 22px;

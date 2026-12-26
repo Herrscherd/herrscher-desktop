@@ -14,6 +14,7 @@ interface Props {
   width?: string | undefined;
   inset?: string | undefined;
   airy?: boolean;
+  strong?: boolean;
   prefix?: string | undefined;
   mono?: boolean | "fine";
   readonly?: boolean;
@@ -33,6 +34,7 @@ let {
   width,
   inset,
   airy = false,
+  strong = false,
   prefix,
   mono = false,
   readonly = false,
@@ -43,7 +45,7 @@ let input: HTMLInputElement | undefined = $state();
 
 onMount(() => {
   if (focusOnMount) {
-    input?.focus();
+    input?.focus({ focusVisible: false });
   }
 });
 </script>
@@ -56,6 +58,7 @@ onMount(() => {
     class:invalid
     class:fixed={width !== undefined}
     class:airy
+    class:strong
     class:mono={mono !== false}
     class:fine={mono === "fine"}
     {readonly}
@@ -113,6 +116,10 @@ onMount(() => {
     background: var(--field-tint, var(--field-fill));
     font-size: var(--fs-12-5);
     line-height: var(--lh-18-125);
+  }
+
+  .text-field.strong {
+    color: var(--fg);
   }
 
   .text-field-group {

@@ -25,7 +25,7 @@ interface Props {
   onpick: (name: string) => void;
   oncreate: () => void;
   onsoul: () => void;
-  ontemplate: (soul: string) => void;
+  ontemplate: (template: string) => void;
 }
 
 let {

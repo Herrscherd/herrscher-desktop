@@ -39,6 +39,7 @@ export const storedColors = {
   neublox: "#86efac",
   pixel: "#fcd34d",
   veille: "#93c5fd",
+  creationRin: "#f0abfc",
 };
 
 const agent = "Rin";
@@ -73,16 +74,40 @@ const versions = [
   { value: "rin-4.png", createdAt: "2026-11-04T10:05:00Z" },
 ];
 
-const soulTemplates = [
-  "Relectrice",
-  "Relecteur",
-  "Rédactrice",
-  "Testeur",
-  "Architecte",
-  "Veilleur",
-  "Artiste",
-  "Support",
-].map((name) => ({ name, soul: "" }));
+const startingSouls = [
+  {
+    name: "Companion",
+    soul: "",
+    description: "Le défaut de herrscher, durable et prudent.",
+    icon: "feather",
+  },
+  {
+    name: "Relecteur",
+    soul: "# Relecteur\n\nTu lis les diffs, tu ne pousses jamais.",
+    description: "Lit les diffs, ne pousse jamais.",
+    icon: "git-pull-request",
+  },
+  {
+    name: "Artiste",
+    soul: "# Artiste\n\nTu génères, tries et ranges les images.",
+    description: "Génère, trie et range les images.",
+    icon: "image",
+    tags: ["art"],
+  },
+  {
+    name: "Vide",
+    soul: "# Nouvel agent",
+    description: "Une page blanche, à toi d’écrire.",
+    icon: "circle-dashed",
+  },
+].map((template) => ({ ...template, starter: true }));
+
+const furtherSouls = ["Relectrice", "Rédactrice", "Testeur", "Architecte"].map((name) => ({
+  name,
+  soul: `# ${name}`,
+}));
+
+const soulTemplates = [...startingSouls, ...furtherSouls];
 
 const draftSoul = `# Rin
 
@@ -194,6 +219,45 @@ const mcpServers = ["github", "context7", "neublox"].map((name) => ({
   status: "connected",
 }));
 
+const creationServers = [
+  {
+    name: "imagebank",
+    description: "chercher, regarder, ajouter et annoter les images",
+    default_use: true,
+  },
+  {
+    name: "pixellab",
+    description: "générer des sprites jusqu’à 256 px",
+    default_use: true,
+  },
+  { name: "github", description: "issues et PR de Herrscherd", default_use: false },
+].map((server) => ({
+  ...server,
+  transport: "stdio",
+  command: server.name,
+  args: [],
+  status: "connected",
+}));
+
+const creationHosts = [
+  {
+    name: "local",
+    local: true,
+    reachable: true,
+    allprojects: true,
+    whenfull: "refuse",
+    nearimages: true,
+  },
+  {
+    name: "build1",
+    local: false,
+    ssh: "build1",
+    reachable: true,
+    allprojects: true,
+    whenfull: "refuse",
+  },
+];
+
 const skills = [
   { name: "go-book", agents: [], description: "Règles de la maison pour le code Go" },
   {
@@ -233,6 +297,18 @@ const verbs = [
   ]),
   verb(["agent", "set-visibility"], "choisir qui peut utiliser un agent", [nameParam, valueParam]),
   verb(["agent", "set-bot-identity"], "envoyer l’image et le nom au bot", [
+    nameParam,
+    verbParam("gateway", "passerelle du bot", true),
+    valueParam,
+  ]),
+  verb(["agent", "create"], "créer un agent", [
+    { ...nameParam, Operand: true },
+    verbParam("tags", "étiquettes de l’agent", false),
+    verbParam("backend", "moteur de l’agent", false),
+    verbParam("host", "hôte de l’agent", false),
+    verbParam("soul", "texte de l’âme", false),
+  ]),
+  verb(["agent", "set-bot"], "exposer un agent comme bot d’une passerelle", [
     nameParam,
     verbParam("gateway", "passerelle du bot", true),
     valueParam,
@@ -332,10 +408,40 @@ export function agentProfileScreen(basis: AgentProfileBasis): FixtureScreen {
   });
 }
 
+const soulScene = {
+  overlay: { agentTab: "soul", agentDraft: { soul: draftSoul } },
+  profile: soulFacts,
+  replies: replyTo(soulHistoryCall(agent), soulVersions),
+} satisfies AgentScene;
+
 export function agentSoulScreen(basis: AgentProfileBasis): FixtureScreen {
+  return agentScreen(basis, soulScene);
+}
+
+const lettered = { avatar: "", avatarFrame: undefined, color: storedColors.creationRin };
+
+export function agentCreationScreen(basis: AgentProfileBasis): FixtureScreen {
   return agentScreen(basis, {
-    overlay: { agentTab: "soul", agentDraft: { soul: draftSoul } },
-    profile: soulFacts,
-    replies: replyTo(soulHistoryCall(agent), soulVersions),
+    overlay: {
+      ...soulScene.overlay,
+      newAgent: {
+        name: "Pixel",
+        color: storedColors.pixel,
+        template: "Artiste",
+        vendor: "claude",
+        model: "claude-sonnet-5-5",
+        account: "Personnel",
+        gateway: "telegram",
+      },
+    },
+    profile: { ...soulScene.profile, ...lettered },
+    replies: {
+      ...soulScene.replies,
+      "agent list --json": JSON.stringify(
+        agents.map((row) => (row.name === agent ? { ...row, ...lettered } : row)),
+      ),
+      "mcp list --json": JSON.stringify(creationServers),
+      "host list --json": JSON.stringify(creationHosts),
+    },
   });
 }

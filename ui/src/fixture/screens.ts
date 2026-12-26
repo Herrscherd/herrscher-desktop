@@ -7,6 +7,7 @@ import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
 import type { NoticeArg, SessionPreviousAgent, SessionRow, ToolAccess } from "../protocol/types";
 import {
   type AgentProfileBasis,
+  agentCreationScreen,
   agentProfileScreen,
   agentSoulScreen,
   storedColors,
@@ -2514,10 +2515,10 @@ const agentsBasis: AgentProfileBasis = {
   health: {
     ...health,
     checks: [
-      ...healthChecks.filter((check) => check.name !== "grok"),
+      ...healthChecks.filter((check) => check.name !== "grok" && check.name !== "cursor"),
       provider("grok", { maker: "xAI" }),
       gateway("discord", "Discord", "ok"),
-      gateway("telegram", "Telegram", "ok"),
+      { ...gateway("telegram", "Telegram", "ok"), account: "@pixel_bot" },
     ],
   },
   approvals: mainApprovals,
@@ -2662,6 +2663,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   AgentProfil: agentProfileScreen(agentsBasis),
   ModeAgents: agentSoulScreen(agentsBasis),
+  AgentNouveau: agentCreationScreen(agentsBasis),
   ReglagesProviders: {
     kind: "section",
     section: "providers",

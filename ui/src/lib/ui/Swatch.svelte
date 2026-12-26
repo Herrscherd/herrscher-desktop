@@ -5,11 +5,12 @@ interface Props {
   initial?: string;
   on?: boolean;
   taken?: boolean;
+  portrait?: boolean;
   disabled?: boolean;
   onpick?: () => void;
 }
 
-let { label, color, initial = "", on = false, taken = false, disabled = false, onpick }: Props = $props();
+let { label, color, initial = "", on = false, taken = false, portrait = false, disabled = false, onpick }: Props = $props();
 </script>
 
 <button
@@ -17,6 +18,7 @@ let { label, color, initial = "", on = false, taken = false, disabled = false, o
   class="swatch"
   class:on
   class:taken
+  class:portrait
   style:background={color}
   title={label}
   aria-label={label}
@@ -51,5 +53,18 @@ let { label, color, initial = "", on = false, taken = false, disabled = false, o
 
   .swatch.on {
     box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--fg);
+  }
+
+  .swatch.portrait {
+    font-size: var(--fs-9-5);
+  }
+
+  .swatch.portrait.on {
+    box-shadow: 0 0 0 2px var(--sunk), 0 0 0 3px var(--fg);
+  }
+
+  .swatch:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 4px;
   }
 </style>

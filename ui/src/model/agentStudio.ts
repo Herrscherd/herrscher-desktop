@@ -1,5 +1,5 @@
 import { callOf, displayLine, operandLine, type PluginCall, pluginCall } from "../verbs/call";
-import { agentFieldVerbs, agentSetSoul } from "../verbs/catalog";
+import { agentCreate, agentFieldVerbs, agentSetSoul } from "../verbs/catalog";
 import { type AvatarFrame, frameParams, sameFrame } from "./avatarFrame";
 import { bankImageOf } from "./avatarSource";
 import { type DaemonVerb, verbAt } from "./commands";
@@ -20,6 +20,7 @@ const paths = {
   soulHistory: ["agent", "soul", "history"],
   soulWrite: ["agent", "soul", "write"],
   relaunch: ["session", "relaunch"],
+  setBot: ["agent", "set-bot"],
 } as const;
 
 const bankOperations = ["list", "search", "content"];
@@ -31,6 +32,7 @@ export interface AgentStudio {
   banks: readonly string[];
   positionalAvatar: boolean;
   positionalSoul: boolean;
+  positionalCreate: boolean;
 }
 
 export interface AvatarTries {
@@ -60,6 +62,10 @@ export interface SoulVersion {
 export interface SoulTemplate {
   name: string;
   soul: string;
+  description: string;
+  icon: string;
+  tags: string[];
+  starter: boolean;
 }
 
 export const bareStudio: AgentStudio = {
@@ -67,6 +73,7 @@ export const bareStudio: AgentStudio = {
   banks: [],
   positionalAvatar: false,
   positionalSoul: false,
+  positionalCreate: false,
 };
 
 function banksOf(verbs: readonly DaemonVerb[]): string[] {
@@ -89,6 +96,7 @@ export function studioOf(verbs: readonly DaemonVerb[]): AgentStudio {
     banks: banksOf(verbs),
     positionalAvatar: takesOperands(verbs, agentFieldVerbs.avatar.path),
     positionalSoul: takesOperands(verbs, agentSetSoul.path),
+    positionalCreate: takesOperands(verbs, agentCreate.path),
   };
 }
 
@@ -134,6 +142,10 @@ export function visibilityCall(name: string, value: string): PluginCall {
 
 export function botIdentityCall(name: string, gateway: string, push: boolean): PluginCall {
   return pluginCall(paths.botIdentity, { name, gateway, value: push ? "on" : "off" }, false);
+}
+
+export function setBotCall(name: string, gateway: string): PluginCall {
+  return pluginCall(paths.setBot, { name, gateway, value: "on" }, false);
 }
 
 export const sharedSoulsCall = pluginCall(paths.sharedSouls, {}, true);
@@ -221,6 +233,26 @@ export function parseWrittenSoul(json: string): string | null {
 export function parseSoulTemplates(json: string): SoulTemplate[] | null {
   return rowsOf(json, (row) => {
     const name = text(row, "name");
-    return name === "" ? null : { name, soul: text(row, "soul") };
+    return name === ""
+      ? null
+      : {
+          name,
+          soul: text(row, "soul"),
+          description: text(row, "description"),
+          icon: text(row, "icon"),
+          tags: textList(row, "tags"),
+          starter: row.starter === true,
+        };
   });
+}
+
+export function startingTemplates(
+  templates: readonly SoulTemplate[],
+  picked: string | null,
+): SoulTemplate[] {
+  return templates.filter((template) => template.starter || template.name === picked);
+}
+
+export function defaultTemplate(templates: readonly SoulTemplate[]): string | null {
+  return templates.find((template) => template.starter && template.soul === "")?.name ?? null;
 }

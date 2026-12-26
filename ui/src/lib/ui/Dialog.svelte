@@ -65,7 +65,7 @@ onMount(() => {
       {#if hints}
         <span class="hints">{@render hints()}</span>
       {/if}
-      <IconButton glyph={X} label={closeLabel} size="sm" onclick={onclose} />
+      <IconButton glyph={X} label={closeLabel} size="sm" glyphSize={compact ? 15 : undefined} onclick={onclose} />
     </div>
     <div class="body" class:compact>
       {@render children()}

@@ -17,7 +17,7 @@ interface Props {
   studio: AgentStudio;
   online: boolean;
   onsoul: () => void;
-  ontemplate: (soul: string) => void;
+  ontemplate: (template: string) => void;
 }
 
 let { studio, online, onsoul, ontemplate }: Props = $props();
@@ -42,9 +42,9 @@ function readersOf({ agents }: SharedSoul): string {
   return t(agents === 1 ? "agents.souls.readers.one" : "agents.souls.readers.many", { count: agents });
 }
 
-function choose(soul: string) {
+function choose(template: string) {
   choosing = false;
-  ontemplate(soul);
+  ontemplate(template);
 }
 </script>
 
@@ -61,7 +61,7 @@ function choose(soul: string) {
         {/snippet}
         <Stack direction="column" paddingCss="var(--space-8)">
           {#each templates.value as template (template.name)}
-            <Button variant="ghost" size="sm" onclick={() => choose(template.soul)}>{template.name}</Button>
+            <Button variant="ghost" size="sm" onclick={() => choose(template.name)}>{template.name}</Button>
           {/each}
         </Stack>
       </Popover>

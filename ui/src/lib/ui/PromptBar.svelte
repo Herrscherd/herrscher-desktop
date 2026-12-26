@@ -68,6 +68,7 @@ function submitOnEnter(event: KeyboardEvent): void {
   }
 
   .prompt.tinted {
+    --ghost-ink: var(--agent-soft);
     height: 34px;
     padding: 0 var(--space-10);
     border-top: 0;

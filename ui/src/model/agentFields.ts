@@ -218,6 +218,15 @@ export function valueProblems(values: AgentValues, otherNames: readonly string[]
 
 export const colorPresets: readonly string[] = ["#fca5a5", "#fdba74", "#5eead4", "#f0abfc"];
 
+export const creationColors: readonly string[] = [
+  "#fcd34d",
+  "#f0abfc",
+  "#86efac",
+  "#93c5fd",
+  "#fca5a5",
+  "#e5e5e5",
+];
+
 export interface TakenColor {
   color: string;
   owner: string;
@@ -317,15 +326,6 @@ export function changeLabel(edit: AgentEdit): MessageKey {
 
 export function changedParts(edits: readonly AgentEdit[]): MessageKey[] {
   return [...new Set(edits.map(changeLabel))];
-}
-
-export function colorEdits(color: string): AgentEdit[] {
-  return color === "" ? [] : [{ kind: "field", field: "color", value: color }];
-}
-
-export function modelEdits(model: string): AgentEdit[] {
-  const value = model.trim();
-  return value === "" ? [] : [{ kind: "field", field: "model", value }];
 }
 
 export function copyEdits(source: AgentProfile): AgentEdit[] {

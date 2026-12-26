@@ -190,6 +190,15 @@
       "maxPixelsDiffering": 9
     },
     {
+      "name": "AgentNouveau",
+      "maquette": "design/maquettes/AgentNouveau.dc.html",
+      "route": "/?fixture=AgentNouveau",
+      "ready": "agent-detail",
+      "maquetteReady": "div.main",
+      "status": "conforme",
+      "maxPixelsDiffering": 1275
+    },
+    {
       "name": "ReglagesExecution",
       "maquette": "design/maquettes/ReglagesExecution.dc.html",
       "route": "/?fixture=ReglagesExecution",

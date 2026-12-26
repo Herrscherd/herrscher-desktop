@@ -177,7 +177,8 @@ interface StoredValueException {
 const storedValueExceptions: readonly StoredValueException[] = [
   {
     file: join("model", "agentFields.ts"),
-    declaration: /export const colorPresets: readonly string\[\] = \[(?:"#[0-9a-f]{6}",?\s*)*\];/,
+    declaration:
+      /export const (?:colorPresets|creationColors): readonly string\[\] = \[\s*(?:"#[0-9a-f]{6}",?\s*)*\];/g,
   },
   {
     file: join("fixture", "agentProfile.ts"),

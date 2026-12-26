@@ -40,6 +40,7 @@ export interface HostRow {
   startAt: number | null;
   startable: boolean;
   startSeconds: number | null;
+  nearImages?: true;
 }
 
 export interface HostPrice {
@@ -127,6 +128,7 @@ function parseHost(value: unknown): HostRow | null {
     startAt: instant(value, "startat"),
     startable: value.startable === true,
     startSeconds: optionalCount(value, "startseconds"),
+    ...(value.nearimages === true ? { nearImages: true } : {}),
   };
 }
 
