@@ -172,6 +172,15 @@
       "maxPixelsDiffering": 23
     },
     {
+      "name": "AgentBots",
+      "maquette": "design/maquettes/AgentBots.dc.html",
+      "route": "/?fixture=AgentBots",
+      "ready": "agent-detail",
+      "maquetteReady": "div.main",
+      "status": "conforme",
+      "maxPixelsDiffering": 12
+    },
+    {
       "name": "AgentProfil",
       "maquette": "design/maquettes/AgentProfil.dc.html",
       "route": "/?fixture=AgentProfil",
@@ -205,6 +214,14 @@
       "ready": "approvals-projects",
       "status": "conforme",
       "maxPixelsDiffering": 6
+    },
+    {
+      "name": "ReglagesBots",
+      "maquette": "design/maquettes/ReglagesBots.dc.html",
+      "route": "/?fixture=ReglagesBots",
+      "ready": "bot-table",
+      "status": "conforme",
+      "maxPixelsDiffering": 60
     },
     {
       "name": "ReglagesWorktrees",
@@ -315,14 +332,6 @@
       ],
       "untruncated": ["mcp-tokens"],
       "oneLine": ["mcp-tokens"]
-    },
-    {
-      "name": "ReglagesBots",
-      "route": "/?fixture=ReglagesBots",
-      "ready": "bot-reply",
-      "inside": [],
-      "untruncated": ["bot-reply"],
-      "oneLine": []
     },
     {
       "name": "ReglagesConfidentialite",

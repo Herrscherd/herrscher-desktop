@@ -14,7 +14,10 @@ interface Props {
   width?: string | undefined;
   inset?: string | undefined;
   airy?: boolean;
+  raised?: boolean;
   strong?: boolean;
+  elided?: boolean;
+  bleeding?: boolean;
   prefix?: string | undefined;
   mono?: boolean | "fine";
   readonly?: boolean;
@@ -34,7 +37,10 @@ let {
   width,
   inset,
   airy = false,
+  raised = false,
   strong = false,
+  elided = false,
+  bleeding = false,
   prefix,
   mono = false,
   readonly = false,
@@ -58,7 +64,10 @@ onMount(() => {
     class:invalid
     class:fixed={width !== undefined}
     class:airy
+    class:raised
     class:strong
+    class:elided
+    class:bleeding
     class:mono={mono !== false}
     class:fine={mono === "fine"}
     {readonly}
@@ -113,9 +122,26 @@ onMount(() => {
     height: 28px;
     padding-bottom: var(--space-1);
     border-radius: 7px;
+    font-feature-settings: inherit;
     background: var(--field-tint, var(--field-fill));
     font-size: var(--fs-12-5);
     line-height: var(--lh-18-125);
+  }
+
+  .text-field.raised {
+    padding-bottom: var(--space-2);
+  }
+
+  .text-field[inputmode="decimal"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-field.bleeding {
+    padding-inline-end: 0;
+  }
+
+  .text-field.elided {
+    text-overflow: ellipsis;
   }
 
   .text-field.strong {

@@ -95,36 +95,6 @@ export function budgetInput(profile: AgentProfile): string {
   return profile.sessionCostBudget === 0 ? "" : String(profile.sessionCostBudget);
 }
 
-export interface BotDrafts {
-  persona: string;
-  account: string;
-  budget: string;
-}
-
-export function botDraftsOf(profile: AgentProfile): BotDrafts {
-  return { persona: profile.soul, account: profile.account, budget: budgetInput(profile) };
-}
-
-export function followBotDrafts(
-  drafts: BotDrafts,
-  followed: AgentProfile,
-  next: AgentProfile,
-): BotDrafts {
-  const fresh = botDraftsOf(next);
-  if (followed.name !== next.name) {
-    return fresh;
-  }
-  const shown = botDraftsOf(followed);
-  const follow = (field: keyof BotDrafts) =>
-    drafts[field] === shown[field] ? fresh[field] : drafts[field];
-  return { persona: follow("persona"), account: follow("account"), budget: follow("budget") };
-}
-
-export function personaToSave(profile: AgentProfile, draft: string): string | null {
-  const persona = draft.trim();
-  return persona === profile.soul.trim() ? null : persona;
-}
-
 export type EngineValue = "model" | "fallbackModel" | "host" | "sessionCost";
 
 export function engineVendorOf(profile: AgentProfile, field: EngineValue): string {
@@ -256,23 +226,6 @@ export function colorChoices(taken: readonly TakenColor[], own = ""): string[] {
   return colorPresets.filter(
     (color) => sameColor(color, own) || !taken.some((swatch) => sameColor(swatch.color, color)),
   );
-}
-
-export type EditableField = "model" | "account" | "budget";
-
-export function engineEdit(
-  profile: AgentProfile,
-  field: EditableField,
-  raw: string,
-): AgentEdit | null {
-  if (field === "budget") {
-    const sessionCost = parseCapInput(raw);
-    return sessionCost === null || sessionCost === profile.sessionCostBudget
-      ? null
-      : { kind: "budget", sessionCost };
-  }
-  const value = raw.trim();
-  return value === valuesOf(profile)[field] ? null : { kind: "field", field, value };
 }
 
 const fallbackClearingWords = ["", "inherit", "off", "0", "false", "no"];

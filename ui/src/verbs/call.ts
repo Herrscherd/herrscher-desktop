@@ -57,6 +57,19 @@ export function operandLine(words: readonly string[]): string {
   return ["herrscher", ...words].join(" ");
 }
 
+export function spacedLine(
+  words: readonly string[],
+  spaced: Readonly<Record<string, string | undefined>>,
+  joined: Readonly<Record<string, string>> = {},
+): string {
+  const quoted = (value: string | undefined) => shellQuote(value ?? "");
+  return operandLine([
+    ...words.map(quoted),
+    ...Object.entries(joined).map(([key, value]) => `--${key}=${quoted(value)}`),
+    ...Object.entries(spaced).flatMap(([key, value]) => [`--${key}`, quoted(value)]),
+  ]);
+}
+
 export async function callFailure(call: DaemonCall, language: Language): Promise<Failure | null> {
   return outcomeFailure(await sendCall(call, language));
 }

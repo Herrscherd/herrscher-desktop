@@ -7,6 +7,7 @@ export interface DataColumn {
   align?: "start" | "end" | undefined;
   compactWidth?: string | undefined;
   hideWhenCompact?: boolean | undefined;
+  labelInset?: string | undefined;
 }
 </script>
 
@@ -26,6 +27,8 @@ interface Props extends Fidable {
   compactMaxWidth?: number;
   rowHeight?: number | undefined;
   tightRows?: boolean;
+  head?: "plain" | "slim" | "tinted";
+  selectedKey?: string | undefined;
   compactWrap?: boolean;
 }
 
@@ -42,6 +45,8 @@ let {
   compactMaxWidth = 1100,
   rowHeight = undefined,
   tightRows = false,
+  head = "plain",
+  selectedKey = undefined,
   compactWrap = false,
 }: Props = $props();
 
@@ -70,7 +75,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" data-fid={fid} bind:this={scroller}>
-  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:tight={tightRows && !compact} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:tight={tightRows && !compact} class:slim={head === "slim"} class:tinted={head === "tinted"} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -79,7 +84,7 @@ $effect(() => {
     <thead>
       <tr>
         {#each shownColumns as column (column.key)}
-          <th scope="col" aria-sort={column.sort} class:end={column.align === "end"}>
+          <th scope="col" aria-sort={column.sort} class:end={column.align === "end"} style:padding-left={column.align === "end" ? undefined : column.labelInset} style:padding-right={column.align === "end" ? column.labelInset : undefined}>
             {#if column.sort !== undefined && onsort !== undefined}
               <button type="button" class="sort" onclick={() => onsort(column.key)}>{column.label}</button>
             {:else}
@@ -91,7 +96,7 @@ $effect(() => {
     </thead>
     <tbody>
       {#each rows as row (rowKey(row))}
-        <tr data-fid={rowFid?.(row)}>
+        <tr data-fid={rowFid?.(row)} class:pickable={selectedKey !== undefined} class:selected={selectedKey === rowKey(row)}>
           {#each shownColumns as column (column.key)}
             <td class:end={column.align === "end"}>{@render cell(row, column.key, compact)}</td>
           {/each}
@@ -152,6 +157,44 @@ $effect(() => {
     padding-block: 0;
   }
 
+  table.slim th {
+    height: 28px;
+    font-size: var(--fs-11);
+    font-weight: 500;
+  }
+
+  table.slim :is(th, td):not(:first-child) {
+    padding-left: var(--space-8);
+  }
+
+  table.slim :is(th, td):not(:last-child) {
+    padding-right: var(--space-8);
+  }
+
+  table.tinted {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  table.tinted th {
+    height: 32px;
+    background: var(--foot);
+    font-size: var(--fs-11);
+    font-weight: 500;
+  }
+
+  table.tinted td {
+    padding-block: var(--space-8);
+  }
+
+  table.tinted :is(th, td):not(:first-child) {
+    padding-left: var(--space-6);
+  }
+
+  table.tinted :is(th, td):not(:last-child) {
+    padding-right: var(--space-6);
+  }
+
   table.wrap {
     table-layout: auto;
     width: max-content;
@@ -175,6 +218,14 @@ $effect(() => {
 
   tbody tr:hover {
     background: var(--hover);
+  }
+
+  tbody tr.pickable {
+    position: relative;
+  }
+
+  tbody tr.selected {
+    background: var(--row-picked);
   }
 
   .sort {

@@ -8,17 +8,18 @@ interface Props extends Fidable {
   spaced?: boolean;
   first?: boolean;
   airy?: boolean;
+  tight?: boolean;
   consent?: boolean;
   children: Snippet;
 }
 
-let { title, mark = undefined, spaced = false, first = false, airy = false, consent = false, children, fid = undefined }: Props = $props();
+let { title, mark = undefined, spaced = false, first = false, airy = false, tight = false, consent = false, children, fid = undefined }: Props = $props();
 const titleId = $props.id();
 </script>
 
 <section class:first class:consent aria-labelledby={title === undefined ? undefined : titleId} data-fid={fid}>
   {#if title !== undefined}
-    <div class="title" class:spaced class:airy id={titleId}>{@render mark?.()}{title}</div>
+    <div class="title" class:spaced class:airy class:tight id={titleId}>{@render mark?.()}{title}</div>
   {/if}
   {@render children()}
 </section>
@@ -49,6 +50,10 @@ const titleId = $props.id();
     align-items: center;
     gap: var(--space-8);
     margin: 0 0 var(--space-8);
+  }
+
+  .title.tight {
+    margin: 0 0 var(--space-4);
   }
 
   .title.spaced {

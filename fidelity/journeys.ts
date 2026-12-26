@@ -1530,6 +1530,131 @@ const journeys: Journey[] = [
     (page) => settingsPageFits(page, "ReglagesProviders", "provider-"),
   ],
   [
+    "la page Bots tient dans une fenêtre étroite",
+    (page) => settingsPageFits(page, "ReglagesBots", "bot-"),
+  ],
+  [
+    "choisir un bot dans la liste montre ses réglages, et chaque choix part au daemon",
+    async (page) => {
+      await open(page, "ReglagesBots");
+      await seen(page, "@herrscher sur Discord");
+      await sends(
+        page,
+        () => button(page, "messages privés").click(),
+        "bot set --name=Herrscher --gateway=discord --answers-to=mentions,replies,private",
+      );
+      await button(page, "@neublox_help").click();
+      await seen(page, "@neublox_help sur Telegram");
+      await sends(
+        page,
+        () => button(page, "lire le code").click(),
+        "bot set --name=Neublox --gateway=telegram --can=code",
+      );
+    },
+  ],
+  [
+    "une limite illisible se dit sous le champ et ne part pas, une limite lisible part",
+    async (page) => {
+      await open(page, "ReglagesBots");
+      const daily = page.getByLabel("Dépense par jour en dollars", { exact: true });
+      const sent = sentCommands(page, "bot set");
+      await daily.fill("rien");
+      await daily.blur();
+      await seen(page, "Écris un montant en dollars, plus grand que zéro.");
+      if (sent.length > 0) {
+        throw new Error(`une limite illisible est partie : ${sent.join(", ")}`);
+      }
+      await daily.fill("4,5");
+      await sends(page, () => daily.blur(), "bot set", "--gateway=discord", "--daily=4.5");
+    },
+  ],
+  [
+    "le compte, la persona et la pause d'un bot partent au daemon",
+    async (page) => {
+      await open(page, "ReglagesBots");
+      await sends(
+        page,
+        async () => {
+          await page
+            .getByLabel("Modèle et compte", { exact: true })
+            .selectOption({ label: "Sonnet 5.5 · Personnel" });
+        },
+        "agent set-account",
+        "Personnel",
+      );
+      const persona = page.getByLabel("Persona", { exact: true });
+      await persona.fill("Bref et direct");
+      await sends(page, () => persona.blur(), "agent set-soul", "Bref et direct");
+      await button(page, "Actions de @herrscher").click();
+      await sends(
+        page,
+        () => button(page, "Mettre en pause").click(),
+        "bot set --name=Herrscher --gateway=discord --active=off",
+      );
+      await seen(page, "@herrscher n’a pas changé d’état.");
+    },
+  ],
+  [
+    "le duo choisit son relecteur et son moment",
+    async (page) => {
+      await open(page, "ReglagesBots");
+      await sends(
+        page,
+        () => page.getByRole("radio", { name: "Chaque tour", exact: true }).click(),
+        "bot duo --when=turn",
+      );
+      await sends(
+        page,
+        async () => {
+          await page
+            .getByLabel("Relecteur par défaut", { exact: true })
+            .selectOption({ label: "Neublox · Haiku 5.5" });
+        },
+        "agent set-default-reviewer",
+        "Neublox",
+      );
+    },
+  ],
+  [
+    "sans bot, la page Bots le dit avant le duo et garde Nouveau bot",
+    async (page) => {
+      await open(page, "ReglagesBotsVide");
+      const note = await page.getByText(/^Aucun bot pour l’instant/).boundingBox();
+      const duo = await page.getByText("Duo dans une session", { exact: true }).boundingBox();
+      if (note === null || duo === null || note.y > duo.y) {
+        throw new Error("la note sans bot ne précède pas le duo");
+      }
+      await button(page, "Nouveau bot").click();
+      await dialog(page).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "une lecture des bots refusée montre l'erreur du démon, jamais une page vide",
+    async (page) => {
+      await open(page, "ReglagesBotsRefuse");
+      await page.getByText("fixture: bot list --json").waitFor({ state: "visible" });
+      if ((await page.getByText(/^Aucun bot/).count()) > 0) {
+        throw new Error("un refus est présenté comme une liste vide");
+      }
+      await open(page, "AgentBotsRefuse");
+      await page.getByText(/^fixture: bot show/).waitFor({ state: "visible" });
+      await button(page, "Réessayer").waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "Essayer dans un fil ouvre un nouveau fil avec l'agent du bot",
+    async (page) => {
+      await open(page, "ReglagesBots");
+      await button(page, "@neublox_help").click();
+      await button(page, "Essayer dans un fil").click();
+      await page.locator('[data-fid="new-session-stage"]').waitFor({ state: "visible" });
+      await page
+        .getByRole("button", { name: /Neublox/ })
+        .first()
+        .waitFor({ state: "visible" });
+    },
+  ],
+  [
     "nettoyer les worktrees fusionnés nomme ce qui part, puis les supprime un par un",
     async (page) => {
       await open(page, "ReglagesWorktrees");
@@ -1920,6 +2045,63 @@ const journeys: Journey[] = [
       await button(page, "Annuler").first().click();
       await button(page, "Lier").click();
       await page.getByRole("tab", { name: /^Bots/, selected: true }).waitFor();
+    },
+  ],
+  [
+    "un réglage du bot se lit dans la commande affichée, s'annule, puis part au daemon",
+    async (page) => {
+      await open(page, "AgentBots");
+      const nickname = page.getByLabel("Surnom", { exact: true });
+      const saved = await nickname.inputValue();
+      await nickname.fill("Rin de garde");
+      await page
+        .locator('[data-fid="agent-side"]')
+        .getByTitle(/bot set .*--nickname 'Rin de garde'/)
+        .waitFor();
+      await button(page, "Annuler").click();
+      if ((await nickname.inputValue()) !== saved) {
+        throw new Error("Annuler garde le surnom modifié");
+      }
+      await nickname.fill("Rin de garde");
+      await sends(
+        page,
+        () => button(page, "Enregistrer").click(),
+        "bot set",
+        "--gateway=discord",
+        "--nickname=Rin de garde",
+      );
+    },
+  ],
+  [
+    "remplacer le jeton donne la commande du terminal, sans champ de saisie",
+    async (page) => {
+      await open(page, "AgentBots");
+      await button(page, "Remplacer le jeton").click();
+      await dialog(page)
+        .getByText(/bot token/)
+        .first()
+        .waitFor({ state: "visible" });
+      if ((await dialog(page).getByRole("textbox").count()) > 0) {
+        throw new Error("le jeton se saisit dans l'app");
+      }
+    },
+  ],
+  [
+    "chaque commande de l'onglet Bots reste atteignable dans une fenêtre étroite",
+    async (page) => {
+      for (const width of [720, 360]) {
+        await page.setViewportSize({ width, height: 900 });
+        await open(page, "AgentBots");
+        const wide = await page.locator('[data-fid="agent-detail"]').evaluate((root) =>
+          [...root.querySelectorAll("button, input, select")]
+            .filter((part) => part.closest('[role="tablist"]') === null)
+            .filter((part) => part.getBoundingClientRect().right > window.innerWidth + 1)
+            .map((part) => part.textContent?.trim().slice(0, 40)),
+        );
+        if (wide.length > 0) {
+          throw new Error(`à ${width} px, dépassent : ${wide.join(" | ")}`);
+        }
+      }
     },
   ],
   [

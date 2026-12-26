@@ -2,12 +2,14 @@ import rinFirst from "../../../design/maquettes/img/rin1.png?inline";
 import rinSecond from "../../../design/maquettes/img/rin2.png?inline";
 import rinThird from "../../../design/maquettes/img/rin3.png?inline";
 import rinFourth from "../../../design/maquettes/img/rin4.png?inline";
+import { botShowCall } from "../model/agentBot";
 import {
   type AgentStudio,
   avatarContentCall,
   avatarTriesCall,
   avatarVersionsCall,
   bareStudio,
+  botPaths,
   sharedSoulsCall,
   soulHistoryCall,
   soulTemplatesCall,
@@ -15,6 +17,7 @@ import {
 import type { AvatarFrame } from "../model/avatarFrame";
 import type { FixtureOverlay } from "../model/fixtureOverlay";
 import type { SessionRow } from "../protocol/types";
+import botBanner from "./bot-banner.svg?raw";
 import { lineOf, replyTo } from "./calls";
 import { verb, verbParam } from "./daemonVerbs";
 import type { FixtureScreen } from "./screens";
@@ -277,6 +280,9 @@ const skills = [
 const nameParam = verbParam("name", "nom de l’agent", true);
 const valueParam = verbParam("value", "nouvelle valeur", true);
 
+const botAgent = verbParam("name", "agent du bot", true);
+const botGateway = verbParam("gateway", "passerelle du bot", true);
+
 const verbs = [
   verb(["agent", "avatar", "content"], "lire une image d’agent", [valueParam]),
   verb(["agent", "avatar", "frame"], "recadrer l’image d’un agent", [nameParam]),
@@ -313,6 +319,20 @@ const verbs = [
     verbParam("gateway", "passerelle du bot", true),
     valueParam,
   ]),
+  verb(botPaths.showBot, "lire l’état d’un bot", [botAgent, botGateway]),
+  verb(botPaths.writeBot, "changer les réglages d’un bot", [
+    { ...botAgent, Operand: true },
+    { ...botGateway, Operand: true },
+    verbParam("status", "statut affiché", false),
+    verbParam("nickname", "surnom sur le serveur", false),
+    verbParam("about", "texte du profil", false),
+  ]),
+  verb(botPaths.placeBot, "ajouter un salon où le bot répond", [
+    botAgent,
+    botGateway,
+    verbParam("place", "nom du salon", true),
+  ]),
+  verb(botPaths.replaceToken, "remplacer le jeton d’un bot", [botAgent, botGateway]),
   verb(["soul", "shared"], "lister les âmes partagées"),
   verb(["soul", "templates"], "lister les modèles d’âmes"),
   verb(["agent", "set-soul"], "changer l’âme d’un agent", [
@@ -449,4 +469,114 @@ export function agentCreationScreen(basis: AgentProfileBasis): FixtureScreen {
       "host list --json": JSON.stringify(creationHosts),
     },
   });
+}
+
+const reviewedPullRequest = 341;
+const reviewSession = `Relit #${reviewedPullRequest}`;
+
+const plain = (text: string) => ({ text, kind: "plain" });
+const strong = (text: string) => ({ text, kind: "strong" });
+const code = (text: string) => ({ text, kind: "code" });
+
+export const discordBot = {
+  gateway: "discord",
+  handle: agent,
+  server: organisation,
+  active: true,
+  connectedAt: "2026-12-13T09:00:00Z",
+  latencyMs: 42,
+  profile: {
+    inheritsImage: true,
+    banner: { format: "svg+xml", data: btoa(botBanner), width: 680, height: 240 },
+    about: "Relectrice de VSK Studio, mentionne-la sur une PR",
+    nickname: agent,
+  },
+  presence: {
+    status: "online",
+    statuses: [
+      { value: "online", label: "En ligne", tone: "ok" },
+      { value: "idle", label: "Inactif", tone: "warn" },
+      { value: "dnd", label: "Ne pas déranger", tone: "err" },
+      { value: "invisible", label: "Invisible", tone: "idle" },
+    ],
+    activity: "watching",
+    activities: [
+      { value: "watching", label: "Regarde" },
+      { value: "listening", label: "Écoute" },
+      { value: "playing", label: "Joue à" },
+    ],
+    activityText: "les PR de herrscher",
+    showsSession: true,
+    session: reviewSession,
+  },
+  application: {
+    id: "1312884022910457",
+    token: "MTMx••••••a8Qz",
+    store: "coffre",
+    inviteUrl: "https://discord.com/oauth2/authorize?client_id=1312884022910457&scope=bot",
+    intents: [
+      { name: "Message Content", granted: true },
+      { name: "Membres", granted: true },
+      { name: "Présence", granted: false },
+    ],
+  },
+  access: {
+    roles: ["@dev", "@lead"],
+    rolesScope: "sessions et commandes",
+    approvers: [{ name: "Shan", scope: "outils sensibles et fusions" }],
+    unknown: "ignore",
+  },
+  places: [
+    { name: "#revue", trigger: "tout", who: "@dev", reply: "fil" },
+    { name: "#dev", trigger: "mention", who: "tous", reply: "fil" },
+    { name: "Privé", trigger: "tout", who: "Shan", reply: "direct" },
+    { name: "#général", trigger: "jamais", answers: false },
+  ],
+  commands: {
+    registered: true,
+    items: [
+      { name: "/revue", description: [plain("relit une PR, "), code("pr:"), plain(" numéro")] },
+      { name: "/stop", description: [plain("arrête la session du fil")] },
+      { name: "/session", description: [plain("ouvre la session dans herrscher")] },
+    ],
+  },
+  limits: { perMinute: 20, messageLength: 2000, sensitiveWaits: true },
+  permissions: [
+    { name: "Lire et envoyer des messages", granted: true },
+    { name: "Créer des fils, joindre des fichiers", granted: true },
+    { name: "Ajouter des réactions", granted: true },
+    {
+      name: "Gérer les fils",
+      granted: false,
+      consequence: "Sans elle, les fils finis restent ouverts.",
+    },
+  ],
+  events: [
+    {
+      at: "2026-12-16T14:03:00Z",
+      parts: [plain("Mention dans #revue, session "), strong(reviewSession)],
+    },
+    { at: "2026-12-16T13:40:00Z", parts: [code("/revue 338"), plain(" par Shan")] },
+    { at: "2026-12-15T18:12:00Z", parts: [plain("Reconnectée après une coupure de 12 s")] },
+  ],
+};
+
+const botsScene = {
+  overlay: { agentTab: "bots" },
+  replies: replyTo(botShowCall(agent, "discord"), discordBot),
+} satisfies AgentScene;
+
+export function agentBotsScreen(basis: AgentProfileBasis): FixtureScreen {
+  return agentScreen(basis, botsScene);
+}
+
+export function agentWithoutBotScreen(basis: AgentProfileBasis): FixtureScreen {
+  return agentScreen(basis, { ...botsScene, profile: { botIdentities: [], tokens: {} } });
+}
+
+export function agentBotsRefusedScreen(basis: AgentProfileBasis): FixtureScreen {
+  return {
+    ...agentScreen(basis, botsScene),
+    refused: [lineOf(botShowCall(agent, "discord"))],
+  };
 }

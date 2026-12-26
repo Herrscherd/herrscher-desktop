@@ -27,7 +27,9 @@ interface Props extends Fidable {
   unfolds?: boolean;
   shrinks?: boolean;
   mono?: boolean;
+  dotted?: boolean;
   icon?: Snippet | undefined;
+  face?: Snippet | undefined;
 }
 
 let {
@@ -42,7 +44,9 @@ let {
   unfolds = false,
   shrinks = false,
   mono = false,
+  dotted = false,
   icon = undefined,
+  face = undefined,
   fid = undefined,
 }: Props = $props();
 
@@ -67,6 +71,8 @@ const selectedLabel = $derived(
     class:framed
     class:mono
     class:marked={icon !== undefined}
+    class:dotted
+    class:faced={face !== undefined}
     {disabled}
     aria-label={label}
     title={tooltip ? selectedLabel : undefined}
@@ -91,6 +97,9 @@ const selectedLabel = $derived(
   </select>
   {#if icon}
     <span class="mark" aria-hidden="true">{@render icon()}</span>
+  {/if}
+  {#if face}
+    <span class="face" aria-hidden="true">{@render face()}</span>
   {/if}
   <span class="chevron" aria-hidden="true"><Icon glyph={unfolds ? ChevronDown : ChevronsUpDown} size={13} tone={unfolds || framed ? "di" : "mu"} /></span>
 </span>
@@ -132,6 +141,18 @@ const selectedLabel = $derived(
     padding-left: var(--space-30);
   }
 
+  .select.framed.dotted {
+    padding-left: calc(var(--space-9) + var(--space-14));
+  }
+
+  .select.faced {
+    color: transparent;
+  }
+
+  .select.faced :is(option, optgroup) {
+    color: var(--tx);
+  }
+
   .select.framed.mono {
     font-family: var(--mono);
     font-size: var(--fs-11-5);
@@ -171,6 +192,18 @@ const selectedLabel = $derived(
     inset: 0 auto 0 var(--space-9);
     display: inline-flex;
     align-items: center;
+    pointer-events: none;
+  }
+
+  .face {
+    position: absolute;
+    inset: 0 var(--space-30) 0 var(--space-9);
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: var(--fs-12-5);
     pointer-events: none;
   }
 

@@ -25,6 +25,9 @@ export const agentSetBudget = agent.act("set-budget", {
   params: { name: text(true), "session-cost": number() },
 });
 export const agentSetDefault = agent.act("set-default", { params: { name: text() } });
+export const agentSetDefaultReviewer = agent.act("set-default-reviewer", {
+  params: { name: text() },
+});
 export const agentSetReply = agent.act("set-reply", {
   params: { name: text(), rule: text() },
 });
