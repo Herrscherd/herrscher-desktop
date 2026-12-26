@@ -128,7 +128,12 @@ const selectedLabel = $derived(
 
   .shell.shrinks {
     flex: 0 1 auto;
-    min-width: 0;
+  }
+
+  .shell.shrinks .select {
+    flex: 1 0 auto;
+    width: auto;
+    field-sizing: content;
   }
 
   .chevron {
