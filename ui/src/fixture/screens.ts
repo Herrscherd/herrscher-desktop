@@ -46,6 +46,7 @@ import {
   pageScreens,
   worktree,
 } from "./pages";
+import { worktreeSessions, worktreesReplies } from "./worktrees";
 
 interface FixtureScreenBase {
   replies: Record<string, string>;
@@ -2615,6 +2616,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
       ...sessionListReplies([executionSession]),
+    },
+  },
+  ReglagesWorktrees: {
+    kind: "section",
+    section: "worktrees",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
+      ...sessionListReplies(
+        worktreeSessions.map((session) => ({
+          ...sessionRow(session.name, "", "running", 0, ""),
+          ...session,
+        })),
+      ),
+      ...worktreesReplies,
     },
   },
   ReviewLongBranch: {

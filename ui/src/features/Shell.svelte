@@ -35,7 +35,7 @@ import { nativeRoute, reviewRoute, reviewScopeOf, reviewTabOf, sessionsRoute, se
 import type { Registry } from "../model/registry.svelte";
 import { ScreenActions } from "../model/screenActions.svelte";
 import { SessionSurfacesState } from "../model/sessionSurfacesState.svelte";
-import { isPanelSurface } from "../model/surfaceLayout";
+import { isPanelSurface, type PanelSurface } from "../model/surfaceLayout";
 import type { SurfaceId } from "../model/surfaceMenu";
 import { SurfacePickerState } from "../model/surfacePicker.svelte";
 import type { Workspace } from "../model/workspace.svelte";
@@ -315,6 +315,17 @@ function openDraft(form: SessionForm) {
   openNewSession();
 }
 
+function showPanel(session: string, surface: PanelSurface, whole: boolean) {
+  registry.open(sessionsRoute);
+  surfaces.show(session, surface, whole);
+  apply({ ...layout, focused: false, panelOpen: true });
+}
+
+function showTerminal(session: string) {
+  workspace.select(session);
+  showPanel(session, "terminal", false);
+}
+
 function openSurface(surface: SurfaceId, whole: boolean) {
   if (surfaceSession === null) {
     return;
@@ -329,9 +340,7 @@ function openSurface(surface: SurfaceId, whole: boolean) {
     return;
   }
   if (isPanelSurface(surface)) {
-    registry.open(sessionsRoute);
-    surfaces.show(surfaceSession, surface, whole);
-    apply({ ...layout, focused: false, panelOpen: true });
+    showPanel(surfaceSession, surface, whole);
   }
 }
 
@@ -572,6 +581,8 @@ onMount(() => {
       daemonOnline={workspace.online}
       health={workspace.health}
       onclose={() => registry.open(sessionsRoute)}
+      ondraft={openDraft}
+      onterminal={showTerminal}
       bind:navOpen={settingsNavOpen}
     />
   {:else if pluginRoute !== null && gallerySource !== null}

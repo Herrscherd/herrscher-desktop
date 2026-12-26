@@ -1,12 +1,15 @@
-import type { MessageKey } from "../i18n";
 import { callOf, type VerbCall } from "../verbs/call";
-import { sessionResume, worktreeDelete, worktreeDeleteBranch } from "../verbs/catalog";
+import { worktreeDelete, worktreeDeleteBranch } from "../verbs/catalog";
 import { family, text as textParam } from "../verbs/declare";
+import { homePath } from "./format";
+import type { SessionForm } from "./newSession";
+import type { ProjectRow } from "./projects";
 import type { Session } from "./sessions";
 import { decodeJson, instant, isRow, text, textList } from "./wire";
 
 export interface WorktreeRow {
   path: string;
+  host: string;
   repo: string;
   session: string | null;
   missing: boolean;
@@ -16,11 +19,17 @@ export interface WorktreeRow {
   head: string;
   dirty: boolean;
   merged: boolean | null;
+  ahead: number | null;
+  unpushed: number | null;
   size: number | null;
+  sizeComplete: boolean;
   freeSince: number | null;
 }
 
-export type WorktreeState = "missing" | "broken" | "dirty" | "contained" | "clean";
+export type WorktreeState =
+  | { kind: "missing" | "broken" | "dirty" | "merged" | "clean" }
+  | { kind: "pull"; number: number }
+  | { kind: "unpushed"; count: number };
 
 export interface LocalBranch {
   name: string;
@@ -38,6 +47,7 @@ export interface BranchList {
   default: string;
   checkedOut: string[];
   local: LocalBranch[];
+  localTruncated: boolean;
   acceptsBranchName?: true | undefined;
   fetchedAt?: number | undefined;
 }
@@ -65,6 +75,7 @@ export function parseWorktreeList(json: string): WorktreeRow[] | null {
     }
     worktrees.push({
       path,
+      host: text(row, "host"),
       repo: text(row, "repo"),
       session: nullableText(row.session),
       missing: row.missing === true,
@@ -74,7 +85,10 @@ export function parseWorktreeList(json: string): WorktreeRow[] | null {
       head: text(row, "head"),
       dirty: row.dirty === true,
       merged: typeof row.merged === "boolean" ? row.merged : null,
+      ahead: nullableCount(row.ahead),
+      unpushed: nullableCount(row.unpushed),
       size: nullableCount(row.size),
+      sizeComplete: row.sizeComplete !== false,
       freeSince: nullableCount(row.freeSince),
     });
   }
@@ -97,6 +111,7 @@ export function parseBranches(json: string): BranchList | null {
     default: text(decoded, "default"),
     checkedOut: textList(decoded, "checkedOut"),
     local: local.filter((branch): branch is LocalBranch => branch !== null),
+    localTruncated: decoded.localTruncated === true,
     acceptsBranchName: decoded.acceptsBranchName === true ? true : undefined,
     fetchedAt: instant(decoded, "fetchedAt") ?? undefined,
   };
@@ -135,20 +150,26 @@ export function worktreeDeleteBranchCall(list: BranchList, branch: LocalBranch):
   });
 }
 
-export function worktreeState(row: WorktreeRow): WorktreeState {
+export function worktreeState(row: WorktreeRow, pullRequest: number | null): WorktreeState {
   if (row.missing) {
-    return "missing";
+    return { kind: "missing" };
   }
   if (row.broken) {
-    return "broken";
+    return { kind: "broken" };
   }
   if (row.dirty) {
-    return "dirty";
+    return { kind: "dirty" };
   }
   if (row.merged === true) {
-    return "contained";
+    return { kind: "merged" };
   }
-  return "clean";
+  if (pullRequest !== null) {
+    return { kind: "pull", number: pullRequest };
+  }
+  if (row.unpushed !== null && row.unpushed > 0) {
+    return { kind: "unpushed", count: row.unpushed };
+  }
+  return { kind: "clean" };
 }
 
 export function branchOptions(
@@ -193,15 +214,29 @@ export function worktreeTarget(row: WorktreeRow): string {
   return row.branch === "" ? row.path : row.branch;
 }
 
+export function worktreeLocation(row: WorktreeRow): string {
+  const folder = homePath(row.path);
+  return row.host === "" ? folder : `${row.host}:${folder}`;
+}
+
 export function repoShortName(repo: string): string {
   const segments = repo.split("/").filter((segment) => segment !== "");
   return segments.at(-1) ?? repo;
 }
 
-export function groupByRepo(rows: readonly WorktreeRow[]): WorktreeRepo[] {
+export function worktreeRepos(
+  rows: readonly WorktreeRow[],
+  projects: readonly ProjectRow[],
+): WorktreeRepo[] {
   const groups = new Map<string, WorktreeRow[]>();
   for (const row of rows) {
     groups.set(row.repo, [...(groups.get(row.repo) ?? []), row]);
+  }
+  const held = new Set([...groups.keys()].map(repoShortName));
+  for (const repo of projects.flatMap((project) => project.repos)) {
+    if (!held.has(repoShortName(repo))) {
+      groups.set(repo, []);
+    }
   }
   return [...groups].map(([repo, repoRows]) => ({ repo, rows: repoRows }));
 }
@@ -214,29 +249,83 @@ export function worktreeDeleteCall(row: WorktreeRow): VerbCall {
   return callOf(worktreeDelete, { path: row.path });
 }
 
-export function worktreeDeletable(
-  row: WorktreeRow,
-  sessions: ReadonlyMap<string, Pick<Session, "status">>,
-): boolean {
-  if (row.session === null) {
-    return true;
-  }
-  return sessions.get(row.session)?.status === "archived";
-}
-
-export function worktreeResumeCall(row: WorktreeRow): VerbCall | null {
-  return row.session === null ? null : callOf(sessionResume, { name: row.session });
-}
-
-export function cleanupKey(count: number): MessageKey {
-  return count === 1 ? "worktrees.cleanup.one" : "worktrees.cleanup.many";
-}
-
-export function mergedWorktrees(
+export function releasedWorktrees(
   rows: readonly WorktreeRow[],
   sessions: ReadonlyMap<string, Pick<Session, "status">>,
 ): WorktreeRow[] {
-  return rows.filter((row) => row.merged === true && worktreeDeletable(row, sessions));
+  return rows.map((row) =>
+    row.session !== null && sessions.get(row.session)?.status === "archived"
+      ? { ...row, session: null }
+      : row,
+  );
+}
+
+export function worktreeDraft(row: WorktreeRow, project: string): SessionForm {
+  return { project, base: row.branch, host: row.host };
+}
+
+export type UnsavedWork =
+  | { kind: "dirty" }
+  | { kind: "unpushed"; count: number }
+  | { kind: "ahead"; count: number; base: string };
+
+export function unsavedWork(row: WorktreeRow): UnsavedWork[] {
+  const works: UnsavedWork[] = row.dirty ? [{ kind: "dirty" }] : [];
+  if (row.unpushed !== null) {
+    return row.unpushed > 0 ? [...works, { kind: "unpushed", count: row.unpushed }] : works;
+  }
+  return row.merged !== true && row.ahead !== null && row.ahead > 0
+    ? [...works, { kind: "ahead", count: row.ahead, base: row.base }]
+    : works;
+}
+
+export interface WorktreeFigures {
+  total: number;
+  used: number;
+  bytes: number | null;
+  mergedBytes: number;
+  partial: boolean;
+}
+
+export function worktreeFigures(rows: readonly WorktreeRow[]): WorktreeFigures {
+  const measured = rows.filter((row) => row.size !== null);
+  return {
+    total: rows.length,
+    used: rows.filter((row) => row.session !== null).length,
+    bytes: measured.length === 0 ? null : diskBytes(measured),
+    mergedBytes: diskBytes(measured.filter((row) => row.merged === true)),
+    partial: rows.some((row) => !row.missing && (row.size === null || !row.sizeComplete)),
+  };
+}
+
+export function diskBytes(rows: readonly WorktreeRow[]): number {
+  return rows.reduce((sum, row) => sum + (row.size ?? 0), 0);
+}
+
+export interface BranchFigures {
+  total: number;
+  merged: number;
+  partial: boolean;
+}
+
+export function branchFigures(lists: readonly BranchList[]): BranchFigures {
+  const local = lists.flatMap((list) => list.local);
+  return {
+    total: local.length,
+    merged: local.filter((branch) => branch.merged === true).length,
+    partial: lists.some((list) => list.localTruncated),
+  };
+}
+
+export function projectOfRepo(repo: string, projects: readonly ProjectRow[]): string | null {
+  const holder = projects.find((project) =>
+    project.repos.some((name) => repoShortName(name) === repoShortName(repo)),
+  );
+  return holder?.name ?? null;
+}
+
+export function mergedWorktrees(rows: readonly WorktreeRow[]): WorktreeRow[] {
+  return rows.filter((row) => row.merged === true && row.session === null);
 }
 
 export const worktreeListVerb = family("worktree").read("list", parseWorktreeList, { json: true });

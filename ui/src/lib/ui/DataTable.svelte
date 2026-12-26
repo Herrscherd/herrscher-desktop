@@ -25,6 +25,7 @@ interface Props extends Fidable {
   wrap?: boolean;
   compactMaxWidth?: number;
   rowHeight?: number | undefined;
+  tightRows?: boolean;
   compactWrap?: boolean;
 }
 
@@ -40,6 +41,7 @@ let {
   wrap = false,
   compactMaxWidth = 1100,
   rowHeight = undefined,
+  tightRows = false,
   compactWrap = false,
 }: Props = $props();
 
@@ -68,7 +70,7 @@ $effect(() => {
 </script>
 
 <div class="scroll" data-fid={fid} bind:this={scroller}>
-  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
+  <table aria-label={label} class:wrap={wrap && !flowing} class:flowing class:tight={tightRows && !compact} style:--row-height={rowHeight === undefined ? undefined : `${rowHeight}px`}>
     <colgroup>
       {#each shownColumns as column (column.key)}
         <col style:width={widthOf(column)} />
@@ -144,6 +146,10 @@ $effect(() => {
   th:last-child,
   td:last-child {
     padding-right: var(--space-10);
+  }
+
+  table.tight td {
+    padding-block: 0;
   }
 
   table.wrap {

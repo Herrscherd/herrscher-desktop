@@ -6,9 +6,10 @@ import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 
 interface Props extends Fidable {
-  tone?: "neutral" | "ok" | "warn" | "err" | "info" | "agent";
+  tone?: "neutral" | "ok" | "warn" | "err" | "info" | "agent" | "strong";
   size?: "md" | "xs" | "mini";
   outline?: boolean;
+  mono?: boolean;
   icon?: IconGlyph | undefined;
   iconSize?: 10 | 11 | 12;
   spin?: boolean;
@@ -26,6 +27,7 @@ let {
   tone = "neutral",
   size = "md",
   outline = false,
+  mono = false,
   icon,
   iconSize = 12,
   spin = false,
@@ -41,6 +43,7 @@ let {
 
 <span
   class="chip"
+  class:mono
   data-fid={fid}
   data-variant={tone}
   data-size={size}
@@ -134,6 +137,15 @@ let {
   .chip[data-variant="agent"] {
     background: var(--agent-tint);
     color: var(--agent-soft);
+  }
+
+  .chip[data-variant="strong"] {
+    background: var(--secondary-hover);
+    color: var(--title);
+  }
+
+  .chip.mono {
+    font-family: var(--mono);
   }
 
   .chip[data-hue] {

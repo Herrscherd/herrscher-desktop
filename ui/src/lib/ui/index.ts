@@ -122,6 +122,7 @@ export { default as Rating } from "./Rating.svelte";
 export { default as Ref } from "./Ref.svelte";
 export { default as RemovableChip } from "./RemovableChip.svelte";
 export { default as RequestCard } from "./RequestCard.svelte";
+export { default as Reveal } from "./Reveal.svelte";
 export { default as RosterRow } from "./RosterRow.svelte";
 export { default as Row } from "./Row.svelte";
 export { default as RowWithAction } from "./RowWithAction.svelte";

@@ -13,11 +13,11 @@ interface Props {
   hint?: string | undefined;
   wrapHint?: boolean;
   tone?: "neutral" | "warn";
-  dense?: boolean;
+  dense?: boolean | "roomy";
   grow?: boolean;
   glyph?: IconGlyph | undefined;
   glyphTone?: "ok" | "info" | "warn";
-  valueSize?: "kpi" | "figure";
+  valueSize?: "kpi" | "stat" | "figure";
   lead?: Snippet;
   trail?: Snippet;
 }
@@ -55,7 +55,7 @@ let {
   </Stack>
 {/snippet}
 
-<Card {grow} {dense} {tone}>
+<Card {grow} dense={dense !== false} paddingCss={dense === "roomy" ? "var(--space-10) var(--space-14)" : undefined} {tone}>
   {#if glyph === undefined}
     {@render content()}
   {:else}

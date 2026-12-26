@@ -43,9 +43,11 @@ import {
   journalRowLimit,
   mergeJournal,
 } from "./privacy";
+import { type ProjectRow, projectListVerb } from "./projects";
 import { type AccountLimits, usageLimitsVerb } from "./providers";
 import { isOpen, type SessionListing, sessionListVerb } from "./sessions";
 import { type SkillOption, skillListVerb } from "./skills";
+import { type WorktreeRules, worktreeRulesVerb } from "./worktreeRules";
 import {
   type BranchList,
   type WorktreeRow,
@@ -57,8 +59,60 @@ export function loadWorktrees(language: Language): Promise<Listing<WorktreeRow>>
   return list(worktreeListVerb, {}, language);
 }
 
-export function loadBranches(language: Language, project: string): Promise<Reading<BranchList>> {
-  return read(worktreeBranchesVerb, { project }, language);
+export function loadBranches(
+  language: Language,
+  project: string,
+  repo?: string,
+): Promise<Reading<BranchList>> {
+  return read(worktreeBranchesVerb, { project, repo }, language);
+}
+
+const branchReadWidth = 4;
+
+export interface ProjectBranches {
+  projects: ProjectRow[];
+  branches: Reading<BranchList[]>;
+}
+
+export async function loadProjectBranches(language: Language): Promise<Reading<ProjectBranches>> {
+  const projects = await list(projectListVerb, {}, language);
+  if (!projects.ok) {
+    return projects;
+  }
+  const owners = new Map<string, string>();
+  for (const { name, repos } of projects.items) {
+    for (const repo of repos) {
+      owners.set(repo, owners.get(repo) ?? name);
+    }
+  }
+  const settled = await settleLimited([...owners], branchReadWidth, ([repo, project]) =>
+    loadBranches(language, project, repo),
+  );
+  const readings = settled.map((outcome) => {
+    if (outcome.status === "rejected") {
+      throw outcome.reason;
+    }
+    return outcome.value;
+  });
+  return { ok: true, value: { projects: projects.items, branches: allReadings(readings) } };
+}
+
+function allReadings<T>(readings: readonly Reading<T>[]): Reading<T[]> {
+  const values: T[] = [];
+  for (const reading of readings) {
+    if (!reading.ok) {
+      return reading;
+    }
+    values.push(reading.value);
+  }
+  return { ok: true, value: values };
+}
+
+export function loadWorktreeRules(
+  language: Language,
+  project: string,
+): Promise<Reading<WorktreeRules>> {
+  return read(worktreeRulesVerb, { project }, language);
 }
 
 async function openOnly<T extends Parameters<typeof isOpenItem>[0]>(

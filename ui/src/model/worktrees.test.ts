@@ -2,26 +2,30 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import { argvOfCall } from "../verbs/call";
 import {
+  branchFigures,
   branchOptions,
-  cleanupKey,
-  groupByRepo,
   mergedWorktrees,
   parseBranches,
   parseWorktreeList,
+  releasedWorktrees,
   repoShortName,
+  unsavedWork,
   type WorktreeRow,
-  worktreeDeletable,
   worktreeDeleteBranchCall,
   worktreeDeleteCall,
+  worktreeDraft,
+  worktreeFigures,
   worktreeKey,
+  worktreeLocation,
   worktreeMatches,
-  worktreeResumeCall,
+  worktreeRepos,
   worktreeState,
   worktreeTarget,
 } from "./worktrees";
 
 const row: WorktreeRow = {
   path: "/w/a",
+  host: "",
   repo: "/repos/example",
   session: "s1",
   missing: false,
@@ -31,7 +35,10 @@ const row: WorktreeRow = {
   head: "abc",
   dirty: false,
   merged: false,
+  ahead: null,
+  unpushed: null,
   size: null,
+  sizeComplete: true,
   freeSince: null,
 };
 
@@ -90,18 +97,22 @@ describe("parseWorktreeList", () => {
 });
 
 describe("worktreeState", () => {
-  it("gives missing the precedence over every other state", () => {
-    expect(worktreeState({ ...row, missing: true, broken: true, dirty: true, merged: true })).toBe(
-      "missing",
-    );
+  it.each([
+    ["missing", { missing: true, broken: true, dirty: true, merged: true }],
+    ["broken", { broken: true, dirty: true, merged: true }],
+    ["dirty", { dirty: true, merged: true }],
+    ["merged", { merged: true, unpushed: 2 }],
+  ])("puts %s before what it hides", (kind, facts) => {
+    expect(worktreeState({ ...row, ...facts }, 286)).toEqual({ kind });
   });
 
-  it("orders broken, dirty, contained, then clean", () => {
-    expect(worktreeState({ ...row, broken: true, dirty: true })).toBe("broken");
-    expect(worktreeState({ ...row, dirty: true, merged: true })).toBe("dirty");
-    expect(worktreeState({ ...row, merged: true })).toBe("contained");
-    expect(worktreeState({ ...row, merged: null })).toBe("clean");
-    expect(worktreeState(row)).toBe("clean");
+  it("names the open pull request before the commits left to push", () => {
+    expect(worktreeState({ ...row, unpushed: 2 }, 286)).toEqual({ kind: "pull", number: 286 });
+    expect(worktreeState({ ...row, unpushed: 2 }, null)).toEqual({ kind: "unpushed", count: 2 });
+  });
+
+  it("claims nothing to push when the daemon does not say", () => {
+    expect(worktreeState({ ...row, unpushed: null, ahead: 4 }, null)).toEqual({ kind: "clean" });
   });
 });
 
@@ -128,6 +139,7 @@ describe("parseBranches", () => {
         { name: "fix/a", lastCommit: 10, checkedOut: true, ahead: 2, behind: 0, merged: false },
         { name: "old", lastCommit: 5, checkedOut: false, ahead: null, behind: null, merged: true },
       ],
+      localTruncated: false,
     });
   });
 
@@ -149,6 +161,7 @@ describe("parseBranches", () => {
       default: "",
       checkedOut: [],
       local: [],
+      localTruncated: false,
     });
   });
 
@@ -197,15 +210,101 @@ describe("worktreeMatches", () => {
   });
 });
 
-describe("groupByRepo", () => {
-  it("groups the rows by repository in first-seen order", () => {
-    const groups = groupByRepo([
-      row,
-      { ...row, repo: "/repos/other", path: "/w/b" },
-      { ...row, path: "/w/c" },
+describe("worktreeRepos", () => {
+  const projects = [
+    { name: "example", abbrev: "", repos: ["Org/example"] },
+    { name: "empty", abbrev: "", repos: ["Org/empty"] },
+  ];
+
+  it("groups the rows by repository, then adds the project repositories with no worktree", () => {
+    const groups = worktreeRepos(
+      [row, { ...row, repo: "/repos/other", path: "/w/b" }, { ...row, path: "/w/c" }],
+      projects,
+    );
+    expect(groups.map(({ repo, rows }) => [repo, rows.map(({ path }) => path)])).toEqual([
+      ["/repos/example", ["/w/a", "/w/c"]],
+      ["/repos/other", ["/w/b"]],
+      ["Org/empty", []],
     ]);
-    expect(groups.map((group) => group.repo)).toEqual(["/repos/example", "/repos/other"]);
-    expect(groups[0]?.rows.map((item) => item.path)).toEqual(["/w/a", "/w/c"]);
+  });
+});
+
+describe("worktreeFigures", () => {
+  it("counts the used worktrees and the disk taken by all and by the merged ones", () => {
+    const figures = worktreeFigures([
+      { ...row, size: 100 },
+      { ...row, session: null, merged: true, size: 30 },
+    ]);
+    expect(figures).toEqual({ total: 2, used: 1, bytes: 130, mergedBytes: 30, partial: false });
+  });
+
+  it("marks the total as partial when a worktree is not fully measured", () => {
+    expect(worktreeFigures([{ ...row, size: 100 }, row])).toMatchObject({
+      bytes: 100,
+      partial: true,
+    });
+    expect(worktreeFigures([{ ...row, size: 100, sizeComplete: false }]).partial).toBe(true);
+  });
+
+  it("gives no disk figure when nothing was measured", () => {
+    expect(worktreeFigures([row]).bytes).toBeNull();
+  });
+});
+
+describe("branchFigures", () => {
+  it("adds up the local branches of every repository", () => {
+    const branch = { name: "a", lastCommit: 1, checkedOut: false, ahead: 0, behind: 0 };
+    const list = {
+      project: "p",
+      repo: "r",
+      current: "",
+      default: "",
+      checkedOut: [],
+      localTruncated: false,
+    };
+    expect(
+      branchFigures([
+        { ...list, local: [{ ...branch, merged: true }] },
+        { ...list, local: [{ ...branch, merged: null }], localTruncated: true },
+      ]),
+    ).toEqual({ total: 2, merged: 1, partial: true });
+  });
+});
+
+describe("unsavedWork", () => {
+  it("says a clean, pushed or merged worktree leaves nothing behind", () => {
+    expect(unsavedWork({ ...row, unpushed: 0, ahead: 4 })).toEqual([]);
+    expect(unsavedWork({ ...row, merged: true, ahead: 4 })).toEqual([]);
+  });
+
+  it("names the uncommitted changes and the commits never pushed", () => {
+    expect(unsavedWork({ ...row, dirty: true, unpushed: 2, ahead: 4 })).toEqual([
+      { kind: "dirty" },
+      { kind: "unpushed", count: 2 },
+    ]);
+  });
+
+  it("falls back to the commits the base lacks when the daemon does not count the pushed ones", () => {
+    expect(unsavedWork({ ...row, ahead: 4 })).toEqual([
+      { kind: "ahead", count: 4, base: "origin/master" },
+    ]);
+  });
+});
+
+describe("worktreeDraft", () => {
+  it("opens the session form on the branch and the host of the worktree", () => {
+    expect(worktreeDraft({ ...row, host: "build1" }, "example")).toEqual({
+      project: "example",
+      base: "fix/a",
+      host: "build1",
+    });
+  });
+});
+
+describe("worktreeLocation", () => {
+  it("puts the host before the folder only when the daemon names one", () => {
+    expect(worktreeLocation({ ...row, host: "build1" })).toBe("build1:/w/a");
+    expect(worktreeLocation(row)).toBe("/w/a");
   });
 });
 
@@ -244,32 +343,15 @@ describe("worktreeDeleteCall", () => {
   });
 });
 
-describe("worktreeDeletable", () => {
-  it("offers no deletion for a worktree a live session holds", () => {
-    expect(worktreeDeletable({ ...row, session: "live" }, sessions)).toBe(false);
-    expect(worktreeDeletable({ ...row, session: "paused" }, sessions)).toBe(false);
-  });
-
-  it("offers deletion for a worktree whose session is archived", () => {
-    expect(worktreeDeletable({ ...row, session: "old" }, sessions)).toBe(true);
-  });
-
-  it("offers deletion for a worktree no session holds", () => {
-    expect(worktreeDeletable({ ...row, session: null }, sessions)).toBe(true);
-  });
-
-  it("offers no deletion while the session of a worktree is unknown", () => {
-    expect(worktreeDeletable({ ...row, session: "unknown" }, sessions)).toBe(false);
-  });
-});
-
-describe("worktreeResumeCall", () => {
-  it("resumes the session that owns the worktree", () => {
-    expect(worktreeResumeCall({ ...row, session: "live" })?.input).toEqual({ name: "live" });
-  });
-
-  it("offers no resume for a worktree no session owns", () => {
-    expect(worktreeResumeCall({ ...row, session: null })).toBeNull();
+describe("releasedWorktrees", () => {
+  it.each([
+    ["live", "live"],
+    ["paused", "paused"],
+    ["unknown", "unknown"],
+    ["old", null],
+    [null, null],
+  ])("holds the worktree of %s as %s", (session, held) => {
+    expect(releasedWorktrees([{ ...row, session }], sessions)[0]?.session).toBe(held);
   });
 });
 
@@ -278,7 +360,7 @@ describe("mergedWorktrees", () => {
     const deletable = { ...row, path: "/w/a", session: null, merged: true };
     const held = { ...row, path: "/w/b", session: "live", merged: true };
     const unmerged = { ...row, path: "/w/c", session: null, merged: false };
-    expect(mergedWorktrees([deletable, held, unmerged], sessions)).toEqual([deletable]);
+    expect(mergedWorktrees([deletable, held, unmerged])).toEqual([deletable]);
   });
 });
 
@@ -292,17 +374,10 @@ describe("worktreeTarget", () => {
 describe("deletion wording", () => {
   it.each(["fr", "en"] as const)("says in %s what leaves and that the branch stays", (language) => {
     const t = translator(language);
-    expect(t("worktrees.removeWhat")).toMatch(/\.env/);
-    expect(t("worktrees.cleanupWhat")).toMatch(/\.env/);
-    expect(t("worktrees.cleanupWhat")).toMatch(/branch|branche/);
-  });
-});
-
-describe("cleanupKey", () => {
-  it("picks the singular for one merged worktree and the plural otherwise", () => {
-    expect(cleanupKey(1)).toBe("worktrees.cleanup.one");
-    expect(cleanupKey(0)).toBe("worktrees.cleanup.many");
-    expect(cleanupKey(3)).toBe("worktrees.cleanup.many");
+    for (const key of ["worktrees.removal.what", "worktrees.removal.whatOne"] as const) {
+      expect(t(key)).toMatch(/\.env/);
+      expect(t(key)).toMatch(/branch/i);
+    }
   });
 });
 
@@ -321,6 +396,7 @@ describe("worktreeDeleteBranchCall", () => {
     default: "master",
     checkedOut: [],
     local: [],
+    localTruncated: false,
   };
   const merged = {
     name: "old",

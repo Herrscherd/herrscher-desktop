@@ -25,6 +25,7 @@ interface Props extends Fidable {
   tooltip?: boolean;
   unfolds?: boolean;
   shrinks?: boolean;
+  mono?: boolean;
 }
 
 let {
@@ -38,6 +39,7 @@ let {
   tooltip = false,
   unfolds = false,
   shrinks = false,
+  mono = false,
   fid = undefined,
 }: Props = $props();
 
@@ -50,6 +52,7 @@ const selectedLabel = $derived(
   <select
     class="select"
     class:framed
+    class:mono
     {disabled}
     aria-label={label}
     title={tooltip ? selectedLabel : undefined}
@@ -105,6 +108,11 @@ const selectedLabel = $derived(
     font: 400 var(--fs-12-5) / 1 var(--font);
     background: var(--field-fill);
     box-shadow: inset 0 0 0 1px var(--input);
+  }
+
+  .select.framed.mono {
+    font-family: var(--mono);
+    font-size: var(--fs-11-5);
   }
 
   .select.framed:hover:enabled {

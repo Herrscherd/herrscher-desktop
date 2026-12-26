@@ -32,6 +32,7 @@ import {
   reconcileNav,
   toggledNavOpen,
 } from "./settingsNav";
+import type { SettingsPageProps } from "./settingsPageProps";
 import { settingsPresentationOf } from "./settingsSections";
 
 interface Props {
@@ -40,10 +41,12 @@ interface Props {
   version: string;
   daemonOnline: boolean;
   onclose: () => void;
+  ondraft: SettingsPageProps["ondraft"];
+  onterminal: SettingsPageProps["onterminal"];
   navOpen?: boolean;
 }
 
-let { registry, version, daemonOnline, onclose, navOpen = $bindable(false), health }: Props = $props();
+let { registry, version, daemonOnline, onclose, ondraft, onterminal, navOpen = $bindable(false), health }: Props = $props();
 
 const { language, label, t } = useLocale();
 const section = $derived(registry.route.params.section ?? "hosts");
@@ -168,7 +171,7 @@ onMount(() => {
   <Column width={layout.width} paddingCss={layout.padding}>
     {#if presentation !== null}
       {@const Page = presentation.page}
-      <Page {registry} {daemonOnline} {health} />
+      <Page {registry} {daemonOnline} {health} {ondraft} {onterminal} />
     {:else}
       <SettingsPage title={currentItem === undefined ? t("settings.label") : label(currentItem.text)}>
         <BlockScreen kind={pluginPage === null ? "" : pluginPage.kind} root={pluginPage === null ? null : pluginPage.root} params={{}} {registry} />

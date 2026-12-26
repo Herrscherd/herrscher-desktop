@@ -15,7 +15,7 @@ interface Props {
   inset?: string | undefined;
   airy?: boolean;
   prefix?: string | undefined;
-  mono?: boolean;
+  mono?: boolean | "fine";
   readonly?: boolean;
   onblur?: () => void;
 }
@@ -56,7 +56,8 @@ onMount(() => {
     class:invalid
     class:fixed={width !== undefined}
     class:airy
-    class:mono
+    class:mono={mono !== false}
+    class:fine={mono === "fine"}
     {readonly}
     style:width
     style:--field-inset={inset}
@@ -72,7 +73,7 @@ onMount(() => {
     onblur={() => onblur?.()}
   />
 {:else}
-  <span class="text-field-group" class:mono class:invalid class:fixed={width !== undefined} style:width style:--field-inset={inset}>
+  <span class="text-field-group" class:mono={mono !== false} class:invalid class:fixed={width !== undefined} style:width style:--field-inset={inset}>
     <span class="text-field-affix" aria-hidden="true">{mono ? prefix : `${prefix} `}</span>
     <input
       bind:this={input}
@@ -134,6 +135,10 @@ onMount(() => {
   .text-field-group.mono {
     font-family: var(--mono);
     font-size: var(--fs-12);
+  }
+
+  .text-field.fine {
+    font-size: var(--fs-11-5);
   }
 
   .text-field-group.mono {
