@@ -1,5 +1,5 @@
-use std::io;
 use std::path::{Path, PathBuf};
+use std::{env, io};
 
 use serde::Serialize;
 use specta::Type;
@@ -76,12 +76,24 @@ pub(crate) fn open_in_editor(folder: &str) -> Result<(), EditorFailure> {
     Ok(())
 }
 
+fn first_installed(folders: &[PathBuf]) -> Option<&'static str> {
+    EDITORS
+        .into_iter()
+        .find(|editor| folders.iter().any(|folder| folder.join(editor).is_file()))
+}
+
+#[tauri::command(async)]
+pub(crate) fn installed_editor() -> Option<&'static str> {
+    let folders: Vec<PathBuf> = env::split_paths(&env::var_os("PATH")?).collect();
+    first_installed(&folders)
+}
+
 #[cfg(test)]
 mod tests {
-    use std::io;
     use std::path::Path;
+    use std::{env, fs, io, process};
 
-    use super::{EDITORS, EditorError, folder_of, launch_first};
+    use super::{EDITORS, EditorError, first_installed, folder_of, launch_first};
 
     fn missing() -> io::Error {
         io::Error::from(io::ErrorKind::NotFound)
@@ -130,6 +142,22 @@ mod tests {
         });
         assert!(matches!(outcome, Err(EditorError::Launch(_))));
         assert_eq!(tried, 1);
+    }
+
+    #[test]
+    fn finds_the_first_editor_of_the_list_whatever_the_folder_order() -> io::Result<()> {
+        let root = env::temp_dir().join(format!("herrscher-editors-{}", process::id()));
+        let (late, early) = (root.join("late"), root.join("early"));
+        for (folder, editor) in [(&late, "zed"), (&early, "cursor")] {
+            fs::create_dir_all(folder)?;
+            fs::write(folder.join(editor), "")?;
+        }
+        let found = first_installed(&[late.clone(), early]);
+        let alone = first_installed(&[late]);
+        fs::remove_dir_all(&root)?;
+        assert_eq!((found, alone), (Some("cursor"), Some("zed")));
+        assert_eq!(first_installed(&[root]), None);
+        Ok(())
     }
 
     #[test]

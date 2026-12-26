@@ -16,6 +16,7 @@ interface Props extends Fidable {
   checkFirst?: boolean;
   detailed?: boolean;
   slim?: boolean;
+  tall?: boolean;
   inset?: 5 | 7 | undefined;
   disabled?: boolean;
   onchoose: () => void;
@@ -32,6 +33,7 @@ let {
   checkFirst = false,
   detailed = false,
   slim = false,
+  tall = false,
   fid = undefined,
   inset = undefined,
   disabled = false,
@@ -87,6 +89,7 @@ $effect(() =>
   class:checkFirst
   class:detailed
   class:slim
+  class:tall
   data-fid={fid}
   data-inset={inset}
   role="option"
@@ -161,6 +164,11 @@ $effect(() =>
     padding: 0 var(--space-8);
     gap: var(--space-8);
     font-size: var(--fs-12-5);
+  }
+
+  .option.slim.tall {
+    height: var(--size-36);
+    padding: 0 var(--space-10);
   }
 
   .option[data-inset="5"] {

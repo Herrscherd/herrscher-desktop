@@ -41,9 +41,10 @@ import { projectMarkOf, projectMonogram } from "../model/projects";
 import type { SubagentsMode } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { Salon } from "../model/salon.svelte";
+import type { SessionSurfacesState } from "../model/sessionSurfacesState.svelte";
 import { titleOf } from "../model/sessions";
 import { parentChain, type SideTab, subagentIn, subagentTree } from "../model/subagents";
-import type { SurfacePickerState } from "../model/surfacePicker.svelte";
+import type { SurfaceId } from "../model/surfaceMenu";
 import { canBeStopped, leadState, threadRows, threadState } from "../model/threads";
 import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
@@ -65,7 +66,8 @@ import ThreadStateChip from "./ThreadStateChip.svelte";
 interface Props {
   workspace: Workspace;
   registry: Registry;
-  surfaces: SurfacePickerState;
+  surfaces: SessionSurfacesState;
+  onsurface: (surface: SurfaceId, whole: boolean) => void;
   parent: string;
   focus: string;
   mode: SubagentsMode;
@@ -85,6 +87,7 @@ let {
   workspace,
   registry,
   surfaces,
+  onsurface,
   parent,
   focus,
   mode,
@@ -250,6 +253,7 @@ onDestroy(() => salon.close());
       {workspace}
       {registry}
       {surfaces}
+      {onsurface}
       {panelOpen}
       {ontogglepanel}
       {onopenpalette}

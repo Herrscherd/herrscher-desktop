@@ -40,9 +40,10 @@ const summary = $derived(
         <Icon glyph={Bot} size={13} tone="agent-soft" />
         <Text size="sm" tone="agent-soft" wrap="nowrap">{countLabel}</Text>
       </Stack>
-      <Text size="sm" tone="di" truncate>{summary}</Text>
+      <Text size="sm" tone="di" truncate grow>{summary}</Text>
+    {:else}
+      <Spacer />
     {/if}
-    <Spacer />
     {#if contextRatio !== null}
       <Text size="sm" tone="di" numeric wrap="nowrap">{contextLabel}</Text>
       <Progress value={contextRatio} label={contextLabel} fill="info" decorative />

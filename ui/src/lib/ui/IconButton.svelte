@@ -82,7 +82,7 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
 
   .icon-button[data-variant="plain"]:disabled {
     opacity: 1;
-    color: var(--rail-add);
+    color: var(--disabled-ink, var(--rail-add));
   }
 
   .icon-button[data-size="sm"] {

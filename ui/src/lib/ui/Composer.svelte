@@ -54,7 +54,7 @@ let {
   initiallyFocused = false,
 }: Props = $props();
 
-const narrowestWithStatus = 520;
+const narrowestWithStatus = 500;
 let width = $state(0);
 const roomy = $derived(width === 0 || width >= narrowestWithStatus);
 let field = $state<HTMLTextAreaElement | undefined>(undefined);

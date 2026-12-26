@@ -3,6 +3,7 @@ import type { AgentValues } from "./agentFields";
 import type { AgentTab } from "./agentTabs";
 import type { Place } from "./navigation.svelte";
 import type { SessionForm } from "./newSession";
+import type { PanelSurface } from "./surfaceLayout";
 
 export type SessionFormSeed = SessionForm & { branchQuery?: string };
 
@@ -16,6 +17,8 @@ export interface FixtureOverlay {
   follow?: boolean;
   hostMove?: boolean;
   surfaces?: boolean;
+  surfaceMenu?: boolean;
+  surfacePanel?: { session: string; opened: readonly PanelSurface[] };
   mention?: string;
   agent?: string;
   agentTab?: AgentTab;
