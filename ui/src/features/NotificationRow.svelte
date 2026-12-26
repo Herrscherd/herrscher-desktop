@@ -148,7 +148,7 @@ async function handBack(checks: ChecksRed) {
   {meta}
 />
 {#if failure !== null}
-  <Stack paddingCss="0 var(--space-12) var(--space-8) 50px">
+  <Stack paddingCss="0 var(--space-12) var(--space-8) calc(var(--space-14) + var(--space-24) + var(--space-12))">
     <Text size="xs" tone="err" role="alert">{failureLead(failure, t)}</Text>
   </Stack>
 {/if}

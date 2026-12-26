@@ -109,7 +109,7 @@ let {
     display: flex;
     align-items: center;
     gap: var(--space-8);
-    padding: 0 var(--space-12) var(--space-12) 50px;
+    padding: 0 var(--space-12) var(--space-12) calc(var(--space-14) + var(--space-24) + var(--space-12));
   }
 
   .track {
