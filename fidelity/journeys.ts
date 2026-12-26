@@ -311,12 +311,15 @@ const journeys: Journey[] = [
     "ajouter un provider ouvre ses réglages et garde la consigne déjà écrite",
     async (page) => {
       await open(page, "NouvelleSessionModele");
-      const typed = await page.locator("textarea").inputValue();
+      const typed = "Garde cette consigne pendant l'ajout";
+      await page.locator("textarea").fill(typed);
+      await page.locator('[data-fid="model-popover"]').waitFor({ state: "hidden" });
+      await button(page, "Modèle : Opus 5.5").click();
       await button(page, "Ajouter un provider").click();
       await page.getByRole("heading", { name: "Providers" }).first().waitFor({ state: "visible" });
       await button(page, "Retour aux sessions").click();
       const kept = await page.locator("textarea").inputValue();
-      if (typed === "" || kept !== typed) {
+      if (kept !== typed) {
         throw new Error(`consigne au retour : ${kept}`);
       }
     },
