@@ -231,19 +231,20 @@ async function settingsPageFits(page: Page, fixture: string, prefix: string, ...
       const root = document.documentElement;
       const scrollsAside = (part: Element) =>
         part.closest("table") !== null || getComputedStyle(part).overflowX === "auto";
-      const shortened = (part: Element) =>
-        getComputedStyle(part).textOverflow === "ellipsis" && part.hasAttribute("title");
+      const shortened = (part: Element) => {
+        const titled = part.closest("[title]");
+        return titled !== null && getComputedStyle(titled).textOverflow === "ellipsis";
+      };
       const cards = [
         ...document.querySelectorAll(selectors.map((root) => `${root}, ${root} *`).join(", ")),
       ];
       return [
         ...(root.scrollWidth > root.clientWidth ? ["la page"] : []),
         ...cards
-          .filter((card) => !scrollsAside(card))
+          .filter((card) => !scrollsAside(card) && !shortened(card))
           .filter((card) => {
             const box = card.getBoundingClientRect();
-            const clipped =
-              card.scrollWidth > card.clientWidth + 1 && card.clientWidth > 0 && !shortened(card);
+            const clipped = card.scrollWidth > card.clientWidth + 1 && card.clientWidth > 0;
             return clipped || box.right > root.clientWidth + 0.5;
           })
           .map((card) => card.closest("[data-fid]")?.getAttribute("data-fid")),
