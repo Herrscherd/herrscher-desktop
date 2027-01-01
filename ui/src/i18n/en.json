@@ -2348,6 +2348,7 @@
   "gateways.places.none": "No project linked to a channel.",
   "gateways.chats": "Allowed chats",
   "gateways.chats.none": "none",
+  "gateways.chats.group": "group",
   "gateways.chats.add": "Allow a chat",
   "gateways.chats.id": "Chat identifier",
   "gateways.chats.save": "Allow",

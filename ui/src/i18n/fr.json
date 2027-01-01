@@ -2348,6 +2348,7 @@
   "gateways.places.none": "Aucun projet relié à un salon.",
   "gateways.chats": "Chats autorisés",
   "gateways.chats.none": "aucun",
+  "gateways.chats.group": "groupe",
   "gateways.chats.add": "Autoriser un chat",
   "gateways.chats.id": "Identifiant du chat",
   "gateways.chats.save": "Autoriser",

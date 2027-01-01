@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandOutcome } from "../daemon";
+import { translator } from "../i18n";
 import {
+  chatText,
   gatewayEnabled,
   gatewayIdentity,
   loadGatewayBoard,
@@ -60,6 +62,18 @@ describe("parseGatewayList", () => {
     expect(factsIn({ gateways: [{ name: "matrix", chats: [] }] }).gateways[0]?.chats).toEqual([]);
   });
 
+  it("reads each chat and refuses one without an identifier", () => {
+    const listed = (chats: object[]) =>
+      parseGatewayList(JSON.stringify({ gateways: [{ name: "matrix", chats }] }));
+    expect(listed([{ id: "-100", title: "Ops", shared: true }])?.gateways[0]?.chats).toEqual([
+      { id: "-100", title: "Ops", shared: true },
+    ]);
+    expect(listed([{ id: "42" }])?.gateways[0]?.chats).toEqual([
+      { id: "42", title: "", shared: false },
+    ]);
+    expect(listed([{ title: "Ops" }])).toBeNull();
+  });
+
   it("reads the hint and the store of a token, never another field of it", () => {
     const token = { hint: "7012…", store: "keyring", value: "7012:secret" };
     expect(factsIn({ gateways: [{ name: "matrix", token }] }).gateways[0]?.token).toEqual({
@@ -87,6 +101,18 @@ describe("parseGatewayList", () => {
 
   it("ignores a way to ask it does not know", () => {
     expect(factsIn({ ...minimal, defaults: { ask: "pigeon" } }).defaults.ask).toBeNull();
+  });
+});
+
+describe("chatText", () => {
+  it.each([
+    ["5100000009", "Shan", false, "Shan, 51…09"],
+    ["5100000009", "", false, "5100000009"],
+    ["-1002200000000", "Ops", true, "Ops, groupe"],
+    ["-1002200000000", "", true, "-1002200000000, groupe"],
+    ["12345", "Shan", false, "Shan, 12345"],
+  ])("names the chat %j titled %j, shared %j, as %j", (id, title, shared, shown) => {
+    expect(chatText({ id, title, shared }, translator("fr"))).toBe(shown);
   });
 });
 

@@ -1,10 +1,11 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, Chip, IconButton, Plus, Popover, Stack, Text, TextField } from "../lib/ui";
+import { chatText, type GatewayChat } from "../model/gatewayBoard";
 import GatewayFact from "./GatewayFact.svelte";
 
 interface Props {
-  chats: readonly string[];
+  chats: readonly GatewayChat[];
   frozen: boolean;
   onallow: (chat: string) => Promise<boolean>;
 }
@@ -24,8 +25,8 @@ async function allow() {
 </script>
 
 <GatewayFact label={t("gateways.chats")}>
-  {#each chats as allowed (allowed)}
-    <Chip>{allowed}</Chip>
+  {#each chats as allowed (allowed.id)}
+    <Chip>{chatText(allowed, t)}</Chip>
   {:else}
     <Text size="md" tone="mu">{t("gateways.chats.none")}</Text>
   {/each}
