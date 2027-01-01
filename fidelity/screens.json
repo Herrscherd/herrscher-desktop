@@ -311,6 +311,14 @@
       "ready": "tri-composer",
       "status": "conforme",
       "maxPixelsDiffering": 2
+    },
+    {
+      "name": "ReglagesConfidentialite",
+      "maquette": "design/maquettes/ReglagesConfidentialite.dc.html",
+      "route": "/?fixture=ReglagesConfidentialite",
+      "ready": "privacy-shares",
+      "status": "en-cours",
+      "maxPixelsDiffering": 5
     }
   ],
   "boxChecks": [

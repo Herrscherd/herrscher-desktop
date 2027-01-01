@@ -592,7 +592,6 @@ const settingsPages = {
   ReglagesConnexions: "connections",
   ReglagesOrganisation: "organisation",
   ReglagesPartageProjet: "project-sharing",
-  ReglagesConfidentialite: "privacy",
   ReglagesForfaits: "plans",
   ReglagesAccesPc: "pc-access",
   ReglagesSuperAdmin: "super-admin",

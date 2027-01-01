@@ -2702,6 +2702,83 @@ function memorySettingsScreen({
   };
 }
 
+interface PrivacySettingsDemo {
+  shares?: unknown[];
+  journal?: unknown[];
+}
+
+const maquettePrivacySettings = {
+  sessions: "me",
+  commandlog: false,
+  pcaccess: "ask",
+  pcopen: [{ name: "alex", minutes: 30 }],
+  publiclinks: 0,
+};
+
+const maquettePrivacyShares = [
+  {
+    id: "session-inventaire",
+    kind: "session",
+    name: "Inventaire du protocole client",
+    level: "lire",
+    target: { name: "alex", kind: "person", members: null },
+    since: "2026-12-31T09:00:00Z",
+  },
+  {
+    id: "projet-neublox",
+    kind: "project",
+    name: "neublox",
+    level: "lire",
+    target: { name: "VSK studio", kind: "team", members: null },
+    since: "2026-12-03T09:00:00Z",
+  },
+  {
+    id: "connexion-github",
+    kind: "connection",
+    name: "Connexion GitHub",
+    level: "use",
+    target: { name: "VSK", kind: "team", members: 4 },
+    since: "2026-11-12T09:00:00Z",
+  },
+];
+
+const maquettePrivacyJournal = [
+  {
+    time: "2026-12-31T12:02:00Z",
+    person: "alex",
+    event: "session_opened",
+    subject: "Inventaire du protocole client",
+    minutes: null,
+  },
+  { time: "2026-12-31T11:40:00Z", person: "alex", event: "pc_granted", subject: "", minutes: 30 },
+  {
+    time: "2026-12-30T09:00:00Z",
+    person: "VSK studio",
+    event: "project_read",
+    subject: "neublox",
+    minutes: null,
+  },
+];
+
+function privacySettingsScreen({
+  shares = maquettePrivacyShares,
+  journal = maquettePrivacyJournal,
+}: PrivacySettingsDemo = {}): FixtureScreen {
+  return {
+    kind: "section",
+    section: "privacy",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
+      "commands --json": JSON.stringify(daemonVerbs),
+      "ui contributions --json": JSON.stringify(fleetBrands),
+      "privacy show --json": JSON.stringify(maquettePrivacySettings),
+      "privacy shares --json": JSON.stringify(shares),
+      "privacy journal --json": JSON.stringify(journal),
+    },
+  };
+}
+
 function skillSettingsScreen(demo: SkillDemo = {}): FixtureScreen {
   return {
     kind: "section",
@@ -3055,6 +3132,12 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesMemoireRefuse: { ...memorySettingsScreen(), refused: ["memory list --json"] },
   ReglagesMemoireHorsLigne: {
     ...memorySettingsScreen(),
+    repliesOnceReleased: daemonGone,
+  },
+  ReglagesConfidentialite: privacySettingsScreen(),
+  ReglagesConfidentialiteVide: privacySettingsScreen({ shares: [], journal: [] }),
+  ReglagesConfidentialiteHorsLigne: {
+    ...privacySettingsScreen(),
     repliesOnceReleased: daemonGone,
   },
   ReglagesMCP: mcpSettingsScreen(mcpRegistry, mcpPlugins),

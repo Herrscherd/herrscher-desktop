@@ -42,6 +42,16 @@ import {
   journalRowLimit,
   mergeJournal,
 } from "./privacy";
+import {
+  type AccessEvent,
+  accessEventFromCall,
+  type PrivacySettings,
+  privacyJournalVerb,
+  privacySharesVerb,
+  privacyShowVerb,
+  type SharedItem,
+  sharedFromConnection,
+} from "./privacySettings";
 import { type ProjectRow, projectListVerb } from "./projects";
 import { type AccountLimits, usageLimitsVerb } from "./providers";
 import { isOpen, type SessionListing, sessionListVerb } from "./sessions";
@@ -263,6 +273,40 @@ export function loadDeviceListing(language: Language): Promise<Reading<DeviceLis
 
 export function loadConnectionShares(language: Language): Promise<Listing<ConnectionShare>> {
   return list(connectionSharesVerb, { shared: true }, language);
+}
+
+export function loadPrivacySettings(language: Language): Promise<Reading<PrivacySettings>> {
+  return read(privacyShowVerb, {}, language);
+}
+
+export async function loadSharedItems(language: Language): Promise<Reading<SharedItem[]>> {
+  const shared = await list(privacySharesVerb, {}, language);
+  if (shared.ok) {
+    return { ok: true, value: shared.items };
+  }
+  const connections = await loadConnectionShares(language);
+  return connections.ok
+    ? { ok: true, value: connections.items.map(sharedFromConnection) }
+    : connections;
+}
+
+export interface AccessJournal {
+  events: AccessEvent[];
+  denied: number;
+  unreadable: number;
+}
+
+export async function loadAccessJournal(language: Language): Promise<Reading<AccessJournal>> {
+  const journal = await list(privacyJournalVerb, {}, language);
+  if (journal.ok) {
+    return { ok: true, value: { events: journal.items, denied: 0, unreadable: 0 } };
+  }
+  const connections = await loadConnectionJournal(language);
+  if (!connections.ok) {
+    return connections;
+  }
+  const { calls, denied, unreadable } = connections.value;
+  return { ok: true, value: { events: calls.map(accessEventFromCall), denied, unreadable } };
 }
 
 export function loadApprovalRequests(language: Language): Promise<Listing<ApprovalRequest>> {
