@@ -271,14 +271,30 @@ describe("notices of the fleet", () => {
       failed: 1,
       total: 412,
     });
-    expect(fleet(7, 128, ...named)).toMatchObject({ test: "", failed: null, total: null });
+    expect(fleet(7, 128, ...named)).toMatchObject({ check: "", failed: null, total: null });
   });
 
-  it("names a pending skill and the sessions that saw it", () => {
-    expect(fleet(7, 127, arg("Key", "deploy"), arg("Sessions", "4"))).toMatchObject({
+  it("ignores the fields the daemon never sends and reads the failing check", () => {
+    expect(
+      fleet(
+        7,
+        128,
+        arg("Name", "fix-auth"),
+        arg("Number", "286"),
+        arg("Check", "lint"),
+        arg("Test", "x"),
+        arg("Platform", "ubuntu"),
+      ),
+    ).toMatchObject({ kind: "checksRed", check: "lint" });
+    expect(
+      fleet(7, 128, arg("Name", "fix-auth"), arg("Number", "286"), arg("Check", "lint")),
+    ).not.toHaveProperty("platform");
+  });
+
+  it("names a pending skill by the only key the daemon sends", () => {
+    expect(fleet(7, 127, arg("Key", "deploy"))).toMatchObject({
       kind: "skillPending",
       skill: "deploy",
-      sessions: 4,
     });
   });
 

@@ -35,6 +35,7 @@ const draft: SessionDraft = {
   shared: false,
   host: "",
   gateways: [],
+  worktree: "",
 };
 
 describe("sessionNameFor", () => {
@@ -259,6 +260,39 @@ describe("withStart", () => {
 });
 
 describe("sessionCreation", () => {
+  it("resumes a worktree alone: no base, branch, shared switch or host goes with it", () => {
+    const resumed: SessionDraft = {
+      ...draft,
+      base: "origin/master",
+      branch: { name: "fix/st", origin: "typed" },
+      acceptsBranchName: true,
+      shared: true,
+      host: "build1",
+      worktree: "/w/a",
+    };
+    const argv = argvOfCall(readyCall("n", resumed));
+    expect(argv).toEqual(expect.arrayContaining(["--worktree=/w/a"]));
+    expect(argv.join(" ")).not.toMatch(/--base|--branch|--shared|--host/);
+    expect(inputOf("n", resumed)).toMatchObject({ worktree: "/w/a", shared: false });
+  });
+
+  it("asks for no branch name when a worktree is resumed, and leaves the worktree on a project change", () => {
+    const resumed: SessionDraft = {
+      ...draft,
+      branch: { name: "fix/st", origin: "typed" },
+      acceptsBranchName: null,
+      worktree: "/w/a",
+    };
+    expect(canLaunch(resumed)).toBe(true);
+    expect(sessionCreation("n", resumed).kind).toBe("ready");
+    expect(withProject(resumed, "other").worktree).toBe("");
+    expect(withProject(resumed, "herrscher").worktree).toBe("/w/a");
+  });
+
+  it("sends no worktree for a draft that starts a new session", () => {
+    expect(inputOf("fix-login", draft).worktree).toBeUndefined();
+  });
+
   it("sends the shared switch only when the draft works in the main copy", () => {
     expect(inputOf("fix-login", { ...draft, shared: true })).toMatchObject({ shared: true });
     expect(inputOf("fix-login", draft)).toMatchObject({ shared: false });

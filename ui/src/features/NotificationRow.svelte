@@ -51,12 +51,12 @@ function open() {
 
 async function handBack(checks: ChecksRed) {
   handing = true;
-  const { number, test } = checks;
+  const { number, check } = checks;
   failure = await sendToAgent(
     checks.session,
-    test === ""
+    check === ""
       ? t("notifications.fixChecks", { number })
-      : t("notifications.fixChecksTest", { number, test }),
+      : t("notifications.fixChecksTest", { number, check }),
     language,
   );
   handing = false;

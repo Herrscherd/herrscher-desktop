@@ -246,7 +246,10 @@ function nullableText(value: unknown): string | null {
 }
 
 export function worktreeDeleteCall(row: WorktreeRow): VerbCall {
-  return callOf(worktreeDelete, { path: row.path });
+  return callOf(
+    worktreeDelete,
+    row.host === "" ? { path: row.path } : { path: row.path, host: row.host },
+  );
 }
 
 export function releasedWorktrees(
@@ -260,8 +263,21 @@ export function releasedWorktrees(
   );
 }
 
+export function resumesHere(row: WorktreeRow): boolean {
+  return row.host === "";
+}
+
+export function worktreeNameOf(path: string): string {
+  return (
+    path
+      .split("/")
+      .filter((segment) => segment !== "")
+      .at(-1) ?? path
+  );
+}
+
 export function worktreeDraft(row: WorktreeRow, project: string): SessionForm {
-  return { project, base: row.branch, host: row.host };
+  return { project, worktree: row.path };
 }
 
 export type UnsavedWork =

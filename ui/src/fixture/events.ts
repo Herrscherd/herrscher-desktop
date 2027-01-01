@@ -467,8 +467,7 @@ const notifiedFrames: FixtureFrame[] = [
     {
       Name: mainSession,
       Number: "286",
-      Test: "TestSchemaLegacy",
-      Platform: "ubuntu",
+      Check: "TestSchemaLegacy",
       Failed: "1",
       Total: "212",
     },

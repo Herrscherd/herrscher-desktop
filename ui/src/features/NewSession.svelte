@@ -4,6 +4,7 @@ import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
 import {
   ArrowUp,
+  Button,
   FolderTree,
   GitPullRequest,
   Grid,
@@ -61,7 +62,7 @@ import { titleOf } from "../model/sessions";
 import { offeredSkills, type SkillOption } from "../model/skills";
 import { agoText } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
-import { withoutRemote } from "../model/worktrees";
+import { withoutRemote, worktreeNameOf } from "../model/worktrees";
 import { callFailure, type VerbCall } from "../verbs/call";
 import AgentPicker from "./AgentPicker.svelte";
 import AttachedFiles from "./AttachedFiles.svelte";
@@ -102,6 +103,7 @@ let effort = $state(seed.model?.effort ?? "");
 let accountChoice = $state(seed.account ?? "");
 let approvals = $state<string>(seed.approvals ?? "ask");
 let shared = $state(seed.shared ?? false);
+let worktree = $state(seed.worktree ?? "");
 let host = $state(seed.host ?? "");
 let gateways = $state<string[]>(seed.gateways ?? []);
 let gatewayChoices = $state<GatewayCheck[]>([]);
@@ -163,6 +165,7 @@ const draft = $derived<SessionDraft>({
   shared,
   host,
   gateways,
+  worktree,
 });
 const accountPending = $derived(hostAccountsUnread && accountChoice !== "");
 const ready = $derived(canLaunch(draft) && !launching && !hostMissing && !accountPending);
@@ -226,6 +229,7 @@ function chooseProject(next: string) {
   project = updated.project;
   base = updated.base;
   branch = updated.branch;
+  worktree = updated.worktree;
   branchDeleteFailure = null;
 }
 
@@ -336,20 +340,25 @@ function onPromptKeydown(event: KeyboardEvent) {
     </Stack>
     <Stack direction="row" gap={2} align="center">
       <ProjectPicker bind:value={() => project, chooseProject} {projects} />
-      <BranchPicker
-        bind:value={base}
-        bind:branch
-        bind:shared
-        sources={choices.sources}
-        status={choices.status}
-        proposal={issueNamedIn(prompt, choices.issues)}
-        now={workspace.now}
-        {sessionTitle}
-        ondelete={(call) => void deleteBranch(call)}
-        onreopen={() => {
-          branchDeleteFailure = null;
-        }}
-      />
+      {#if worktree === ""}
+        <BranchPicker
+          bind:value={base}
+          bind:branch
+          bind:shared
+          sources={choices.sources}
+          status={choices.status}
+          proposal={issueNamedIn(prompt, choices.issues)}
+          now={workspace.now}
+          {sessionTitle}
+          ondelete={(call) => void deleteBranch(call)}
+          onreopen={() => {
+            branchDeleteFailure = null;
+          }}
+        />
+      {:else}
+        <OptionNote glyph={FolderTree} label={t("newSession.resumeWorktree")} value={worktreeNameOf(worktree)} title={worktree} />
+        <Button size="sm" variant="ghost" onclick={() => (worktree = "")}>{t("newSession.resumeGiveUp")}</Button>
+      {/if}
       <Spacer />
       {#if freshness !== ""}
         <Text size="xs" tone="di">{freshness}</Text>
@@ -426,13 +435,15 @@ function onPromptKeydown(event: KeyboardEvent) {
     </PromptFrame>
     <Stack direction="row" gap={0} align="center" wrap paddingCss={modelMenuOpen ? "var(--model-menu-room) 0 0" : "var(--space-14) 0 0"}>
       <GatewayPicker bind:value={gateways} gateways={gatewayChoices} />
-      <ChoicePicker
-        bind:value={() => (shared ? "shared" : "worktree"), (place) => { shared = place === "shared"; }}
-        label={t("newSession.isolation")}
-        options={isolationOptions}
-        icon={FolderTree}
-        showLabel
-      />
+      {#if worktree === ""}
+        <ChoicePicker
+          bind:value={() => (shared ? "shared" : "worktree"), (place) => { shared = place === "shared"; }}
+          label={t("newSession.isolation")}
+          options={isolationOptions}
+          icon={FolderTree}
+          showLabel
+        />
+      {/if}
       {#if projectRow.reviewer !== undefined}
         <OptionNote
           glyph={UsersRound}

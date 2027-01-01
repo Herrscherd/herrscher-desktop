@@ -43,6 +43,7 @@ export interface SessionDraft {
   shared: boolean;
   host: string;
   gateways: string[];
+  worktree: string;
 }
 
 export type SessionForm = Partial<Omit<SessionDraft, "acceptsBranchName">>;
@@ -114,6 +115,7 @@ export function appSessionDraft(
     shared: false,
     host: "",
     gateways: [],
+    worktree: "",
   };
 }
 
@@ -127,11 +129,17 @@ export function withProject(draft: SessionDraft, project: string): SessionDraft 
     return { ...draft, project };
   }
   const branch = draft.branch?.origin === "typed" ? draft.branch : null;
-  return { ...draft, project, base: "", branch };
+  return { ...draft, project, base: "", branch, worktree: "" };
+}
+
+export function resumedWorktreeOf(draft: SessionDraft): string {
+  return draft.worktree.trim();
 }
 
 function namedBranchOf(draft: SessionDraft): string {
-  return draft.shared || draft.branch === null ? "" : draft.branch.name;
+  return draft.shared || draft.branch === null || resumedWorktreeOf(draft) !== ""
+    ? ""
+    : draft.branch.name;
 }
 
 export function canLaunch(draft: SessionDraft): boolean {
@@ -230,10 +238,12 @@ export function sessionCreation(name: string, draft: SessionDraft): SessionCreat
 
 function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
   const host = draft.host.trim();
+  const resumed = resumedWorktreeOf(draft);
   return callOf(sessionCreate, {
     name,
     project: draft.project.trim(),
-    base: orAbsent(draft.base.trim()),
+    worktree: orAbsent(resumed),
+    base: resumed === "" ? orAbsent(draft.base.trim()) : undefined,
     branch: orAbsent(namedBranchOf(draft)),
     model: draft.model?.id,
     vendor: draft.model?.vendor,
@@ -241,8 +251,8 @@ function sessionCreateCall(name: string, draft: SessionDraft): VerbCall {
     account: orAbsent(draft.account),
     agent: orAbsent(draft.agent),
     approvals: draft.approvals,
-    shared: draft.shared,
-    host: host !== "" && host !== localHostName ? host : undefined,
+    shared: resumed === "" && draft.shared,
+    host: resumed === "" && host !== "" && host !== localHostName ? host : undefined,
     gateways: draft.gateways.length > 0 ? draft.gateways : undefined,
     "cost-cap": parseAmountInput(draft.costCap) ?? undefined,
   });

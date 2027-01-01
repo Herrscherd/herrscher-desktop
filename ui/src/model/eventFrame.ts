@@ -341,7 +341,7 @@ function menuOf(value: unknown): MenuPayload | null {
   };
 }
 
-function turnSummaryOf(value: unknown): TurnSummary | null {
+export function turnSummaryOf(value: unknown): TurnSummary | null {
   if (!isRow(value)) {
     return null;
   }
