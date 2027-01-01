@@ -81,7 +81,7 @@ function confirm(item: SharedItem) {
         </LogoTile>
         <Text size="md" tone="fg" >{teamLine(item)}</Text>
       {:else}
-        <Monogram letter={brandInitial(item.target.name)} size="xs" tone="avatar" />
+        <Monogram letter={brandInitial(item.target.name)} size="xxs" tone="avatar" tint="var(--lbl)" ring={false} />
         <Text size="md" tone="fg" >{item.target.name}</Text>
       {/if}
     </Stack>
