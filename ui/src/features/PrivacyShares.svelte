@@ -40,7 +40,7 @@ function confirm(item: SharedItem) {
 
 {#snippet shareCell(item: SharedItem, key: string)}
   {#if key === "shared"}
-    <Stack direction="column" gap={1}>
+    <Stack direction="column" gap={0}>
       <Text size="md" tone="fg" truncate>{item.name}</Text>
       <Text size="caption" tone="di" truncate>{t(shareKindKey(item.kind))}, {t(shareLevelKey(item.level))}</Text>
     </Stack>
@@ -64,6 +64,8 @@ function confirm(item: SharedItem) {
       fid="privacy-shares"
       label={t("privacy.shares.tableLabel")}
       compactMaxWidth={560}
+      rowHeight={38}
+      tightRows
       {columns}
       rows={items}
       rowKey={(item) => item.id}
