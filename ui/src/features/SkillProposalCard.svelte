@@ -69,7 +69,7 @@ const summary = $derived.by(() => {
     </Stack>
   {/if}
   {#if summary !== ""}
-    <Stack direction="row" gap={2} align="center" minHeight="var(--space-32)" paddingCss="0 var(--space-14)" divided>
+    <Stack direction="row" gap={2} align="center" minHeight="var(--space-32)" paddingCss="var(--space-4) var(--space-14)" divided>
       <Text size="caption" tone="di" grow>{summary}</Text>
       <Button variant="plain" size="sm" onclick={ondiff}><Text size="caption" tone="title" wrap="nowrap">{t("skills.diff.open")}</Text></Button>
     </Stack>

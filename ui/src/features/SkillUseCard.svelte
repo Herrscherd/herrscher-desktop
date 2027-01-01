@@ -65,7 +65,7 @@ function agentHint(agent: string): string {
       <Monogram glyph={MessageBubble} glyphSize={13} size="row" tone="avatar" />
       <Stack direction="column" grow>
         <Text size="md" tone="tx" leading="tight">{t("mcp.available.defaults")}</Text>
-        <Text size="caption" tone="di" leading="tight" truncate>{conditionText(byDefault?.condition ?? "") || t(byDefault === undefined ? "skills.use.defaultsOff" : "skills.use.defaultsOn")}</Text>
+        <Text size="caption" tone="di" leading="tight" wrap="words">{conditionText(byDefault?.condition ?? "") || t(byDefault === undefined ? "skills.use.defaultsOff" : "skills.use.defaultsOn")}</Text>
       </Stack>
       <Switch
         checked={byDefault !== undefined}
@@ -81,7 +81,7 @@ function agentHint(agent: string): string {
         <Stack direction="column" grow>
           <Text size="md" tone="tx" leading="tight" truncate>{agent.name}</Text>
           {#if hint !== ""}
-            <Text size="caption" tone="di" leading="tight" truncate>{hint}</Text>
+            <Text size="caption" tone="di" leading="tight" wrap="words">{hint}</Text>
           {/if}
         </Stack>
         <Switch
