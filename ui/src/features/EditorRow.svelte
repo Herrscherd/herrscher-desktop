@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Button, Chip, Code, Copy, Download, Ellipsis, IconButton, LogoTile, Stack, Text } from "../lib/ui";
+import { Button, Chip, Copy, Download, Ellipsis, IconButton, LogoTile, Stack, Text } from "../lib/ui";
 import { type Editor, type EditorLead, editorLead } from "../model/editors";
 import BrandMark from "./BrandMark.svelte";
 
@@ -81,7 +81,11 @@ async function copySnippet(snippet: string) {
     </Stack>
     {#if lead?.key === "editors.row.snippet"}
       {@const [before, after] = aroundValue(leadText(lead), lead.snippet)}
-      <Text size="xs" tone="di" truncate>{before}<Code>{lead.snippet}</Code>{after}</Text>
+      <Stack direction="row" align="baseline" gapCss="0">
+        <Text size="xs" tone="di" truncate>{before}</Text>
+        <Text size="xs" tone="di" mono truncate>{lead.snippet}</Text>
+        <Text size="xs" tone="di" truncate>{after}</Text>
+      </Stack>
     {:else if lead !== null}
       <Text size="xs" tone="di" truncate>{leadText(lead)}</Text>
     {/if}

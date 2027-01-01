@@ -2831,7 +2831,7 @@ const maquetteEditors = [
     extension: { name: "herrscher", version: "0.4.2" },
     capabilities: ["panel", "diffs", "approvals"],
   },
-  { id: "zed", name: "Zed", state: "connected", default: false, protocol: "acp" },
+  { id: "zed", name: "Zed", state: "connected", default: false, protocol: "ACP" },
   {
     id: "jetbrains",
     name: "JetBrains",

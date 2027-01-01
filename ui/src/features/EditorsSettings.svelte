@@ -98,7 +98,7 @@ const busy = $derived(write.busy !== null);
   />
 {/snippet}
 
-<SettingsPage title={t("settings.nav.editors")} description={t("editors.description")}>
+<SettingsPage title={t("settings.nav.editors")} description={t("editors.description")} headGapCss="var(--space-16)">
   {#snippet actions()}
     <Button variant="outline" size="sm" label={t("editors.redetect")} icon={RefreshCw} disabled={!daemonOnline || busy} onclick={() => void redetect()}>{t("editors.redetect")}</Button>
   {/snippet}
@@ -126,8 +126,8 @@ const busy = $derived(write.busy !== null);
     <DaemonSection resource={settings} loadingKey="editors.settings.unknown" offlineKey="editors.settings.unknown">
       {#snippet content(current)}
         {#key revision}
-          <Card>
-            <SettingRow wrap title={t("editors.openWith.title")} description={t("editors.openWith.description")} figure="session.go:142" problem={problemOf("openWith")} problemId="editor-open-with-problem">
+          <Card bare clip>
+            <SettingRow wrap title={t("editors.openWith.title")} description={t("editors.openWith.description")} figure="session.go:142" figureMono problem={problemOf("openWith")} problemId="editor-open-with-problem">
               {#snippet control()}
                 {@render openWithControl(current, editors.value ?? [])}
               {/snippet}
@@ -147,7 +147,7 @@ const busy = $derived(write.busy !== null);
     <DaemonSection resource={settings} loadingKey="editors.settings.unknown" offlineKey="editors.settings.unknown">
       {#snippet content(current)}
         {#key revision}
-          <Card>
+          <Card bare clip>
             <SettingRow wrap title={t("editors.selection.title")} description={t("editors.selection.description")}>
               {#snippet control()}
                 <Stack direction="row" align="center" gapCss="var(--space-4)">
