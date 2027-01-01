@@ -4,6 +4,7 @@ import {
   clockOfDay,
   clockReading,
   datedClock,
+  dayClock,
   durationText,
   elapsedSince,
   elapsedText,
@@ -34,6 +35,18 @@ describe("datedClock", () => {
     [new Date(2026, 11, 4, 14, 3), "4 décembre à 14:03"],
   ])("names the day of %s", (instant, shown) => {
     expect(datedClock(instant.getTime(), now, "fr", t)).toBe(shown);
+  });
+});
+
+describe("dayClock", () => {
+  const t = translator("fr");
+
+  it.each([
+    [new Date(2026, 11, 6, 14, 2), "14:02"],
+    [new Date(2026, 11, 5, 23, 55), "hier"],
+    [new Date(2026, 11, 3, 14, 3), "3 déc."],
+  ])("writes the short day of %s", (instant, shown) => {
+    expect(dayClock(instant.getTime(), now, "fr", t)).toBe(shown);
   });
 });
 
