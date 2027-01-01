@@ -8,8 +8,10 @@ import {
   moveFacts,
   parseMoveForecast,
   sessionMoveCall,
+  sessionsMovableTo,
 } from "./hostMove";
 import { type HostRow, localHost } from "./hosts";
+import type { Session } from "./sessions";
 
 const t = translator("fr");
 
@@ -91,4 +93,16 @@ it("counts the sessions of a host against its limit", () => {
   expect(hostLine(host("a", { maxSessions: 4 }), 2, "fr", t)).toBe(
     t("move.sessionsOf", { count: 2, limit: 4 }),
   );
+});
+
+describe("sessionsMovableTo", () => {
+  it("leaves out archived sessions and those already there", () => {
+    const sessions = [
+      { name: "here", host: "", status: "running" },
+      { name: "there", host: "build1", status: "running" },
+      { name: "gone", host: "", status: "archived" },
+    ] as Session[];
+    expect(sessionsMovableTo(sessions, "build1").map(({ name }) => name)).toEqual(["here"]);
+    expect(sessionsMovableTo(sessions, "").map(({ name }) => name)).toEqual(["there"]);
+  });
 });

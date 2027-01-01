@@ -121,6 +121,13 @@ describe("parseHostRows", () => {
         startAt: null,
         startable: false,
         startSeconds: null,
+        system: "",
+        guards: [],
+        transports: [],
+        container: false,
+        disposable: false,
+        providers: [],
+        limits: null,
       },
     ]);
   });
@@ -173,6 +180,13 @@ describe("parseHostRows", () => {
         startAt: null,
         startable: false,
         startSeconds: null,
+        system: "",
+        guards: [],
+        transports: [],
+        container: false,
+        disposable: false,
+        providers: [],
+        limits: null,
       },
     ]);
   });
@@ -281,7 +295,8 @@ describe("hostPresence", () => {
 });
 
 describe("hostFacts", () => {
-  const facts = (host: Partial<HostRow>) => hostFacts(remote(host), "fr", translator("fr"));
+  const facts = (host: Partial<HostRow>) =>
+    hostFacts(remote(host), "fr", translator("fr")).replace(/\s/g, " ");
 
   it("names the address, the cores and the memory of a remote host", () => {
     expect(facts({ cores: 32, memoryBytes: 64 * 1024 ** 3 })).toBe(
