@@ -23,7 +23,7 @@ interface Props {
   label: string;
   actions: MenuAction[];
   size?: "sm" | "md";
-  glyphSize?: 14 | undefined;
+  glyphSize?: 14 | 15 | undefined;
   width?: number;
   open?: boolean;
   refusal?: string | null;
