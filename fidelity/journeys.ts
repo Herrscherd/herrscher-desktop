@@ -70,6 +70,10 @@ function mentionPanel(page: Page) {
   return page.locator('[data-fid="mention-panel"]');
 }
 
+function filePanel(page: Page) {
+  return page.locator('[data-fid="file-panel"]');
+}
+
 function message(page: Page) {
   return page.locator("textarea[aria-autocomplete]");
 }
@@ -1522,6 +1526,72 @@ const journeys: Journey[] = [
       await seen(page, "Aucune issue ni pull request ne correspond.");
       await page.keyboard.press("Escape");
       await panel.waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "un @ ouvre les fichiers de la session, la suite filtre et Entrée insère le chemin",
+    async (page) => {
+      await open(page, "MainMention");
+      await message(page).fill("@");
+      await filePanel(page).waitFor({ state: "visible" });
+      await page.locator('[data-fid="file-0"]').waitFor();
+      await page.keyboard.type("sch");
+      await seen(page, "core/contracts/schema.go");
+      await page.locator('[data-fid="file-1"]').waitFor({ state: "detached" });
+      await page.keyboard.press("Enter");
+      await filePanel(page).waitFor({ state: "detached" });
+      await holds(page, "@core/contracts/schema.go ");
+    },
+  ],
+  [
+    "un @ se choisit à la souris, la saisie continue après lui",
+    async (page) => {
+      await open(page, "MainMention");
+      await message(page).fill("@");
+      await page.locator('[data-fid="file-2"]').hover();
+      await page.locator('[data-fid="file-2"]').click();
+      await filePanel(page).waitFor({ state: "detached" });
+      await page.keyboard.type("merci");
+      await holds(page, "@docs/protocol.md merci");
+    },
+  ],
+  [
+    "un @ sans fichier le dit et ne propose aucune ligne à choisir",
+    async (page) => {
+      await open(page, "MainMention");
+      await message(page).fill("@zzz");
+      await seen(page, "Aucun fichier ne correspond.");
+      await page.locator('[data-fid="file-0"]').waitFor({ state: "detached" });
+      await holds(page, "@zzz");
+    },
+  ],
+  [
+    "Échap referme le menu @ et la suite tapée ne le rouvre pas, un nouveau @ oui",
+    async (page) => {
+      await open(page, "MainMention");
+      await message(page).fill("@");
+      await filePanel(page).waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await filePanel(page).waitFor({ state: "detached" });
+      await page.keyboard.type("s");
+      await holds(page, "@s");
+      await filePanel(page).waitFor({ state: "detached" });
+      await page.keyboard.type(" @");
+      await filePanel(page).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "# et @ dans le même message ouvrent chacun leur menu, un seul à la fois",
+    async (page) => {
+      await open(page, "MainMention");
+      await message(page).fill("@sch");
+      await page.locator('[data-fid="file-0"]').waitFor();
+      await page.keyboard.press("Enter");
+      await holds(page, "@core/contracts/schema.go ");
+      await page.keyboard.type("#zzz");
+      await mentionPanel(page).waitFor({ state: "visible" });
+      await filePanel(page).waitFor({ state: "detached" });
+      await seen(page, "Aucune issue ni pull request ne correspond.");
     },
   ],
   [
