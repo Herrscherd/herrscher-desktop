@@ -267,6 +267,15 @@ export function resumesHere(row: WorktreeRow): boolean {
   return row.host === "";
 }
 
+export function worktreeNameOf(path: string): string {
+  return (
+    path
+      .split("/")
+      .filter((segment) => segment !== "")
+      .at(-1) ?? path
+  );
+}
+
 export function worktreeDraft(row: WorktreeRow, project: string): SessionForm {
   return { project, worktree: row.path };
 }

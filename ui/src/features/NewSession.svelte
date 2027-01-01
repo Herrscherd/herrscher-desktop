@@ -62,7 +62,7 @@ import { titleOf } from "../model/sessions";
 import { offeredSkills, type SkillOption } from "../model/skills";
 import { agoText } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
-import { withoutRemote } from "../model/worktrees";
+import { withoutRemote, worktreeNameOf } from "../model/worktrees";
 import { callFailure, type VerbCall } from "../verbs/call";
 import AgentPicker from "./AgentPicker.svelte";
 import AttachedFiles from "./AttachedFiles.svelte";
@@ -356,7 +356,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           }}
         />
       {:else}
-        <OptionNote glyph={FolderTree} label={t("newSession.resumeWorktree")} value={worktree} />
+        <OptionNote glyph={FolderTree} label={t("newSession.resumeWorktree")} value={worktreeNameOf(worktree)} title={worktree} />
         <Button size="sm" variant="ghost" onclick={() => (worktree = "")}>{t("newSession.resumeGiveUp")}</Button>
       {/if}
       <Spacer />

@@ -1460,6 +1460,40 @@ describe("Workspace notifications", () => {
     expect(workspace.toast).toBeNull();
   });
 
+  it("keeps an announcement missed during an outage unread and silent when the feed comes back", async () => {
+    const checksRed = (check: string, at: string) => ({
+      session: sessionName,
+      at,
+      notice: {
+        code: 128,
+        args: [
+          { name: "Name", kind: 1, value: sessionName },
+          { name: "Number", kind: 1, value: "286" },
+          { name: "Check", kind: 1, value: check },
+          { name: "Failed", kind: 1, value: "1" },
+          { name: "Total", kind: 1, value: "412" },
+        ],
+      },
+    });
+    const listedBefore = checksRed("lint", "2026-12-07T14:00:00Z");
+    const missed = checksRed("fmt", "2026-12-07T14:05:00Z");
+    scriptedReplies.notice = replyWith(JSON.stringify([listedBefore]));
+    await workspace.refresh();
+    const seenBefore = workspace.notifications.map((item) => item.key);
+    expect(seenBefore).toHaveLength(1);
+    expect(workspace.readKeys.has(seenBefore[0] ?? "")).toBe(true);
+    appFollows[0]?.end({ kind: "failed", code: "stream_ended", detail: "" });
+    await vi.advanceTimersByTimeAsync(0);
+    scriptedReplies.notice = replyWith(JSON.stringify([listedBefore, missed]));
+    await workspace.reconnect();
+    const announced = workspace.notifications.filter((item) => !seenBefore.includes(item.key));
+    expect(announced.map((item) => item.kind)).toEqual(["checksRed"]);
+    expect(announced.map((item) => workspace.readKeys.has(item.key))).toEqual([false]);
+    expect(workspace.notifications).toHaveLength(2);
+    expect(workspace.toast).toBeNull();
+    expect(sound.playNoticeSound).not.toHaveBeenCalled();
+  });
+
   describe("app-wide feed", () => {
     const prMerged = (number: string, session: string, seq: number) => ({
       t: "notice",

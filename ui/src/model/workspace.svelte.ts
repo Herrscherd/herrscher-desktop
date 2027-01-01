@@ -290,6 +290,7 @@ export class Workspace {
   #received = $state.raw<readonly Notification[]>([]);
   #past = $state.raw<readonly Notification[]>([]);
   #pastStale = true;
+  #pastLoaded = false;
   #shownConversation = $state<string | null>(null);
 
   readonly selected = $derived(
@@ -1280,10 +1281,13 @@ export class Workspace {
       (item) => !this.#received.some((received) => sameAnnouncement(received, item)),
     );
     this.#past = past;
-    this.readKeys = markRead(
-      this.readKeys,
-      past.map(({ key }) => key),
-    );
+    if (!this.#pastLoaded) {
+      this.readKeys = markRead(
+        this.readKeys,
+        past.map(({ key }) => key),
+      );
+      this.#pastLoaded = true;
+    }
     this.#pastStale = false;
   }
 

@@ -81,7 +81,7 @@ describe("the past announcements of notice list", () => {
       failed: 1,
       total: 412,
       at: atMs,
-      key: `sessionNotice:fix-auth:past:${atMs}`,
+      key: `sessionNotice:fix-auth:past:${atMs}:128:fix-auth|286|lint|1|412`,
     });
   });
 
@@ -106,5 +106,27 @@ describe("sameAnnouncement", () => {
     expect(
       sameAnnouncement(live, { ...live, key: "live:1", at: atMs, number: "287" } as Notification),
     ).toBe(false);
+  });
+});
+
+describe("past announcements of one session within the same second", () => {
+  it("keeps two different notices of that session, even at the same instant", () => {
+    const fallback = {
+      code: 107,
+      args: [
+        { name: "FallbackVendor", kind: 1, value: "openai" },
+        { name: "Vendor", kind: 1, value: "anthropic" },
+      ],
+    };
+    const items = pastNotificationsOf(
+      parsePastAnnouncements(
+        listed(
+          { session: "fix-auth", at, notice: checksRed.notice },
+          { session: "fix-auth", at, notice: fallback },
+        ),
+      ) ?? [],
+    );
+    expect(items.map((item) => item.key)).toHaveLength(2);
+    expect(new Set(items.map((item) => item.key)).size).toBe(2);
   });
 });

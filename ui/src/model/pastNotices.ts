@@ -46,10 +46,12 @@ export function pastNotificationsOf(announcements: readonly PastAnnouncement[]):
   return announcements.flatMap((announcement) => {
     const tag = `past:${announcement.at}`;
     if (announcement.notice !== null) {
+      const { code, args } = announcement.notice;
+      const seq = `${tag}:${code}:${args.map((arg) => arg.value).join("|")}`;
       const item =
         announcement.session === ""
-          ? fleetNoticeNotificationOf(tag, announcement.notice, announcement.at)
-          : noticeNotificationOf(announcement.session, tag, announcement.notice, announcement.at);
+          ? fleetNoticeNotificationOf(seq, announcement.notice, announcement.at)
+          : noticeNotificationOf(announcement.session, seq, announcement.notice, announcement.at);
       return item === null ? [] : [item];
     }
     return announcement.summary === null

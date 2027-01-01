@@ -19,6 +19,7 @@ import {
   worktreeKey,
   worktreeLocation,
   worktreeMatches,
+  worktreeNameOf,
   worktreeRepos,
   worktreeState,
   worktreeTarget,
@@ -452,5 +453,16 @@ describe("argv", () => {
       "--path=/w/a",
       "--host=vps",
     ]);
+  });
+});
+
+describe("worktreeNameOf", () => {
+  it("keeps the last path segment, ignoring a trailing slash", () => {
+    expect(worktreeNameOf("/home/dev/repos/herrscher-fix-auth")).toBe("herrscher-fix-auth");
+    expect(worktreeNameOf("/home/dev/repos/herrscher-fix-auth/")).toBe("herrscher-fix-auth");
+  });
+
+  it("returns the path itself when it has no segment", () => {
+    expect(worktreeNameOf("/")).toBe("/");
   });
 });
