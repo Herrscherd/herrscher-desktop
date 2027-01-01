@@ -3399,8 +3399,6 @@
   "privacy.figures.shared": "Shared items",
   "privacy.figures.pc": "Open PC access",
   "privacy.figures.publicLinks": "Public links",
-  "privacy.figures.unknownValue": "-",
-  "privacy.figures.unknown": "Unavailable",
   "privacy.figures.none": "none",
   "privacy.figures.sharedWith.one": "with 1 person or team",
   "privacy.figures.sharedWith.many": "with {count} people or teams",

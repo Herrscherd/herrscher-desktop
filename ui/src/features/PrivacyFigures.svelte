@@ -22,9 +22,9 @@ const grants = $derived(settings === null ? null : settings.pcOpen);
     valueSize="stat"
     basisCss="var(--size-150)"
     label={t("privacy.figures.shared")}
-    value={shares === null ? t("privacy.figures.unknownValue") : plainCount(shares.length, language)}
+    value={shares === null ? t("status.unknown") : plainCount(shares.length, language)}
     hint={recipients === null
-      ? t("privacy.figures.unknown")
+      ? undefined
       : t(recipients === 1 ? "privacy.figures.sharedWith.one" : "privacy.figures.sharedWith.many", { count: recipients })}
   />
   <Kpi
@@ -32,9 +32,9 @@ const grants = $derived(settings === null ? null : settings.pcOpen);
     valueSize="stat"
     basisCss="var(--size-150)"
     label={t("privacy.figures.pc")}
-    value={grants === null ? t("privacy.figures.unknownValue") : plainCount(grants.length, language)}
+    value={grants === null ? t("status.unknown") : plainCount(grants.length, language)}
     hint={grants === null
-      ? t("privacy.figures.unknown")
+      ? undefined
       : grants.length === 0
         ? t("privacy.figures.none")
         : grants.map((grant) => t("privacy.figures.grant", { name: grant.name, minutes: grant.minutes })).join(" · ")}
@@ -44,9 +44,9 @@ const grants = $derived(settings === null ? null : settings.pcOpen);
     valueSize="stat"
     basisCss="var(--size-150)"
     label={t("privacy.figures.publicLinks")}
-    value={settings?.publicLinks == null ? t("privacy.figures.unknownValue") : plainCount(settings.publicLinks, language)}
+    value={settings?.publicLinks == null ? t("status.unknown") : plainCount(settings.publicLinks, language)}
     hint={settings?.publicLinks == null
-      ? t("privacy.figures.unknown")
+      ? undefined
       : settings.publicLinks === 0
         ? t("privacy.figures.none")
         : undefined}
