@@ -19,6 +19,7 @@ const grants = $derived(settings === null ? null : settings.pcOpen);
 <Stack direction="row" gapCss="var(--space-12)" wrap>
   <Kpi
     dense="roomy"
+    wrapHint
     valueSize="stat"
     basisCss="var(--size-150)"
     label={t("privacy.figures.shared")}
@@ -29,6 +30,7 @@ const grants = $derived(settings === null ? null : settings.pcOpen);
   />
   <Kpi
     dense="roomy"
+    wrapHint
     valueSize="stat"
     basisCss="var(--size-150)"
     label={t("privacy.figures.pc")}
@@ -41,6 +43,7 @@ const grants = $derived(settings === null ? null : settings.pcOpen);
   />
   <Kpi
     dense="roomy"
+    wrapHint
     valueSize="stat"
     basisCss="var(--size-150)"
     label={t("privacy.figures.publicLinks")}

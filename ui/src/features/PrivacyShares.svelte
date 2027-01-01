@@ -69,8 +69,8 @@ function confirm(item: SharedItem) {
         {/if}
       </LogoTile>
       <Stack direction="column" gap={0}>
-        <Text size="md" tone="fg" truncate>{sharedTitle(item)}</Text>
-        <Text size="caption" tone="di" truncate>{t(shareKindKey(item.kind))}, {t(shareLevelKey(item.level))}</Text>
+        <Text size="md" tone="fg" >{sharedTitle(item)}</Text>
+        <Text size="caption" tone="di" >{t(shareKindKey(item.kind))}, {t(shareLevelKey(item.level))}</Text>
       </Stack>
     </Stack>
   {:else if key === "target"}
@@ -79,14 +79,14 @@ function confirm(item: SharedItem) {
         <LogoTile size={24}>
           <Icon glyph={nativeIcons.users} size={13} strokeTone="mu" />
         </LogoTile>
-        <Text size="md" tone="fg" truncate>{teamLine(item)}</Text>
+        <Text size="md" tone="fg" >{teamLine(item)}</Text>
       {:else}
         <Monogram letter={brandInitial(item.target.name)} size="xs" tone="avatar" />
-        <Text size="md" tone="fg" truncate>{item.target.name}</Text>
+        <Text size="md" tone="fg" >{item.target.name}</Text>
       {/if}
     </Stack>
   {:else if key === "since"}
-    <Text size="md" tone="di" truncate title={item.since === null ? undefined : formatDateTime(language, item.since)}>{item.since === null ? "" : dayClock(item.since, Date.now(), language, t)}</Text>
+    <Text size="md" tone="di" title={item.since === null ? undefined : formatDateTime(language, item.since)}>{item.since === null ? "" : dayClock(item.since, Date.now(), language, t)}</Text>
   {:else if confirming === item.id}
     <Stack direction="column" gap={1} align="end">
       <Button variant="danger" size="sm" label={t("privacy.shares.confirmNamed", { name: item.name, person: item.target.name })} disabled={removing !== null} onclick={() => confirm(item)}>{t("privacy.shares.confirm")}</Button>
@@ -102,6 +102,7 @@ function confirm(item: SharedItem) {
     <DataTable
       label={t("privacy.shares.tableLabel")}
       compactMaxWidth={560}
+      compactWrap
       rowHeight={38}
       tightRows
       {columns}

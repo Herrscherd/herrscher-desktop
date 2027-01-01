@@ -15,8 +15,8 @@ let { events, denied, unreadable }: Props = $props();
 const { language, t } = useLocale();
 
 const columns = $derived<DataColumn[]>([
-  { key: "when", label: t("privacy.journal.col.when"), width: "16%" },
-  { key: "event", label: t("privacy.journal.col.event"), width: "84%" },
+  { key: "when", label: t("privacy.journal.col.when"), width: "16%", compactWidth: "28%" },
+  { key: "event", label: t("privacy.journal.col.event"), width: "84%", compactWidth: "72%" },
 ]);
 
 function who(event: AccessEvent): string {
@@ -35,9 +35,9 @@ function sentence(event: AccessEvent): string {
 
 {#snippet journalCell(event: AccessEvent, key: string)}
   {#if key === "when"}
-    <Text size="md" tone="di" truncate>{event.time === null ? "" : dayClock(event.time, Date.now(), language, t)}</Text>
+    <Text size="md" tone="di" wrap="nowrap">{event.time === null ? "" : dayClock(event.time, Date.now(), language, t)}</Text>
   {:else}
-    <Text size="md" tone="tx" truncate title={sentence(event)}>{sentence(event)}</Text>
+    <Text size="md" tone="tx">{sentence(event)}</Text>
   {/if}
 {/snippet}
 
@@ -53,6 +53,7 @@ function sentence(event: AccessEvent): string {
       label={t("privacy.journal.tableLabel")}
       rowHeight={38}
       tightRows
+      compactWrap
       {columns}
       rows={events}
       rowKey={(event) => `${event.time}|${event.person}|${event.event}|${event.subject}`}

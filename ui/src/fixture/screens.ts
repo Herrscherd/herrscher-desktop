@@ -2705,6 +2705,7 @@ function memorySettingsScreen({
 interface PrivacySettingsDemo {
   shares?: unknown[];
   journal?: unknown[];
+  offline?: boolean;
 }
 
 const maquettePrivacySettings = {
@@ -2770,13 +2771,31 @@ const maquettePrivacyJournal = [
   },
 ];
 
+const privacyCommands = [
+  "privacy show --json",
+  "privacy shares --json",
+  "privacy journal --json",
+  "connection list --shared --json",
+  "connection list --json",
+];
+
+function privacyReplies(shares: unknown[], journal: unknown[]): Record<string, string> {
+  return {
+    "privacy show --json": JSON.stringify(maquettePrivacySettings),
+    "privacy shares --json": JSON.stringify(shares),
+    "privacy journal --json": JSON.stringify(journal),
+  };
+}
+
 function privacySettingsScreen({
   shares = maquettePrivacyShares,
   journal = maquettePrivacyJournal,
+  offline = false,
 }: PrivacySettingsDemo = {}): FixtureScreen {
   return {
     kind: "section",
     section: "privacy",
+    refused: offline ? privacyCommands : undefined,
     replies: {
       ...pageReplies({ ...pageBasis, replies: shellReplies }),
       "health --json": healthReply(pageBasis, settingsGateways),
@@ -2785,9 +2804,7 @@ function privacySettingsScreen({
         ...fleetBrands,
         brandBundle("github", githubMark),
       ]),
-      "privacy show --json": JSON.stringify(maquettePrivacySettings),
-      "privacy shares --json": JSON.stringify(shares),
-      "privacy journal --json": JSON.stringify(journal),
+      ...privacyReplies(shares, journal),
     },
   };
 }
@@ -3149,10 +3166,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   ReglagesConfidentialite: privacySettingsScreen(),
   ReglagesConfidentialiteVide: privacySettingsScreen({ shares: [], journal: [] }),
-  ReglagesConfidentialiteHorsLigne: {
-    ...privacySettingsScreen(),
-    repliesOnceReleased: daemonGone,
-  },
+  ReglagesConfidentialiteHorsLigne: privacySettingsScreen({ offline: true }),
   ReglagesMCP: mcpSettingsScreen(mcpRegistry, mcpPlugins),
   ReglagesMCPVide: mcpSettingsScreen([], {
     ...mcpNoWeightReplies,
