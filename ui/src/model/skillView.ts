@@ -109,17 +109,19 @@ export function skillMark(skill: LibrarySkill, proposal: SkillProposal | null): 
   if (!isInLibrary(skill)) {
     return { kind: skill.offered ? "installed" : "withheld" };
   }
-  return { kind: skill.ownedBy?.kind === "me" ? "private" : "current" };
+  return { kind: isMine(skill) ? "private" : "current" };
 }
 
-export function ownerText(owner: SkillOwner, t: Translate): string {
-  return owner.kind === "me"
-    ? t("skills.owner.me")
-    : t(`skills.owner.${owner.kind}`, { name: owner.name });
+export function ownerText({ kind, name }: SkillOwner, t: Translate): string {
+  return kind === "me" ? t("skills.owner.me") : t(`skills.owner.${kind}`, { name });
 }
 
 export function versionText(version: number, t: Translate): string {
   return t("skills.version", { version });
+}
+
+function isMine(skill: LibrarySkill): boolean {
+  return skill.ownedBy?.kind === "me";
 }
 
 function learnedPlace(skill: LibrarySkill, t: Translate): string[] {
@@ -137,7 +139,7 @@ function ownedPlace(skill: LibrarySkill, owner: SkillOwner, t: Translate): strin
   const known = [
     from?.kind === "repo" ? t("skills.place.repo", { name: shownOrigin(from.name) }) : "",
     host === "" ? "" : t("skills.place.editedOn", { host }),
-    owner.kind === "me" && skill.neverShared ? t("skills.place.neverShared") : "",
+    isMine(skill) && skill.neverShared ? t("skills.place.neverShared") : "",
   ].filter((part) => part !== "");
   const version = skill.version === null ? "" : versionText(skill.version, t);
   return [ownerText(owner, t), ...(known.length > 0 ? known : [version])];
@@ -196,7 +198,7 @@ export function libraryFigures(board: SkillBoard): LibraryFigures {
   const { skills } = board.shelf;
   const count = (test: (skill: LibrarySkill) => boolean) => skills.filter(test).length;
   const org = count((skill) => skill.ownedBy?.kind === "org");
-  const mine = count((skill) => skill.ownedBy?.kind === "me");
+  const mine = count(isMine);
   const others = count((skill) => skill.ownedBy?.kind === "person");
   const project = count((skill) => skill.ownedBy?.kind === "project");
   const learned = count(isLearned);
@@ -301,11 +303,11 @@ export function shownSkill(
 
 const signTints: Record<SignHue, ColorToken> = {
   amber: "var(--hue-amber-soft)",
-  blue: "var(--info-soft)",
-  green: "var(--ok-soft)",
-  violet: "var(--agent-soft)",
+  sky: "var(--info-soft)",
+  mint: "var(--ok-soft)",
+  iris: "var(--agent-soft)",
   neutral: "var(--title)",
-  fuchsia: "var(--hue-fuchsia-soft)",
+  rose: "var(--hue-fuchsia-soft)",
 };
 
 export function signTint({ label, sign }: LibrarySkill): ColorToken {

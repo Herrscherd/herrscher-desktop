@@ -93,7 +93,7 @@ const readOnlySkill = librarySkill({
   uses: usedBy("Pixel"),
   source: "plugin",
   extra: {
-    sign: { initials: "PX", hue: "violet" },
+    sign: { initials: "PX", hue: "iris" },
     provenance: { kind: "plugin", name: "herrscher-pixellab-backend" },
   },
 });
@@ -112,7 +112,7 @@ function learnedSkill(label: string, agent: string, project: string, description
     path: `agents/${agent}/skills/${label}`,
     offered: true,
     provenance: { kind: "memory", name: project },
-    sign: { initials: "BF", hue: "fuchsia" },
+    sign: { initials: "BF", hue: "rose" },
   };
 }
 
@@ -125,7 +125,7 @@ const shelvedSkills = [
     version: 9,
     tokens: 110,
     uses: usedBy(...skillAgentNames),
-    extra: { sign: { hue: "blue" } },
+    extra: { sign: { hue: "sky" } },
   }),
   librarySkill({
     name: "herrscher-release",
@@ -135,7 +135,7 @@ const shelvedSkills = [
     tokens: 74,
     uses: usedBy("Companion"),
     extra: {
-      sign: { hue: "green" },
+      sign: { hue: "mint" },
       copies: [
         {
           name: "herrscher-release",

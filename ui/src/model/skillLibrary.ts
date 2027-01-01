@@ -35,7 +35,7 @@ export interface SkillCopy {
   host: string;
 }
 
-export const signHues = ["amber", "blue", "green", "violet", "neutral", "fuchsia"] as const;
+export const signHues = ["amber", "sky", "mint", "iris", "neutral", "rose"] as const;
 export type SignHue = (typeof signHues)[number];
 
 export interface SkillSign {
@@ -74,8 +74,8 @@ export function parseOwner(label: string): SkillOwner | null {
   return kind === null || (kind !== "me" && name === "") ? null : { kind, name };
 }
 
-export function ownerLabel(owner: SkillOwner): string {
-  return owner.kind === "me" ? owner.kind : `${owner.kind}:${owner.name}`;
+export function ownerLabel({ kind, name }: SkillOwner): string {
+  return kind === "me" ? kind : `${kind}:${name}`;
 }
 
 export function rowsOf(row: Row, key: string): Row[] {
