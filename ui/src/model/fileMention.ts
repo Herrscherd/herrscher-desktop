@@ -38,6 +38,10 @@ export function fileDraftAt(text: string, caret: number): FileDraft | null {
   };
 }
 
+export function holdsQuery(path: string, query: string): boolean {
+  return path.toLocaleLowerCase().includes(query.toLocaleLowerCase());
+}
+
 export function fileToken(path: string): string {
   return `@${path}`;
 }

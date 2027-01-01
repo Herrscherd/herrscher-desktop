@@ -91,17 +91,51 @@ describe("the file menu", () => {
 
   it("drops an answer that arrives after a newer keystroke", async () => {
     const slow = deferred<CommandOutcome>();
-    daemon.runCommand.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(answer(["fresh.ts"]));
+    daemon.runCommand
+      .mockReturnValueOnce(slow.promise)
+      .mockResolvedValueOnce(answer(["abfresh.ts"]));
     const { type, files } = fixture("");
 
     type("@a");
     await settle();
     type("@ab");
     await settle();
-    slow.resolve(answer(["stale.ts"]));
+    slow.resolve(answer(["abstale.ts"]));
     await settle();
 
-    expect(files.choices).toEqual(["fresh.ts"]);
+    expect(files.choices).toEqual(["abfresh.ts"]);
+  });
+
+  it("never offers a row of the previous query, and Enter waits for the answer", async () => {
+    const slow = deferred<CommandOutcome>();
+    daemon.runCommand
+      .mockResolvedValueOnce(answer(["README.md", "src/app.ts"]))
+      .mockReturnValueOnce(slow.promise);
+    const { type, files, completions, source } = fixture("");
+    type("@");
+    await settle();
+
+    type("@schema");
+    await settle();
+    expect(files.choices).toEqual([]);
+    expect(completions.keydown(keyboard("Enter"))).toBe(true);
+    expect(source.text).toBe("@schema");
+
+    slow.resolve(answer([]));
+    await settle();
+    expect(completions.keydown(keyboard("Enter"))).toBe(false);
+  });
+
+  it("forgets the rows once a path is chosen", async () => {
+    daemon.runCommand.mockResolvedValue(answer(["src/app.ts"]));
+    const { type, files } = fixture("");
+    type("@src");
+    await settle();
+
+    files.choose("src/app.ts");
+    type("@src/app.ts @");
+
+    expect(files.choices).toEqual([]);
   });
 
   it("forgets the rows of the session it left", async () => {

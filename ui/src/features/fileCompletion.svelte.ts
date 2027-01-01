@@ -1,8 +1,14 @@
 import type { Language } from "../i18n";
-import { type FileDraft, fileDraftAt, fileStartAt, fileToken } from "../model/fileMention";
+import {
+  type FileDraft,
+  fileDraftAt,
+  fileStartAt,
+  fileToken,
+  holdsQuery,
+} from "../model/fileMention";
 import type { Session } from "../model/sessions";
 import { type FileClock, FileListing } from "./fileListing.svelte";
-import { TokenCompletion, type TokenSource } from "./tokenCompletion.svelte";
+import { isPlainKey, TokenCompletion, type TokenSource } from "./tokenCompletion.svelte";
 
 export interface FileSource extends TokenSource {
   readonly session: Session;
@@ -11,7 +17,12 @@ export interface FileSource extends TokenSource {
 export class FileCompletion extends TokenCompletion<FileDraft, string> {
   readonly listing: FileListing;
   readonly #source: FileSource;
-  readonly choices = $derived.by(() => (this.draft === null ? [] : this.listing.read.files));
+  readonly choices = $derived.by(() => {
+    const draft = this.draft;
+    return draft === null
+      ? []
+      : this.listing.read.files.filter((path) => holdsQuery(path, draft.query));
+  });
 
   constructor(listId: string, language: Language, source: FileSource, clock?: FileClock) {
     super(listId, source);
@@ -41,6 +52,19 @@ export class FileCompletion extends TokenCompletion<FileDraft, string> {
     if (draft !== null) {
       void this.listing.ask(this.#source.session.name, draft.query);
     }
+  }
+
+  override choose(path: string) {
+    super.choose(path);
+    this.listing.reset();
+  }
+
+  override keydown(event: KeyboardEvent): boolean {
+    return super.keydown(event) || this.#awaitsRows(event);
+  }
+
+  #awaitsRows(event: KeyboardEvent): boolean {
+    return this.open && event.key === "Enter" && isPlainKey(event) && this.listing.read.pending;
   }
 
   override leave() {
