@@ -37,7 +37,7 @@ function sentence(event: AccessEvent): string {
   {#if key === "when"}
     <Text size="md" tone="di" truncate>{event.time === null ? "" : dayClock(event.time, Date.now(), language, t)}</Text>
   {:else}
-    <Text size="md" tone="fg" truncate title={sentence(event)}>{sentence(event)}</Text>
+    <Text size="md" tone="tx" truncate title={sentence(event)}>{sentence(event)}</Text>
   {/if}
 {/snippet}
 

@@ -108,5 +108,13 @@ function openRoute(section: string) {
 
   <PrivacyRequests requests={requests.value ?? []} />
 
-  <Text size="sm" tone="di">{t("privacy.footer.lead")}<Button variant="plain" size="sm" label={t("settings.nav.approvals")} onclick={() => openRoute("approvals")}>{t("settings.nav.approvals")}</Button>{t("privacy.footer.middle")}<Button variant="plain" size="sm" label={t("settings.nav.connections")} onclick={() => openRoute("connections")}>{t("settings.nav.connections")}</Button>{t("privacy.footer.end")}</Text>
+  <div class="footer">
+    <Text as="p" size="sm" tone="di" lineHeight="18px">{t("privacy.footer.lead")}<Button variant="plain" size="sm" label={t("settings.nav.approvals")} onclick={() => openRoute("approvals")}><Text size="sm" tone="fg" wrap="nowrap">{t("settings.nav.approvals")}</Text></Button>{t("privacy.footer.middle")}<Button variant="plain" size="sm" label={t("settings.nav.connections")} onclick={() => openRoute("connections")}><Text size="sm" tone="fg" wrap="nowrap">{t("settings.nav.connections")}</Text></Button>{t("privacy.footer.end")}</Text>
+  </div>
 </SettingsPage>
+
+<style>
+  .footer {
+    margin-top: calc(var(--space-14) - var(--space-22));
+  }
+</style>
