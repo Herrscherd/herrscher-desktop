@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, type DataColumn, DataTable, Icon, LogoTile, Notice, nativeIcons, Stack, Text } from "../lib/ui";
+import { Button, Card, type DataColumn, DataTable, Icon, LogoTile, Monogram, Notice, nativeIcons, Stack, Text } from "../lib/ui";
+import { brandInitial } from "../model/agents";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { type SharedItem, shareKindKey, shareLevelKey } from "../model/privacySettings";
@@ -27,10 +28,10 @@ const columns = $derived<DataColumn[]>([
   { key: "action", label: "", width: "14%", compactWidth: "20%", align: "end" },
 ]);
 
-function targetLine(item: SharedItem): string {
+function teamLine(item: SharedItem): string {
   return item.target.members === null
-    ? item.target.name
-    : t("privacy.shares.withMembers", { name: item.target.name, count: item.target.members });
+    ? t("privacy.shares.team", { name: item.target.name })
+    : t("privacy.shares.teamWithMembers", { name: item.target.name, count: item.target.members });
 }
 
 function sharedTitle(item: SharedItem): string {
@@ -72,7 +73,17 @@ function confirm(item: SharedItem) {
       </Stack>
     </Stack>
   {:else if key === "target"}
-    <Text size="md" tone="fg" truncate>{targetLine(item)}</Text>
+    <Stack direction="row" gap={2} align="center">
+      {#if item.target.kind === "team"}
+        <LogoTile size={24}>
+          <Icon glyph={nativeIcons.users} size={13} strokeTone="mu" />
+        </LogoTile>
+        <Text size="md" tone="fg" truncate>{teamLine(item)}</Text>
+      {:else}
+        <Monogram letter={brandInitial(item.target.name)} size="xs" tone="avatar" />
+        <Text size="md" tone="fg" truncate>{item.target.name}</Text>
+      {/if}
+    </Stack>
   {:else if key === "since"}
     <Text size="md" tone="di" numeric truncate>{item.since === null ? "" : formatDateTime(language, item.since)}</Text>
   {:else if confirming === item.id}
