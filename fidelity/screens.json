@@ -319,6 +319,14 @@
       "ready": "privacy-shares",
       "status": "conforme",
       "maxPixelsDiffering": 46
+    },
+    {
+      "name": "ReglagesEditeurs",
+      "maquette": "design/maquettes/ReglagesEditeurs.dc.html",
+      "route": "/?fixture=ReglagesEditeurs",
+      "ready": "editors-table",
+      "status": "en-cours",
+      "maxPixelsDiffering": 0
     }
   ],
   "boxChecks": [
