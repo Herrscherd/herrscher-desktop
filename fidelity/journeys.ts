@@ -282,6 +282,15 @@ function sendsComment(page: Page) {
   return dialog(page).getByRole("button", { name: "Commenter", exact: true });
 }
 
+async function selects(page: Page, label: string, value: string) {
+  await page.getByLabel(label, { exact: true }).selectOption(value);
+}
+
+async function picksHostAction(page: Page, host: string, action: string) {
+  await button(page, `Actions de ${host}`).click();
+  await button(page, action).click();
+}
+
 async function runsFromPalette(page: Page, words: string) {
   await page.keyboard.press("Control+k");
   await page.keyboard.type(words);
@@ -2051,6 +2060,240 @@ const journeys: Journey[] = [
         throw new Error("un serveur MCP se règle encore hors ligne");
       }
     },
+  ],
+  [
+    "le choix de l'hôte et le déplacement des sessions partent au daemon",
+    async (page) => {
+      await open(page, "ReglagesHotes");
+      await sends(
+        page,
+        () => selects(page, "Hôte par défaut", "build1"),
+        "host placement --default-host=build1",
+      );
+      await page.getByText(/fixture: host placement --default-host/).waitFor({ state: "visible" });
+      await sends(
+        page,
+        () => page.getByRole("radio", { name: "Entre deux tours", exact: true }).click(),
+        "host placement --move=turn",
+      );
+    },
+  ],
+  [
+    "un hôte plein ou hors ligne se règle sur chaque hôte distant",
+    async (page) => {
+      await open(page, "ReglagesHotes");
+      await sends(
+        page,
+        () => selects(page, "Hôte plein ou hors ligne", "wait"),
+        "host set",
+        "--name=build1",
+        "--when-full=wait",
+      );
+    },
+  ],
+  [
+    "chaque plafond part au daemon pour l'hôte affiché, une valeur illisible ne part pas",
+    async (page) => {
+      const sent = sentCommands(page, "host ");
+      await open(page, "ReglagesHotes");
+      await page.getByRole("radio", { name: "build1", exact: true }).click();
+      await seen(page, "Plafonds de build1");
+      const cap = page.getByLabel("Sessions en parallèle", { exact: true });
+      const memory = page.getByLabel("Plafond mémoire par outil", { exact: true });
+      await cap.fill("beaucoup");
+      await cap.blur();
+      await seen(
+        page,
+        "Indique un nombre entier de sessions, ou laisse vide pour ne pas plafonner.",
+      );
+      await memory.fill("beaucoup");
+      await memory.blur();
+      await seen(page, "Indique une quantité de mémoire, par exemple 6 Go.");
+      if (sent.length > 0) {
+        throw new Error("une valeur illisible est partie au daemon");
+      }
+      await cap.fill("3");
+      await sends(page, () => cap.blur(), "host set", "--name=build1", "--max-sessions=3");
+      await memory.fill("8 Go");
+      await sends(
+        page,
+        () => memory.blur(),
+        "host limits",
+        "--name=build1",
+        "--tool-memory=8589934592",
+      );
+      await sends(
+        page,
+        () => page.getByRole("switch", { name: "Un seul outil lourd à la fois" }).click(),
+        "host limits",
+        "--name=build1",
+        "--one-heavy-tool=true",
+      );
+      await sends(
+        page,
+        () => selects(page, "Process tué par le plafond", "retry"),
+        "host limits",
+        "--name=build1",
+        "--on-killed=retry",
+      );
+    },
+  ],
+  [
+    "sans la commande du daemon, un réglage d'hôte dit ce qui manque et n'envoie rien",
+    async (page) => {
+      const sent = sentCommands(page, "host ");
+      await open(page, "ReglagesHotesSansCommande");
+      await selects(page, "Hôte par défaut", "build1");
+      await seen(page, "Ce daemon ne garde pas encore d’hôte par défaut.");
+      await page.getByRole("radio", { name: "Jamais", exact: true }).click();
+      await page.getByText(/^Ce daemon ne garde pas encore ce choix/).waitFor({ state: "visible" });
+      await page.getByRole("switch", { name: "Un seul outil lourd à la fois" }).click();
+      await seen(page, "Ce daemon n’a pas encore de file pour les outils lourds.");
+      await selects(page, "Process tué par le plafond", "warn");
+      await seen(page, "Ce daemon ne règle pas encore la suite d’un process tué.");
+      if (sent.length > 0) {
+        throw new Error(`une commande absente est partie : ${sent[0]}`);
+      }
+    },
+  ],
+  [
+    "une règle donne son hôte à un projet qui n'en a pas",
+    async (page) => {
+      await open(page, "ReglagesHotes");
+      await button(page, "Ajouter une règle").click();
+      const offered = dialog(page).getByLabel("Projet", { exact: true });
+      if ((await offered.textContent())?.includes("vogt")) {
+        throw new Error("un projet qui a déjà son hôte est proposé");
+      }
+      await sends(
+        page,
+        () => dialog(page).getByRole("button", { name: "Ajouter la règle", exact: true }).click(),
+        "project host-add --project=herrscher --host=build1",
+      );
+      await dialog(page)
+        .getByText(/^fixture: project host-add/)
+        .waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "les machines se cherchent au clic, et un hôte ne s'enregistre qu'avec son empreinte",
+    async (page) => {
+      const sent = sentCommands(page, "host ");
+      await open(page, "ReglagesHotes");
+      await button(page, "Ajouter un hôte").click();
+      const added = dialog(page);
+      await added.getByLabel("Nom", { exact: true }).waitFor({ state: "visible" });
+      await added.getByLabel("Nom", { exact: true }).fill("atelier");
+      await page.evaluate(() => new Promise((painted) => requestAnimationFrame(painted)));
+      if ((await added.getByText("nas", { exact: true }).count()) > 0) {
+        throw new Error("la recherche est partie sans clic");
+      }
+      await added.getByRole("button", { name: "Chercher des machines", exact: true }).click();
+      await added.getByText("Sources non lues : ssh.", { exact: true }).waitFor();
+      await added.getByRole("button", { name: "Choisir", exact: true }).last().click();
+      await added.getByLabel("Dossier de travail", { exact: true }).fill("/srv/herrscher");
+      await added.getByLabel("Projets autorisés", { exact: true }).fill("herrscher");
+      const register = added.getByRole("button", { name: "Enregistrer l’hôte", exact: true });
+      await added.getByRole("button", { name: "Présenter l’empreinte", exact: true }).click();
+      await register.waitFor({ state: "visible" });
+      if ((await register.isEnabled()) || sent.length > 0) {
+        throw new Error("l'hôte s'enregistre sans empreinte vérifiée");
+      }
+      await added.getByLabel("Empreinte vérifiée", { exact: true }).fill("SHA256:abc");
+      await sends(
+        page,
+        () => register.click(),
+        "host add",
+        "--name=build2",
+        "--ssh=deploy@build2",
+        "--host-key=SHA256:abc",
+      );
+    },
+  ],
+  [
+    "le menu d'un hôte le contrôle, lit ses comptes, le partage et y déplace une session",
+    async (page) => {
+      await open(page, "ReglagesHotes");
+      await picksHostAction(page, "build1", "Contrôler");
+      await seen(page, "build1 répond, 32 cœurs, 64 Go");
+      await picksHostAction(page, "build1", "Comptes des providers");
+      await dialog(page).getByText("Serveur", { exact: true }).waitFor({ state: "visible" });
+      await dialog(page).getByRole("button", { name: "Fermer", exact: true }).click();
+      await picksHostAction(page, "build1", "Projets et politique");
+      await dialog(page).getByLabel("Projets autorisés", { exact: true }).fill("vogt, herrscher");
+      await sends(
+        page,
+        () => dialog(page).getByRole("button", { name: "Enregistrer", exact: true }).click(),
+        "host set",
+        "--name=build1",
+        "--allow-project=",
+      );
+      await dialog(page).getByRole("button", { name: "Fermer", exact: true }).click();
+      await picksHostAction(page, "build1", "Y déplacer une session");
+      await sends(
+        page,
+        () => dialog(page).getByRole("button", { name: "Déplacer", exact: true }).click(),
+        "session move --name=catalogue-hotes --host=build1",
+      );
+    },
+  ],
+  [
+    "un hôte ne se retire et ne se provisionne qu'après confirmation",
+    async (page) => {
+      const sent = sentCommands(page, "host ");
+      await open(page, "ReglagesHotes");
+      for (const [action, command] of [
+        ["Provisionner", "host provision --name=build1"],
+        ["Retirer", "host rm --name=build1"],
+      ] as const) {
+        await picksHostAction(page, "build1", action);
+        const confirm = dialog(page).getByRole("button", { name: action, exact: true });
+        await confirm.waitFor({ state: "visible" });
+        if (sent.some((line) => line.includes(command))) {
+          throw new Error(`${action} est parti sans confirmation`);
+        }
+        await sends(page, () => confirm.click(), command);
+        await dialog(page).getByRole("button", { name: "Annuler", exact: true }).click();
+      }
+    },
+  ],
+  [
+    "une clé d'hôte changée se voit et donne les commandes pour l'approuver",
+    async (page) => {
+      await open(page, "ReglagesHotesInjoignable");
+      await seen(page, "Clé modifiée");
+      await seen(page, "La clé de runner-eu a changé");
+      await page.getByText(/host trust --name=runner-eu/).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "une lecture des hôtes refusée montre l'erreur, jamais un tableau vide",
+    async (page) => {
+      await open(page, "ReglagesHotesRefuse");
+      await page.getByText(/^fixture: host list/).waitFor({ state: "visible" });
+      if ((await page.getByRole("table").count()) > 0) {
+        throw new Error("un refus est présenté comme un tableau vide");
+      }
+    },
+  ],
+  [
+    "une coupure du daemon fige la page des hôtes et garde la dernière lecture",
+    async (page) => {
+      await open(page, "ReglagesHotesHorsLigne");
+      const host = page.getByLabel("Hôte par défaut", { exact: true });
+      await host.waitFor({ state: "visible" });
+      await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+      await page
+        .getByText(/La liste ci-dessous date de la dernière lecture/)
+        .waitFor({ state: "visible" });
+      if ((await host.isEnabled()) || (await button(page, "Ajouter un hôte").isEnabled())) {
+        throw new Error("un hôte se règle encore hors ligne");
+      }
+    },
+  ],
+  [
+    "la page des hôtes tient dans une fenêtre étroite",
+    (page) => settingsPageFits(page, "ReglagesHotes", "hosts-"),
   ],
   [
     "la pastille MCP ouvre et ferme les outils de la session, le clavier aussi",

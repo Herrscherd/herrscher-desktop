@@ -300,6 +300,7 @@ $effect(() => {
     border-radius: 10px;
     background: var(--pop);
     box-shadow: var(--popover-shadow);
+    white-space: normal;
     transform-origin: top right;
     animation: open var(--motion) ease-out;
   }

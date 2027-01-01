@@ -134,6 +134,7 @@ export {
   Monitor,
   Moon,
   MousePointerClick,
+  MoveRight,
   Palette,
   PanelLeft,
   PanelRight,

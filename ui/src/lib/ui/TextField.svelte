@@ -14,6 +14,7 @@ interface Props {
   width?: string | undefined;
   inset?: string | undefined;
   airy?: boolean;
+  tabular?: boolean;
   raised?: boolean;
   strong?: boolean;
   elided?: boolean;
@@ -37,6 +38,7 @@ let {
   width,
   inset,
   airy = false,
+  tabular = false,
   raised = false,
   strong = false,
   elided = false,
@@ -64,6 +66,7 @@ onMount(() => {
     class:invalid
     class:fixed={width !== undefined}
     class:airy
+    class:tabular
     class:raised
     class:strong
     class:elided
@@ -132,6 +135,7 @@ onMount(() => {
     padding-bottom: var(--space-2);
   }
 
+  .text-field.tabular,
   .text-field[inputmode="decimal"] {
     font-variant-numeric: tabular-nums;
   }

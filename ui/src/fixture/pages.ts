@@ -584,7 +584,6 @@ const settingsPages = {
   ReglagesMcp: "mcp",
   ReglagesMemoire: "memory",
   ReglagesComposants: "components",
-  ReglagesHotes: "hosts",
   ReglagesSurfaces: "surfaces",
   ReglagesPlanification: "schedules",
   ReglagesEditeurs: "editors",

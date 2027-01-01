@@ -285,6 +285,10 @@ export const projectVisibility = project.act("visibility", {
   params: { project: text(true), visibility: text(true) },
 });
 
+export const projectHostAdd = project.act("host-add", {
+  params: { project: text(true), host: text(true) },
+});
+
 const role = family("role");
 
 export const roleGrant = role.act("grant", {
