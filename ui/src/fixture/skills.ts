@@ -18,9 +18,9 @@ const skillAgentNames = ["Companion", "Rin", "Pixel", "Neublox", "Veille", "Arch
 const skillAgents = [
   { name: "Companion", tags: [], backend: "claude", color: storedColors.companion, default: true },
   { name: "Rin", tags: [], backend: "claude", color: storedColors.creationRin },
-  { name: "Pixel", tags: [], backend: "claude", color: storedColors.pixel },
+  { name: "Pixel", tags: [], backend: "claude", color: storedColors.veille },
   { name: "Neublox", tags: [], backend: "codex", color: storedColors.neublox },
-  { name: "Veille", tags: [], backend: "claude", color: storedColors.veille },
+  { name: "Veille", tags: [], backend: "claude", color: storedColors.pixel },
   { name: "Archiviste", tags: [], backend: "codex", color: storedColors.companion },
 ];
 

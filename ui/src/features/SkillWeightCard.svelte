@@ -2,9 +2,8 @@
 import { joinedClauses } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { Button, Card, SettingRow, Text } from "../lib/ui";
-import { compactCount } from "../model/mcpServers";
 import type { SkillVersion } from "../model/skillLibrary";
-import { localDay, versionText } from "../model/skillView";
+import { localDay, skillTokens, versionText, skillTokens } from "../model/skillView";
 
 interface Props {
   menuTokens: number | null;
@@ -33,12 +32,12 @@ const history = $derived(
 );
 
 function tokensText(tokens: number | null): string {
-  return tokens === null ? t("skills.weight.unknown") : t("skills.tokens", { tokens: compactCount(language, tokens, t) });
+  return tokens === null ? t("skills.weight.unknown") : t("skills.tokens", { tokens: skillTokens(language, tokens, t) });
 }
 </script>
 
 {#snippet figure(tokens: number | null)}
-  <Text size="base" mono numeric tone="fg" wrap="nowrap">{tokensText(tokens)}</Text>
+  <Text fontSize="var(--fs-13)" mono numeric tone="fg" wrap="nowrap">{tokensText(tokens)}</Text>
 {/snippet}
 
 <Card bare clip fid="skill-weight">
@@ -46,7 +45,7 @@ function tokensText(tokens: number | null): string {
     <Text size="md" weight={500} tone="fg" grow>{t("skills.weight.title")}</Text>
     <Text size="xs" tone="di" weight={400}>{t("skills.weight.note")}</Text>
   {/snippet}
-  <SettingRow title={t("skills.weight.menu")} description={t("skills.weight.menuHint")} divided>
+  <SettingRow title={t("skills.weight.menu")} description={t("skills.weight.menuHint")}>
     {#snippet control()}{@render figure(menuTokens)}{/snippet}
   </SettingRow>
   {#if owned}

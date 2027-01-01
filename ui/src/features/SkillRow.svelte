@@ -2,10 +2,9 @@
 import { useLocale } from "../i18n/context";
 import { ListItem, Monogram, Stack, Text } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
-import { compactCount } from "../model/mcpServers";
 import type { LibrarySkill } from "../model/skillLibrary";
 import type { SkillProposal } from "../model/skillProposals";
-import { agentsText, signInitials, signTint, skillMark, skillPlace } from "../model/skillView";
+import { agentsText, signInitials, signTint, skillMark, skillPlace, skillTokens, skillTokens } from "../model/skillView";
 import SkillMarkChip from "./SkillMarkChip.svelte";
 
 interface Props {
@@ -35,7 +34,7 @@ const { language, t } = useLocale();
     <Stack direction="column" gap={1} align="end" minWidthCss="max-content">
       <Text size="xs" tone="di" wrap="nowrap">{agentsText(skill, agents, language, t)}</Text>
       {#if skill.menuTokens !== null}
-        <Text size="xs" tone="mu" numeric wrap="nowrap">{t("skills.tokens", { tokens: compactCount(language, skill.menuTokens, t) })}</Text>
+        <Text size="xs" tone="mu" numeric wrap="nowrap">{t("skills.tokens", { tokens: skillTokens(language, skill.menuTokens, t) })}</Text>
       {/if}
     </Stack>
   </Stack>

@@ -27,7 +27,7 @@ interface Props extends Fidable {
   fontSize?: string | undefined;
   lineHeight?: string | undefined;
   leading?: "default" | "body" | "tight";
-  tracking?: "default" | "tight";
+  tracking?: "default" | "tight" | "loose";
   paddingCss?: string | undefined;
   gapCss?: string | undefined;
   role?: "status" | "alert" | undefined;
@@ -98,7 +98,7 @@ let {
   data-weight={weight}
   data-wrap={wrap}
   data-leading={leading === "default" ? undefined : leading}
-  data-tracking={tracking === "tight" ? tracking : undefined}
+  data-tracking={tracking === "default" ? undefined : tracking}
 >
   {@render children()}
 </svelte:element>
@@ -154,6 +154,10 @@ let {
 
   .text[data-tracking="tight"] {
     letter-spacing: -0.01em;
+  }
+
+  .text[data-tracking="loose"] {
+    letter-spacing: 0.02em;
   }
 
   .text[data-size="xl"] {

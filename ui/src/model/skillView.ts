@@ -5,7 +5,7 @@ import type { AgentOption } from "./agents";
 import { wordInitials } from "./agents";
 import { homePath } from "./format";
 import type { Reading } from "./listing";
-import { type CountedKey, countedText } from "./mcpServers";
+import { type CountedKey, compactCount, countedText } from "./mcpServers";
 import type { SkillBoard } from "./skillBoard";
 import {
   isInLibrary,
@@ -338,4 +338,10 @@ export function localDay(instant: string): string {
   }
   const two = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+const wholeTokensBelow = 1000;
+
+export function skillTokens(language: Language, tokens: number, t: Translate): string {
+  return compactCount(language, tokens, t, wholeTokensBelow);
 }

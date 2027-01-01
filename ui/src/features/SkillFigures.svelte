@@ -1,8 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { BookOpen, ChartColumn, Kpi, Stack, TriangleAlert } from "../lib/ui";
-import { compactCount } from "../model/mcpServers";
-import { countedClauses, type LibraryFigures } from "../model/skillView";
+import { countedClauses, type LibraryFigures, skillTokens, skillTokens } from "../model/skillView";
 
 interface Props {
   figures: LibraryFigures;
@@ -64,7 +63,7 @@ const reviews = $derived(
   />
   <Kpi
     label={t("skills.stat.menu")}
-    value={menuTokens === null ? t("mcp.figures.weightUnknown") : compactCount(language, menuTokens, t)}
+    value={menuTokens === null ? t("mcp.figures.weightUnknown") : skillTokens(language, menuTokens, t)}
     hint={t(menuTokens === null ? "skills.figures.menuUnread" : "skills.figures.menu")}
     glyph={ChartColumn}
     glyphTone="plain"
