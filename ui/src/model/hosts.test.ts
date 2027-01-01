@@ -265,9 +265,9 @@ describe("hostPresence", () => {
     expect(hostPresence(localHost(), false).tone).not.toBe("ok");
   });
 
-  it("is an error for a changed key, even on a host that answered", () => {
+  it("is an error for a changed key, even on a host that is off", () => {
     expect(
-      hostPresence(remote({ keyChanged: true, reachable: true, reachableAt: 1 }), true),
+      hostPresence(remote({ keyChanged: true, ephemeral: true, startable: true }), true),
     ).toEqual({ key: "hosts.state.keyChanged", tone: "err" });
   });
 

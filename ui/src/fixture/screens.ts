@@ -2608,6 +2608,8 @@ interface HostSettingsDemo {
   verbs?: object[];
 }
 
+const hostedSession = "catalogue-hotes";
+
 function hostSettingsScreen({
   hosts = settingsHosts,
   projects = ruledProjects,
@@ -2618,6 +2620,11 @@ function hostSettingsScreen({
     section: "hosts",
     replies: {
       ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      ...sessionListReplies([sessionRow(hostedSession, "", "running", 0, "")]),
+      [`session move --name=${hostedSession} --host=build1 --wait --check --json`]: JSON.stringify({
+        ...moveForecast,
+        host: "build1",
+      }),
       "health --json": healthReply(pageBasis, settingsGateways),
       "commands --json": JSON.stringify([...daemonVerbs, ...verbs]),
       "ui contributions --json": JSON.stringify(fleetBrands),
@@ -2959,7 +2966,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesHotesRefuse: { ...hostSettingsScreen(), refused: ["host list --json"] },
   ReglagesHotesHorsLigne: {
     ...hostSettingsScreen(),
-    replies: { ...hostSettingsScreen().replies, ...daemonGone },
+    repliesOnceReleased: daemonGone,
   },
   ReglagesMCP: mcpSettingsScreen(mcpRegistry, mcpPlugins),
   ReglagesMCPVide: mcpSettingsScreen([], {

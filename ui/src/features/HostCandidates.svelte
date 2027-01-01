@@ -2,7 +2,7 @@
 import { useLocale } from "../i18n/context";
 import { Button, Chip, Notice, Search, Stack, Text } from "../lib/ui";
 import { failureDetail, failureLead } from "../model/failure";
-import { discoverHosts, type HostCandidate, type HostDiscovery } from "../model/hostDiscovery";
+import { discoverHosts, type HostCandidate, type HostDiscovery, hostRoutes } from "../model/hostDiscovery";
 import type { Reading } from "../model/listing";
 
 interface Props {
@@ -16,6 +16,11 @@ const { language, t } = useLocale();
 let found = $state<Reading<HostDiscovery> | null>(null);
 let searching = $state(false);
 
+function sourceName(source: string): string {
+  const route = hostRoutes.find((known) => known === source);
+  return route === undefined ? source : t(`hosts.discover.route.${route}`);
+}
+
 async function search() {
   searching = true;
   found = await discoverHosts(language);
@@ -25,7 +30,9 @@ async function search() {
 
 <Stack gapCss="var(--space-8)">
   <Stack direction="row" align="center" gapCss="var(--space-12)" wrap>
-    <Text size="xs" tone="di" grow>{t("hosts.discover.what")}</Text>
+    <Stack grow minWidthCss="0" basisCss="var(--size-180)">
+      <Text size="xs" tone="di">{t("hosts.discover.what")}</Text>
+    </Stack>
     <Button variant="outline" size="sm" icon={Search} iconSize={13} disabled={!online || searching} onclick={() => void search()}>{t(searching ? "hosts.discover.searching" : "hosts.discover.search")}</Button>
   </Stack>
   {#if found !== null && !found.ok}
@@ -53,7 +60,7 @@ async function search() {
       </Stack>
     {/each}
     {#if found.value.unreadSources.length > 0}
-      <Text as="p" size="xs" tone="warn">{t("hosts.discover.unread", { sources: found.value.unreadSources.join(", ") })}</Text>
+      <Text as="p" size="xs" tone="warn">{t("hosts.discover.unread", { sources: found.value.unreadSources.map(sourceName).join(", ") })}</Text>
     {/if}
   {/if}
 </Stack>

@@ -301,6 +301,9 @@ export interface HostPresence {
 }
 
 export function hostPresence(host: HostRow, daemonOnline: boolean): HostPresence {
+  if (host.keyChanged) {
+    return { key: "hosts.state.keyChanged", tone: "err" };
+  }
   const { key, tone } = hostStanding(host, daemonOnline);
   return tone === "ok"
     ? { key: "hosts.online", tone }

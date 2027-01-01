@@ -79,6 +79,7 @@ export const unreachableHosts = [
 export const plainHosts = [settingsLocalHost, buildHost, ephemeralHost].map(
   ({ limits, providers, ...host }) => ({
     ...host,
+    maxsessions: "local" in host ? undefined : host.maxsessions,
     system: undefined,
     guards: undefined,
     transports: undefined,
@@ -131,7 +132,7 @@ export const hostDiscoverReply = {
       ssh_target: "deploy@build2",
     },
   ],
-  unavailable: [{ source: "lan", reason: "timeout" }],
+  unavailable: [{ source: "ssh", reason: "timeout" }],
 };
 
 export const hostAccountsReply = [

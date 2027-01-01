@@ -31,10 +31,10 @@ const chosenHost = $derived(host || (hosts[0]?.name ?? ""));
     <DashedNote>{t("hosts.policy.none")}</DashedNote>
   {:else}
     <Field variant="form" term={t("hosts.rules.project")}>
-      <Select framed label={t("hosts.rules.project")} groups={[{ label: null, options: projects.map(({ name }) => ({ value: name, label: name })) }]} bind:value={() => chosenProject, (next) => { project = next; }} />
+      <Select framed width="100%" label={t("hosts.rules.project")} groups={[{ label: null, options: projects.map(({ name }) => ({ value: name, label: name })) }]} bind:value={() => chosenProject, (next) => { project = next; }} />
     </Field>
     <Field variant="form" term={t("hosts.col.host")}>
-      <Select framed label={t("hosts.col.host")} groups={[{ label: null, options: hosts.map(({ name }) => ({ value: name, label: name })) }]} bind:value={() => chosenHost, (next) => { host = next; }} />
+      <Select framed width="100%" label={t("hosts.col.host")} groups={[{ label: null, options: hosts.map(({ name }) => ({ value: name, label: name })) }]} bind:value={() => chosenHost, (next) => { host = next; }} />
     </Field>
   {/if}
   {#if failure !== null}

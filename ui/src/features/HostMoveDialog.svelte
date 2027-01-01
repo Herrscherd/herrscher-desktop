@@ -87,7 +87,7 @@ async function move(name: string) {
         <DashedNote>{t("hosts.moveHere.none")}</DashedNote>
       {:else}
         <Field variant="form" term={t("hosts.moveHere.session")}>
-          <Select framed label={t("hosts.moveHere.session")} disabled={moving} groups={[{ label: null, options: movable.map(({ name }) => ({ value: name, label: name })) }]} bind:value={() => session.name, (name) => { picked = name; }} />
+          <Select framed width="100%" label={t("hosts.moveHere.session")} disabled={moving} groups={[{ label: null, options: movable.map(({ name }) => ({ value: name, label: name })) }]} bind:value={() => session.name, (name) => { picked = name; }} />
         </Field>
         <Stack minHeight="var(--space-120)">
           {#if failure !== null}

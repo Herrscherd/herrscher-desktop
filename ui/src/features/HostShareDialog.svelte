@@ -31,6 +31,7 @@ const changes = $derived([
   <Field variant="form" term={t("hosts.policy.title")}>
     <Select
       framed
+      width="100%"
       label={t("hosts.policy.title")}
       groups={[{ label: null, options: fullPolicies.map((value) => ({ value, label: t(`hosts.policy.${value}`) })) }]}
       bind:value={() => policy, (chosen) => { policy = fullPolicies.find((value) => value === chosen) ?? policy; }}
