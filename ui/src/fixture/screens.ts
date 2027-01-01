@@ -54,6 +54,18 @@ import {
   unreadMailReply,
 } from "./gallery";
 import { gatewayVerbs, settingsGatewayList } from "./gateways";
+import {
+  hostAccountsReply,
+  hostDiscoverReply,
+  hostPlacement,
+  hostVerbs,
+  plainHosts,
+  ruledProjects,
+  settingsHosts,
+  settingsLocalHost,
+  unreachableHosts,
+  unruledProjects,
+} from "./hosts";
 import drivenPage from "./img/driven-page.png?inline";
 import {
   agentlessRegistry,
@@ -2590,6 +2602,34 @@ function mcpSettingsScreen(
   };
 }
 
+interface HostSettingsDemo {
+  hosts?: object[];
+  projects?: object[];
+  verbs?: object[];
+}
+
+function hostSettingsScreen({
+  hosts = settingsHosts,
+  projects = ruledProjects,
+  verbs = hostVerbs,
+}: HostSettingsDemo = {}): FixtureScreen {
+  return {
+    kind: "section",
+    section: "hosts",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
+      "commands --json": JSON.stringify([...daemonVerbs, ...verbs]),
+      "ui contributions --json": JSON.stringify(fleetBrands),
+      "host list --json": JSON.stringify(hosts),
+      "project list --json": JSON.stringify(projects),
+      ...(verbs.length === 0 ? {} : { "host placement --json": JSON.stringify(hostPlacement) }),
+      "host discover --json": JSON.stringify(hostDiscoverReply),
+      "host accounts --name=build1 --json": JSON.stringify(hostAccountsReply),
+    },
+  };
+}
+
 const daemonGone = { "session list --json": "" };
 
 const sessionToolWrites = Object.fromEntries(
@@ -2907,6 +2947,19 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesPasserellesHorsLigne: {
     ...gatewaySettingsScreen(settingsGateways, settingsGatewayList),
     repliesOnceReleased: daemonGone,
+  },
+  ReglagesHotes: hostSettingsScreen(),
+  ReglagesHotesVide: hostSettingsScreen({ hosts: [settingsLocalHost], projects: unruledProjects }),
+  ReglagesHotesSansCommande: hostSettingsScreen({
+    hosts: plainHosts,
+    projects: unruledProjects,
+    verbs: [],
+  }),
+  ReglagesHotesInjoignable: hostSettingsScreen({ hosts: unreachableHosts }),
+  ReglagesHotesRefuse: { ...hostSettingsScreen(), refused: ["host list --json"] },
+  ReglagesHotesHorsLigne: {
+    ...hostSettingsScreen(),
+    replies: { ...hostSettingsScreen().replies, ...daemonGone },
   },
   ReglagesMCP: mcpSettingsScreen(mcpRegistry, mcpPlugins),
   ReglagesMCPVide: mcpSettingsScreen([], {

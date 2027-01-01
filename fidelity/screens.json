@@ -241,6 +241,14 @@
       "maxPixelsDiffering": 8
     },
     {
+      "name": "ReglagesHotes",
+      "maquette": "design/maquettes/ReglagesHotes.dc.html",
+      "route": "/?fixture=ReglagesHotes",
+      "ready": "hosts-table",
+      "status": "conforme",
+      "maxPixelsDiffering": 13
+    },
+    {
       "name": "ReglagesMCP",
       "maquette": "design/maquettes/ReglagesMCP.dc.html",
       "route": "/?fixture=ReglagesMCP",

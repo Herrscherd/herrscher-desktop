@@ -11,6 +11,7 @@ export interface ProjectRow extends ProjectMark {
   repos: string[];
   reviewer?: string | undefined;
   finish?: SessionFinish | undefined;
+  hosts?: string[] | undefined;
 }
 
 export const sessionFinishes = ["pull-request"] as const;
@@ -51,6 +52,7 @@ export function parseProjectList(json: string): ProjectRow[] | null {
         repos: textList(item, "repos"),
         reviewer: text(item, "reviewer") || undefined,
         finish: sessionFinishes.find((finish) => finish === item.finish),
+        hosts: Array.isArray(item.hosts) ? textList(item, "hosts") : undefined,
       });
     }
   }

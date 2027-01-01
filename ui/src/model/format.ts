@@ -62,7 +62,7 @@ export function parseCapInput(typed: string): number | null {
   return typed.trim() === "" ? 0 : parseAmountInput(typed);
 }
 
-const bytesPerGibibyte = 1024 ** 3;
+export const bytesPerGibibyte = 1024 ** 3;
 
 export function formatMemoryFigure(language: Language, bytes: number): string {
   return cachedNumberFormat(language, { maximumFractionDigits: 0 }).format(

@@ -11,6 +11,8 @@ import {
 } from "../verbs/catalog";
 import { family } from "../verbs/declare";
 import { formatDollars, formatMemory, formatMemoryFigure } from "./format";
+import { type HostLimits, hostLimitsOf } from "./hostLimits";
+import { maskedText } from "./maskedSecret";
 import { elapsedSince, elapsedText } from "./time";
 import { decodeJson, instant, isRow, optionalCount, type Row, text, textList } from "./wire";
 
@@ -41,6 +43,13 @@ export interface HostRow {
   startable: boolean;
   startSeconds: number | null;
   nearImages?: true;
+  system: string;
+  guards: string[];
+  transports: string[];
+  container: boolean;
+  disposable: boolean;
+  providers: string[];
+  limits: HostLimits | null;
 }
 
 export interface HostPrice {
@@ -48,11 +57,8 @@ export interface HostPrice {
   currency: string;
 }
 
-export type FullPolicy = "refuse" | "wait";
-
-export type HostState = "online" | "offline" | "keyChanged" | "unchecked" | "checked";
-
-export type HostTone = "ok" | "err" | "di" | "fg";
+export const fullPolicies = ["refuse", "wait"] as const;
+export type FullPolicy = (typeof fullPolicies)[number];
 
 const noHostsReply = "null";
 
@@ -128,6 +134,13 @@ function parseHost(value: unknown): HostRow | null {
     startAt: instant(value, "startat"),
     startable: value.startable === true,
     startSeconds: optionalCount(value, "startseconds"),
+    system: text(value, "system"),
+    guards: textList(value, "guards"),
+    transports: textList(value, "transports"),
+    container: value.container === true,
+    disposable: value.disposable === true,
+    providers: textList(value, "providers"),
+    limits: hostLimitsOf(value),
     ...(value.nearimages === true ? { nearImages: true } : {}),
   };
 }
@@ -176,6 +189,13 @@ export function localHost(): HostRow {
     startAt: null,
     startable: false,
     startSeconds: null,
+    system: "",
+    guards: [],
+    transports: [],
+    container: false,
+    disposable: false,
+    providers: [],
+    limits: null,
   };
 }
 
@@ -210,33 +230,6 @@ export function isHostAsleep(host: HostRow): boolean {
 
 export function awakeHosts(hosts: readonly HostRow[]): HostRow[] {
   return hostTable(hosts).filter((host) => !isHostAsleep(host));
-}
-
-export function hostState(host: HostRow, daemonOnline: boolean): HostState {
-  if (host.local) {
-    return daemonOnline ? "online" : "offline";
-  }
-  if (host.keyChanged) {
-    return "keyChanged";
-  }
-  return host.loadAt === null ? "unchecked" : "checked";
-}
-
-export interface HostStateLook {
-  key: MessageKey;
-  tone: HostTone;
-}
-
-const stateLooks: Record<HostState, HostStateLook> = {
-  online: { key: "hosts.state.online", tone: "ok" },
-  offline: { key: "hosts.state.offline", tone: "di" },
-  keyChanged: { key: "hosts.state.keyChanged", tone: "err" },
-  unchecked: { key: "hosts.state.unchecked", tone: "di" },
-  checked: { key: "hosts.state.checked", tone: "fg" },
-};
-
-export function hostStateLook(host: HostRow, daemonOnline: boolean): HostStateLook {
-  return stateLooks[hostState(host, daemonOnline)];
 }
 
 export function remoteHostsOf(hosts: readonly HostRow[]): HostRow[] {
@@ -302,6 +295,18 @@ export function hostStanding(host: HostRow, daemonOnline: boolean): HostStanding
     : { key: "fleet.hosts.unreachable", tone: "err", up: false };
 }
 
+export interface HostPresence {
+  key: MessageKey;
+  tone: "ok" | "err" | "neutral";
+}
+
+export function hostPresence(host: HostRow, daemonOnline: boolean): HostPresence {
+  const { key, tone } = hostStanding(host, daemonOnline);
+  return tone === "ok"
+    ? { key: "hosts.online", tone }
+    : { key, tone: tone === "idle" ? "neutral" : tone };
+}
+
 export function hostPriceText(host: HostRow, language: Language): string | null {
   if (host.hourlyPrice === null) {
     return null;
@@ -310,6 +315,25 @@ export function hostPriceText(host: HostRow, language: Language): string | null 
   return currency === "USD"
     ? formatDollars(amount)
     : new Intl.NumberFormat(language, { style: "currency", currency }).format(amount);
+}
+
+export function hostFacts(host: HostRow, language: Language, t: Translate): string {
+  const cores =
+    host.cores === null
+      ? ""
+      : t(host.cores === 1 ? "fleet.hosts.cores.one" : "fleet.hosts.cores.many", {
+          count: host.cores,
+        });
+  const price = hostPriceText(host, language);
+  return [
+    host.container ? "" : maskedText(host.ssh) || host.system,
+    host.container ? t("hosts.container", { cores }).trim() : cores,
+    memoryText(host, language) ?? "",
+    ...host.guards,
+    price === null ? "" : t("move.hourly", { price }),
+  ]
+    .filter((fact) => fact !== "")
+    .join(", ");
 }
 
 export function measuredAgoText(

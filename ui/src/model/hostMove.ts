@@ -13,6 +13,7 @@ import {
   measuredLoadRatio,
 } from "./hosts";
 import type { Reading } from "./listing";
+import type { Session } from "./sessions";
 import { decodeJson, isRow, optionalCount, type Row, text } from "./wire";
 
 export interface Uncommitted {
@@ -118,6 +119,12 @@ export function sessionMoveCall(name: string, host: string, wait = false): VerbC
 
 export function hostValueOf(host: HostRow): string {
   return host.local ? "" : host.name;
+}
+
+export function sessionsMovableTo(sessions: readonly Session[], destination: string): Session[] {
+  return sessions.filter(
+    (session) => session.status !== "archived" && session.host !== destination,
+  );
 }
 
 export function firstDestination(hosts: readonly HostRow[], current: string): string {

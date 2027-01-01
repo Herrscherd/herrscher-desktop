@@ -7,10 +7,7 @@ import {
   ArrowRightLeft,
   Button,
   Chip,
-  CircleCheck,
-  CircleDashed,
   Icon,
-  type IconGlyph,
   Inset,
   Listbox,
   ListboxHeading,
@@ -24,8 +21,6 @@ import {
   Spacer,
   Stack,
   Text,
-  type Tone,
-  TriangleAlert,
 } from "../lib/ui";
 import { failureDetail, failureLead } from "../model/failure";
 import {
@@ -34,7 +29,6 @@ import {
   hostValueOf,
   loadMoveForecast,
   type MoveFact,
-  type MoveFactKind,
   type MoveForecast,
   moveFacts,
   sessionMoveCall,
@@ -45,6 +39,7 @@ import type { Session } from "../model/sessions";
 import { vendorNames } from "../model/vendors";
 import { callFailure } from "../verbs/call";
 import { hostGlyph } from "./hostGlyph";
+import MoveFactRows from "./MoveFactRows.svelte";
 
 interface Props {
   session: Session;
@@ -71,19 +66,6 @@ let {
   onaddhost,
   content: triggerContent,
 }: Props = $props();
-
-const factGlyphs: Record<MoveFactKind, IconGlyph> = {
-  refused: TriangleAlert,
-  ready: CircleCheck,
-  waits: TriangleAlert,
-  continues: CircleDashed,
-};
-const factTones: Record<MoveFactKind, Tone> = {
-  refused: "ci-failed",
-  ready: "sage",
-  waits: "warn",
-  continues: "di",
-};
 
 const { language, t } = useLocale();
 const vendorName = vendorNames();
@@ -183,16 +165,6 @@ async function move(close: () => void) {
   </ListboxOption>
 {/snippet}
 
-{#snippet factRow(fact: MoveFact)}
-  <Stack direction="row" align="center" gapCss="var(--space-8)" minHeight="var(--space-24)">
-    <Icon glyph={factGlyphs[fact.kind]} size={13} tone={factTones[fact.kind]} />
-    <Text size="sm" tone="mu" grow>{fact.text}</Text>
-    {#if fact.detail !== ""}
-      <Text size="xs" tone="di" numeric wrap="nowrap">{fact.detail}</Text>
-    {/if}
-  </Stack>
-{/snippet}
-
 <Picker
   variant="ghost"
   label={t("move.hostTitle")}
@@ -258,9 +230,7 @@ async function move(close: () => void) {
           {:else if forecast === null}
             <Text as="p" size="sm" tone="di" role="status" lineHeight="var(--space-24)">{t("move.checking", { host: destinationName })}</Text>
           {:else}
-            {#each facts as fact (fact.text)}
-              {@render factRow(fact)}
-            {/each}
+            <MoveFactRows {facts} />
           {/if}
         </Stack>
         <Stack direction="row" align="center" gapCss="var(--space-8)" marginCss="auto 0 0" fid="move-foot">

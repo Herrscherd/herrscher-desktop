@@ -3,7 +3,7 @@ interface Props {
   value: number;
   label: string;
   width?: number;
-  fill?: "auto" | "info" | "mu";
+  fill?: "auto" | "quiet" | "info" | "mu";
   decorative?: boolean;
   grow?: boolean;
   fluid?: boolean;
@@ -20,9 +20,10 @@ let {
 }: Props = $props();
 
 const clamped = $derived(Math.min(1, Math.max(0, value)));
-const autoTone = $derived(clamped >= 0.9 ? "err" : clamped >= 0.7 ? "warn" : "pri");
+const pressure = $derived(clamped >= 0.9 ? "err" : clamped >= 0.7 ? "warn" : null);
 const percent = $derived(Math.round(clamped * 100));
-const tone = $derived(fill === "auto" ? autoTone : fill);
+const restTones = { auto: "pri", quiet: "mu" } as const;
+const tone = $derived(fill === "auto" || fill === "quiet" ? (pressure ?? restTones[fill]) : fill);
 </script>
 
 {#if decorative}

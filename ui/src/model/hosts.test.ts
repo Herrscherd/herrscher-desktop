@@ -13,13 +13,13 @@ import {
   hostAddCall,
   hostAddCommand,
   hostDraftReady,
+  hostFacts,
+  hostPresence,
   hostPriceText,
   hostProvisionCall,
   hostRemoveCall,
   hostStanding,
   hostStartCall,
-  hostState,
-  hostStateLook,
   hostTable,
   hostTrustCommands,
   isHostMissing,
@@ -58,6 +58,13 @@ function remote(overrides: Partial<HostRow> = {}): HostRow {
     reachable: null,
     reachableAt: null,
     resourcesAt: null,
+    system: "",
+    guards: [],
+    transports: [],
+    container: false,
+    disposable: false,
+    providers: [],
+    limits: null,
     keyChanged: false,
     maxSessions: 0,
     whenFull: "refuse",
@@ -249,39 +256,64 @@ describe("hostTable", () => {
   });
 });
 
-describe("hostState", () => {
+describe("hostPresence", () => {
   it("is online for the local machine while the daemon answers", () => {
-    expect(hostState(localHost(), true)).toBe("online");
+    expect(hostPresence(localHost(), true)).toEqual({ key: "hosts.online", tone: "ok" });
   });
 
-  it("is offline for the local machine while the daemon does not answer, whatever its fields", () => {
-    expect(hostState(localHost(), false)).toBe("offline");
+  it("is not online for the local machine once the daemon stops answering", () => {
+    expect(hostPresence(localHost(), false).tone).not.toBe("ok");
   });
 
-  it("reports a changed key before anything else, even on a checked host", () => {
-    expect(hostState(remote({ keyChanged: true, loadAt: 1 }), true)).toBe("keyChanged");
+  it("is an error for a changed key, even on a host that answered", () => {
+    expect(
+      hostPresence(remote({ keyChanged: true, reachable: true, reachableAt: 1 }), true),
+    ).toEqual({ key: "hosts.state.keyChanged", tone: "err" });
   });
 
-  it("reports a host never checked as unchecked", () => {
-    expect(hostState(remote({ loadAt: null }), true)).toBe("unchecked");
-  });
-
-  it("reports a host with a read time as checked", () => {
-    expect(hostState(remote({ loadAt: 1 }), true)).toBe("checked");
-  });
-
-  it("gives each state its message and tone", () => {
-    expect(hostStateLook(localHost(), true)).toEqual({ key: "hosts.state.online", tone: "ok" });
-    expect(hostStateLook(localHost(), false)).toEqual({ key: "hosts.state.offline", tone: "di" });
-    expect(hostStateLook(remote({ keyChanged: true }), true)).toEqual({
-      key: "hosts.state.keyChanged",
-      tone: "err",
+  it("stays neutral for a host that is off or never checked", () => {
+    expect(hostPresence(remote({ startable: true, ephemeral: true }), true).tone).toBe("neutral");
+    expect(hostPresence(remote(), true)).toEqual({
+      key: "hosts.state.unchecked",
+      tone: "neutral",
     });
-    expect(hostStateLook(remote(), true)).toEqual({ key: "hosts.state.unchecked", tone: "di" });
-    expect(hostStateLook(remote({ loadAt: 1 }), true)).toEqual({
-      key: "hosts.state.checked",
-      tone: "fg",
-    });
+  });
+});
+
+describe("hostFacts", () => {
+  const facts = (host: Partial<HostRow>) => hostFacts(remote(host), "fr", translator("fr"));
+
+  it("names the address, the cores and the memory of a remote host", () => {
+    expect(facts({ cores: 32, memoryBytes: 64 * 1024 ** 3 })).toBe(
+      "deploy@build1, 32 cœurs, 64 Go",
+    );
+  });
+
+  it("names the system and the guards of the local machine", () => {
+    expect(
+      facts({
+        ssh: "",
+        system: "arch linux",
+        cores: 16,
+        memoryBytes: 32 * 1024 ** 3,
+        guards: ["earlyoom"],
+      }),
+    ).toBe("arch linux, 16 cœurs, 32 Go, earlyoom");
+  });
+
+  it("describes a container by its size and price instead of its address", () => {
+    expect(
+      facts({
+        container: true,
+        cores: 8,
+        memoryBytes: 16 * 1024 ** 3,
+        hourlyPrice: { amount: 0.31, currency: "USD" },
+      }),
+    ).toBe("conteneur 8 cœurs, 16 Go, $0.31 / h");
+  });
+
+  it("masks a password carried by the address", () => {
+    expect(facts({ ssh: "ssh://deploy:hunter2@build1" })).not.toContain("hunter2");
   });
 });
 
