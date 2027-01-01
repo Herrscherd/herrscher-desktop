@@ -9,6 +9,7 @@ import {
   parseWorktreeList,
   releasedWorktrees,
   repoShortName,
+  resumesHere,
   unsavedWork,
   type WorktreeRow,
   worktreeDeleteBranchCall,
@@ -292,12 +293,15 @@ describe("unsavedWork", () => {
 });
 
 describe("worktreeDraft", () => {
-  it("opens the session form on the branch and the host of the worktree", () => {
-    expect(worktreeDraft({ ...row, host: "build1" }, "example")).toEqual({
-      project: "example",
-      base: "fix/a",
-      host: "build1",
-    });
+  it("opens the session form in the worktree itself, with no branch, base or host", () => {
+    expect(worktreeDraft(row, "example")).toEqual({ project: "example", worktree: "/w/a" });
+  });
+});
+
+describe("resumesHere", () => {
+  it("offers to resume a local worktree only", () => {
+    expect(resumesHere(row)).toBe(true);
+    expect(resumesHere({ ...row, host: "build1" })).toBe(false);
   });
 });
 
@@ -339,6 +343,17 @@ describe("worktreeDeleteCall", () => {
       worktreeDeleteCall({ ...row, path: "/repos/example/.herrscher-sessions/i/s" }).input,
     ).toEqual({
       path: "/repos/example/.herrscher-sessions/i/s",
+    });
+  });
+
+  it("sends no host for a local worktree", () => {
+    expect(worktreeDeleteCall({ ...row, host: "", path: "/w/a" }).input).toEqual({ path: "/w/a" });
+  });
+
+  it("sends the host of a worktree on another host", () => {
+    expect(worktreeDeleteCall({ ...row, host: "vps", path: "/w/a" }).input).toEqual({
+      path: "/w/a",
+      host: "vps",
     });
   });
 });
@@ -427,6 +442,15 @@ describe("argv", () => {
       "worktree",
       "delete",
       "--path=/w/a",
+    ]);
+  });
+
+  it("names the host of a worktree on another host", () => {
+    expect(argvOfCall(worktreeDeleteCall({ ...row, host: "vps", path: "/w/a" }))).toEqual([
+      "worktree",
+      "delete",
+      "--path=/w/a",
+      "--host=vps",
     ]);
   });
 });

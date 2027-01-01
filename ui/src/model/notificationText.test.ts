@@ -13,8 +13,7 @@ const red: ChecksRed = {
   ...noted,
   kind: "checksRed",
   number: "286",
-  test: "retry_backoff",
-  platform: "macOS",
+  check: "retry_backoff",
   failed: 1,
   total: 412,
 };
@@ -37,11 +36,12 @@ function bodyOf(item: Notification) {
 
 describe("the body of a notification", () => {
   it.each<[string, Notification, string]>([
-    ["every detail", red, "`retry_backoff` échoue sur macOS, 1 test sur 412"],
-    ["no platform", { ...red, platform: "" }, "`retry_backoff` échoue, 1 test sur 412"],
-    ["no count", { ...red, failed: null }, "`retry_backoff` échoue sur macOS"],
-    ["only a count", { ...red, test: "", failed: 3 }, "3 tests sur 412"],
-    ["nothing", { ...red, test: "", total: null }, "Des vérifications échouent"],
+    ["every detail", red, "`retry_backoff` échoue, 1 vérification sur 412"],
+    ["no count", { ...red, failed: null }, "`retry_backoff` échoue"],
+    ["no total", { ...red, total: null }, "`retry_backoff` échoue"],
+    ["only a count", { ...red, check: "", failed: 3 }, "3 vérifications sur 412"],
+    ["only a single failure", { ...red, check: "", failed: 1 }, "1 vérification sur 412"],
+    ["nothing", { ...red, check: "", failed: null }, "Des vérifications échouent"],
   ])("tells red checks with %s", (_, item, text) => {
     expect(bodyOf(item)).toBe(text);
   });

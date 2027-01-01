@@ -42,7 +42,7 @@ export function notificationBody(item: Notification, language: Language, t: Tran
     case "processKilled":
       return processKilledBody(item, language, t);
     case "skillPending":
-      return skillPendingBody(item, t);
+      return skillPendingBody(item);
     case "alert":
       return t(item.detail, item.params);
   }
@@ -52,12 +52,7 @@ function codeOf(source: string): string {
   return source === "" || source.includes("`") ? source : `\`${source}\``;
 }
 
-function checksRedBody({ test, platform, failed, total }: ChecksRed, t: Translate): string {
-  const name = codeOf(test);
-  const place =
-    platform === ""
-      ? t("notifications.checksRed.test", { test: name })
-      : t("notifications.checksRed.testOn", { test: name, platform });
+function checksRedBody({ check, failed, total }: ChecksRed, t: Translate): string {
   const count =
     failed === null || total === null
       ? ""
@@ -65,10 +60,10 @@ function checksRedBody({ test, platform, failed, total }: ChecksRed, t: Translat
           failed,
           total,
         });
-  if (test === "") {
+  if (check === "") {
     return count === "" ? t("notifications.checksRed.unnamed") : count;
   }
-  return joined([place, count]);
+  return joined([t("notifications.checksRed.check", { check: codeOf(check) }), count]);
 }
 
 function turnSummaryText({ files, tests, durationMs }: TurnSummary, t: Translate): string {
@@ -106,15 +101,8 @@ function processKilledBody(
   return host === "" ? reached : t("notifications.processKilled.on", { reached, host });
 }
 
-function skillPendingBody({ skill, sessions }: SkillPending, t: Translate): string {
-  if (sessions === null) {
-    return codeOf(skill);
-  }
-  const seen = t(
-    sessions === 1 ? "notifications.skillPending.seen.one" : "notifications.skillPending.seen",
-    { count: sessions },
-  );
-  return joined([codeOf(skill), seen]);
+function skillPendingBody({ skill }: SkillPending): string {
+  return codeOf(skill);
 }
 
 function joined(parts: readonly string[]): string {

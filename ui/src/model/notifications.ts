@@ -24,8 +24,7 @@ export interface ApprovalRequested extends InSession {
 export interface ChecksRed extends InSession {
   kind: "checksRed";
   number: string;
-  test: string;
-  platform: string;
+  check: string;
   failed: number | null;
   total: number | null;
 }
@@ -52,7 +51,6 @@ export interface ProcessKilled extends InSession {
 export interface SkillPending extends Noted {
   kind: "skillPending";
   skill: string;
-  sessions: number | null;
 }
 
 export const noticeEvents = [
@@ -158,7 +156,7 @@ function countOf(notice: Notice, name: string): number | null {
 
 interface NoticeFrame {
   session: string;
-  seq: number;
+  seq: string;
   notice: Notice;
 }
 
@@ -169,7 +167,15 @@ export function sessionNotificationOf(frame: EventFrame, at: number): Notificati
   if (frame.t !== "notice" || frame.notice === null) {
     return null;
   }
-  const { session, seq, notice } = frame;
+  return noticeNotificationOf(frame.session, String(frame.seq), frame.notice, at);
+}
+
+export function noticeNotificationOf(
+  session: string,
+  seq: string,
+  notice: Notice,
+  at: number,
+): Notification | null {
   switch (notice.code) {
     case noticeCodes.pullRequestMerged:
       return pullRequestMergedOf({ session, seq, notice }, at);
@@ -180,9 +186,36 @@ export function sessionNotificationOf(frame: EventFrame, at: number): Notificati
       return providerAlertOf({ session, seq, notice }, "notifications.fleet.vendorDown", at);
     case noticeCodes.fallbackDown:
       return providerAlertOf({ session, seq, notice }, "notifications.fleet.fallbackDown", at);
+    case noticeCodes.checksRed:
+      return checksRedOf(notice, `sessionNotice:${session}:${seq}`, at);
     default:
       return null;
   }
+}
+
+export function pastTurnOf(session: string, at: number, summary: TurnSummary): TurnFinished {
+  return {
+    kind: "turnFinished",
+    key: `turnFinished:${session}:past:${at}`,
+    session,
+    at,
+    failed: false,
+    summary,
+  };
+}
+
+const sameAnnouncementWindow = 5_000;
+
+export function sameAnnouncement(left: Notification, right: Notification): boolean {
+  return (
+    Math.abs(left.at - right.at) <= sameAnnouncementWindow && contentOf(left) === contentOf(right)
+  );
+}
+
+function contentOf(item: Notification): string {
+  return item.kind === "turnFinished"
+    ? JSON.stringify([item.kind, item.session, item.summary])
+    : JSON.stringify({ ...item, key: "", at: 0 });
 }
 
 function turnFinishedOf(
@@ -274,8 +307,15 @@ export function fleetNotificationOf(frame: EventFrame, at: number): Notification
   if (frame.t !== "notice" || frame.session !== "" || frame.notice === null) {
     return null;
   }
-  const { notice } = frame;
-  const key = fleetKeyOf(frame.seq, notice);
+  return fleetNoticeNotificationOf(String(frame.seq), frame.notice, at);
+}
+
+export function fleetNoticeNotificationOf(
+  seq: string,
+  notice: Notice,
+  at: number,
+): Notification | null {
+  const key = fleetKeyOf(seq, notice);
   switch (notice.code) {
     case noticeCodes.hostOffline:
       return fleetAlert(notice, key, at, {
@@ -331,7 +371,6 @@ function skillPendingOf(notice: Notice, key: string, at: number): Notification {
     session: null,
     at,
     skill,
-    sessions: countOf(notice, "Sessions"),
   };
 }
 
@@ -351,14 +390,13 @@ function checksRedOf(notice: Notice, key: string, at: number): Notification {
     session,
     at,
     number,
-    test: argOf(notice, "Test"),
-    platform: argOf(notice, "Platform"),
+    check: argOf(notice, "Check"),
     failed: countOf(notice, "Failed"),
     total: countOf(notice, "Total"),
   };
 }
 
-function fleetKeyOf(seq: number, notice: Notice): string {
+function fleetKeyOf(seq: string, notice: Notice): string {
   const values = notice.args.map((arg) => arg.value).join("|");
   return `fleet:${seq}:${notice.code}:${values}`;
 }

@@ -82,6 +82,7 @@ import {
   markAllRead,
   markRead,
   type Notification,
+  sameAnnouncement,
   sessionNotificationOf,
   type ToastEntry,
   testNotification,
@@ -99,6 +100,12 @@ import {
   sessionInfoVerb,
   sessionOverviewVerb,
 } from "./overview";
+import {
+  noticeListVerb,
+  type PastAnnouncement,
+  pastAnnouncementsOf,
+  pastNotificationsOf,
+} from "./pastNotices";
 import { type Person, whoamiVerb } from "./person";
 import {
   type PullRequest,
@@ -281,6 +288,8 @@ export class Workspace {
   );
   sessionModes = $state.raw<Readonly<Record<string, SessionMode>>>({});
   #received = $state.raw<readonly Notification[]>([]);
+  #past = $state.raw<readonly Notification[]>([]);
+  #pastStale = true;
   #shownConversation = $state<string | null>(null);
 
   readonly selected = $derived(
@@ -315,6 +324,7 @@ export class Workspace {
         this.approvals.filter(({ session }) => !this.#isShown(session)),
         this.approvalsReadAt,
       ),
+      ...this.#past,
       ...this.#received,
     ]),
   );
@@ -983,6 +993,7 @@ export class Workspace {
     const personFetch = isDue(this.#personFetchedAt, personMilliseconds, now)
       ? read(whoamiVerb, {}, language)
       : null;
+    const noticesFetch = this.#pastStale ? reply(noticeListVerb, {}, language) : null;
     const identitiesFetch = isDue(this.#identitiesFetchedAt, identitiesMilliseconds, now)
       ? loadAccountIdentities(language)
       : null;
@@ -1005,6 +1016,7 @@ export class Workspace {
       projectResult,
       person,
       identities,
+      notices,
     ] = await Promise.all([
       this.health.refresh(language),
       reply(sessionOverviewVerb, {}, language),
@@ -1017,10 +1029,14 @@ export class Workspace {
       projectCall,
       personFetch,
       identitiesFetch,
+      noticesFetch,
     ]);
     const usage = usageCall.reply;
     if (generation !== this.#signalGeneration) {
       return;
+    }
+    if (notices !== null) {
+      this.#applyPastNotices(pastAnnouncementsOf(notices));
     }
     this.#settle("hosts", readSignal(hosts, parseHostRows, "hosts"), (list) => {
       this.hostRows = list;
@@ -1147,6 +1163,7 @@ export class Workspace {
   #detachAppFollow(): EventFollow | null {
     const follow = this.#appFollow;
     this.#appFollow = null;
+    this.#pastStale = true;
     if (this.#appFollowSteady !== null) {
       clearTimeout(this.#appFollowSteady);
       this.#appFollowSteady = null;
@@ -1248,8 +1265,26 @@ export class Workspace {
   }
 
   #keepNotified(item: Notification) {
+    if (this.#past.some((past) => sameAnnouncement(past, item))) {
+      return;
+    }
     this.#received = appendNotification(this.#received, item);
     this.#announce([item], isRecent(item.at, Date.now()));
+  }
+
+  #applyPastNotices(announcements: readonly PastAnnouncement[] | null) {
+    if (announcements === null) {
+      return;
+    }
+    const past = pastNotificationsOf(announcements).filter(
+      (item) => !this.#received.some((received) => sameAnnouncement(received, item)),
+    );
+    this.#past = past;
+    this.readKeys = markRead(
+      this.readKeys,
+      past.map(({ key }) => key),
+    );
+    this.#pastStale = false;
   }
 
   #interrupts(item: Notification): boolean {

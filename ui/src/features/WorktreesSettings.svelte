@@ -19,6 +19,7 @@ import {
   projectOfRepo,
   releasedWorktrees,
   repoShortName,
+  resumesHere,
   type WorktreeFilter,
   type WorktreeRow,
   type WorktreeState,
@@ -238,7 +239,9 @@ function askRemoval(row: WorktreeRow) {
       <Reveal shown={compact}>
         <IconButton glyph={TrashGlyph} label={t("worktrees.remove", { target: worktreeTarget(row) })} size="sm" glyphSize={14} disabled={removalLock.held} onclick={() => askRemoval(row)} />
       </Reveal>
-      <Button variant="ghost" size="sm" onclick={() => ondraft(worktreeDraft(row, projectOfRepo(row.repo, projects) ?? ""))}>{t("worktrees.resume")}</Button>
+      {#if resumesHere(row)}
+        <Button variant="ghost" size="sm" onclick={() => ondraft(worktreeDraft(row, projectOfRepo(row.repo, projects) ?? ""))}>{t("worktrees.resume")}</Button>
+      {/if}
     {:else}
       <Button variant="ghost" size="sm" icon={TrashGlyph} iconSize={12} disabled={removalLock.held} onclick={() => askRemoval(row)}>{t("worktrees.delete")}</Button>
     {/if}

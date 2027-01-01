@@ -154,6 +154,7 @@ export const sessionCreate = sessions.act("create", {
     project: text(),
     base: text(),
     branch: text(),
+    worktree: text(),
     model: text(),
     vendor: text(),
     effort: text(),
@@ -234,7 +235,7 @@ export const worktreeDeleteBranch = worktree.act("delete-branch", {
   params: { project: text(true), repo: text(), branch: text(true) },
 });
 export const worktreeDelete = worktree.act("delete", {
-  params: { path: text(true), force: flag() },
+  params: { path: text(true), host: text(), force: flag() },
 });
 export const worktreeSetRules = worktree.act("set-rules", {
   params: {

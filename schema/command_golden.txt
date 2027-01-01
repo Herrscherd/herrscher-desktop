@@ -3,6 +3,10 @@ node	account default	read_only=false	access=-	reach=all=false own=true other=fal
 node	account label	read_only=false	access=-	reach=all=false own=true other=false	params=
 node	account list	read_only=false	access=-	reach=all=false own=true other=false	params=
 node	account remove	read_only=false	access=-	reach=all=false own=true other=false	params=
+node	agent avatar content	read_only=true	access=-	reach=all=false own=true other=false	params=value*,zoom,turn,x,y
+node	agent avatar frame	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=name*,zoom*,turn*,x*,y*
+node	agent avatar store	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=name*,file*
+node	agent avatar versions	read_only=true	access=-	reach=all=false own=true other=false	params=name*
 node	agent create	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=name*,soul,mcp,backend,cmd,host,tags
 node	agent delete	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=name*
 node	agent list	read_only=true	access=-	reach=all=false own=true other=false	params=
@@ -23,6 +27,8 @@ node	agent set-reply	read_only=false	access=agent/écrire	reach=all=false own=tr
 node	agent set-soul	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=name*,soul*
 node	agent set-tags	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=name*,value*
 node	agent show	read_only=true	access=-	reach=all=false own=true other=false	params=name*
+node	agent soul history	read_only=true	access=-	reach=all=false own=true other=false	params=name*
+node	agent soul write	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=prompt*,soul
 node	approve allow	read_only=false	access=approve/administrer	reach=all=false own=true other=false	params=id,session,always
 node	approve ask	read_only=false	access=approve/envoyer	reach=all=false own=true other=false	params=session*,tool*,subject
 node	approve defaults	read_only=false	access=approve/administrer	reach=all=false own=true other=false	params=wait,mode,session-cost,day-cost,subagents,subscriptions,learned-skills
@@ -34,6 +40,8 @@ node	approve quiet	read_only=false	access=approve/administrer	reach=all=false ow
 node	approve rule	read_only=false	access=approve/administrer	reach=all=false own=true other=false	params=rule,rm,session
 node	approve rules	read_only=true	access=-	reach=all=false own=true other=false	params=session
 node	attach	read_only=true	access=session/lire	reach=all=false own=true other=false	params=name*,since,history,since-turn
+node	bot list	read_only=true	access=-	reach=all=false own=true other=false	params=
+node	bot set	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=name*,gateway*,active,answers-to,hourly,per-minute,daily
 node	commands	read_only=true	access=-	reach=all=false own=true other=false	params=
 node	condense	read_only=false	access=-	reach=all=false own=true other=false	params=
 node	config get	read_only=true	access=-	reach=all=false own=true other=false	params=key
@@ -154,11 +162,15 @@ node	session backstage	read_only=true	access=-	reach=all=false own=true other=fa
 node	session changes	read_only=true	access=-	reach=all=true own=true other=true	params=name*,summary
 node	session checkpoints	read_only=true	access=-	reach=all=false own=true other=false	params=name*
 node	session close	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,force
+node	session comment add	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=name*,path*,line*,body*
+node	session comment list	read_only=true	access=-	reach=all=false own=true other=false	params=name*
+node	session comment reply	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=name*,comment*,body*
+node	session comment resolve	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=name*,comment*
 node	session commit	read_only=false	access=session/écrire	reach=all=true own=true other=true	params=name*,message*,all
 node	session commits	read_only=true	access=-	reach=all=true own=true other=true	params=name*
 node	session compact	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,instruction,origin
 node	session context	read_only=true	access=-	reach=all=false own=true other=false	params=name*
-node	session create	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,channel-id,under,project,clone,cmd,backend,vendor,model,effort,gateways,terminal-only,shared,agent,no-agent,account,connection,host,approvals,memory-project,memory-agent,project-pinned,extractor,journal,consolidate-every,lang,base,branch,repo,parent,cost-cap,token-cap,cohort-cost-cap,cohort-token-cap
+node	session create	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,channel-id,under,project,clone,cmd,backend,vendor,model,effort,gateways,terminal-only,shared,agent,no-agent,account,connection,host,approvals,memory-project,memory-agent,project-pinned,extractor,journal,consolidate-every,lang,base,branch,worktree,repo,parent,cost-cap,token-cap,cohort-cost-cap,cohort-token-cap
 node	session delegate	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=agent*,task*,role,approvals
 node	session done	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=summary*
 node	session effort	read_only=false	access=session/administrer	reach=all=false own=true other=false	params=name*,effort*
@@ -203,7 +215,9 @@ node	session pr reviewers	read_only=true	access=-	reach=all=false own=true other
 node	session pr show	read_only=true	access=-	reach=all=false own=true other=false	params=name*
 node	session pr status	read_only=true	access=-	reach=all=false own=true other=false	params=name*
 node	session pr verdict	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=name*,verdict*,head*,summary*,axes
+node	session pre-review	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=name*,axes*
 node	session push	read_only=false	access=session/envoyer	reach=all=true own=true other=true	params=name*
+node	session relaunch	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*
 node	session relay	read_only=false	access=session/envoyer	reach=all=false own=true other=false	params=agent*,task*
 node	session rename	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*,to*
 node	session resume	read_only=false	access=session/écrire	reach=all=false own=true other=false	params=name*
@@ -256,6 +270,9 @@ node	skill share	read_only=false	access=skill/écrire	reach=all=false own=true o
 node	skill show	read_only=true	access=skill/lire	reach=all=false own=true other=false	params=session
 node	skill usage	read_only=true	access=skill/lire	reach=all=false own=true other=false	params=days
 node	skill versions	read_only=true	access=skill/lire	reach=all=false own=true other=false	params=
+node	soul set-shared	read_only=false	access=agent/écrire	reach=all=false own=true other=false	params=name*,soul*
+node	soul shared	read_only=true	access=-	reach=all=false own=true other=false	params=
+node	soul templates	read_only=true	access=-	reach=all=false own=true other=false	params=
 node	ui apps delete	read_only=false	access=ui/écrire	reach=all=false own=true other=false	params=id*,if-revision
 node	ui apps get	read_only=true	access=-	reach=all=false own=true other=false	params=id*
 node	ui apps list	read_only=true	access=-	reach=all=false own=true other=false	params=
@@ -275,7 +292,7 @@ node	vault set	read_only=false	access=vault/administrer	reach=all=false own=true
 node	whoami	read_only=true	access=-	reach=all=false own=true other=false	params=
 node	worktree attach	read_only=false	access=dossier/écrire	reach=all=true own=true other=true	params=project*,repo,branch*
 node	worktree branches	read_only=true	access=-	reach=all=true own=true other=true	params=project*,repo
-node	worktree delete	read_only=false	access=dossier/administrer	reach=all=true own=true other=true	params=path*,force
+node	worktree delete	read_only=false	access=dossier/administrer	reach=all=true own=true other=true	params=path*,host,force
 node	worktree delete-branch	read_only=false	access=dossier/écrire	reach=all=false own=true other=false	params=project*,repo,branch*
 node	worktree list	read_only=true	access=-	reach=all=true own=true other=true	params=
 node	worktree prune-merged	read_only=false	access=dossier/administrer	reach=all=true own=true other=true	params=project*,repo,confirm

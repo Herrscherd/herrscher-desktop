@@ -1245,6 +1245,7 @@ describe("Workspace session creation", () => {
     costCap: "",
     shared: false,
     host: "",
+    worktree: "",
     gateways: [],
   };
 
@@ -1430,6 +1431,33 @@ describe("Workspace notifications", () => {
     expect(workspace.turnRunning).toBe(false);
     expect(workspace.notifications.map((item) => item.kind)).toEqual(["turnFinished"]);
     expect(workspace.toast?.item.key).toBe(`turnFinished:${sessionName}:3`);
+  });
+
+  it("lists an announcement made before connecting once, without a toast, even when it comes in live again", async () => {
+    const at = "2026-12-07T14:00:00Z";
+    const checks = [
+      { name: "Name", kind: 1, value: sessionName },
+      { name: "Number", kind: 1, value: "286" },
+      { name: "Check", kind: 1, value: "lint" },
+      { name: "Failed", kind: 1, value: "1" },
+      { name: "Total", kind: 1, value: "412" },
+    ];
+    scriptedReplies.notice = replyWith(
+      JSON.stringify([{ session: sessionName, at, notice: { code: 128, args: checks } }]),
+    );
+    await workspace.refresh();
+    expect(workspace.toast).toBeNull();
+    expect(workspace.notifications.map((item) => item.kind)).toEqual(["checksRed"]);
+    expect(appFollows.length).toBeGreaterThan(0);
+    appFollows[0]?.emit({
+      t: "notice",
+      session: sessionName,
+      seq: 9,
+      notice: { code: 128, args: checks },
+      at_ms: Date.parse(at),
+    });
+    expect(workspace.notifications.map((item) => item.kind)).toEqual(["checksRed"]);
+    expect(workspace.toast).toBeNull();
   });
 
   describe("app-wide feed", () => {
@@ -3284,6 +3312,7 @@ describe("Workspace after dispose", () => {
       costCap: "",
       shared: false,
       host: "",
+      worktree: "",
       gateways: [],
     });
     workspace.dispose();
