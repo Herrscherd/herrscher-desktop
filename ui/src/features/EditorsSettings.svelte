@@ -1,12 +1,13 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, Code, Kbd, Select, SettingRow, Stack, Switch, Text } from "../lib/ui";
+import { Button, Card, Code, Kbd, RefreshCw, Select, SettingRow, Stack, Switch, Text } from "../lib/ui";
 import { detectEditors, loadEditorSettings, loadEditors } from "../model/creation";
 import { daemonResource } from "../model/daemonResource.svelte";
 import { type Editor, type EditorChange, type EditorSettings, editorSetCall, shortcutKeys } from "../model/editors";
 import { failureText } from "../model/failure";
 import { SettingsWrite } from "../model/settingsWrite.svelte";
 import { callFailure } from "../verbs/call";
+import BrandMark from "./BrandMark.svelte";
 import DaemonSection from "./DaemonSection.svelte";
 import EditorRow from "./EditorRow.svelte";
 import SettingsPage from "./SettingsPage.svelte";
@@ -32,6 +33,7 @@ const write = new SettingsWrite(reloadAll);
 let refused = $state<{ field: EditorChange["field"]; text: string } | null>(null);
 let revision = $state(0);
 let installFailure = $state<{ id: string; text: string } | null>(null);
+let redetectFailure = $state<string | null>(null);
 
 function problemOf(field: EditorChange["field"]): string | undefined {
   return refused?.field === field ? refused.text : undefined;
@@ -55,7 +57,12 @@ async function install(editor: Editor) {
 }
 
 async function redetect() {
-  await detectEditors(language);
+  const detected = await detectEditors(language);
+  if (!detected.ok) {
+    redetectFailure = failureText(detected.failure, t);
+    return;
+  }
+  redetectFailure = null;
   await editors.reload();
 }
 
@@ -76,6 +83,9 @@ const busy = $derived(write.busy !== null);
 </script>
 
 {#snippet openWithControl(current: EditorSettings, list: readonly Editor[])}
+  {#snippet openWithMark()}
+    <BrandMark name={current.openWith} size="sm" />
+  {/snippet}
   <Select
     framed
     fid="editor-open-with"
@@ -83,20 +93,26 @@ const busy = $derived(write.busy !== null);
     label={t("editors.openWith.title")}
     groups={groupsOf(list)}
     disabled={!daemonOnline || busy}
+    icon={openWithMark}
     bind:value={() => current.openWith, (value: string) => void change({ field: "openWith", value })}
   />
 {/snippet}
 
 <SettingsPage title={t("settings.nav.editors")} description={t("editors.description")}>
   {#snippet actions()}
-    <Button variant="outline" size="sm" label={t("editors.redetect")} disabled={!daemonOnline || busy} onclick={() => void redetect()}>{t("editors.redetect")}</Button>
+    <Button variant="outline" size="sm" label={t("editors.redetect")} icon={RefreshCw} disabled={!daemonOnline || busy} onclick={() => void redetect()}>{t("editors.redetect")}</Button>
   {/snippet}
 
+  {#if redetectFailure !== null}
+    <Text size="xs" tone="err">{redetectFailure}</Text>
+  {/if}
   <DaemonSection resource={editors} loadingKey="editors.list.unknown" offlineKey="editors.list.unknown">
     {#snippet content(list)}
-      <Card fid="editors-table">
+      <Card fid="editors-table" bare clip>
         <Stack direction="row" align="center" gapCss="var(--space-24)" paddingCss="0 var(--space-10) 0 var(--space-14)" minHeight="var(--space-32)">
-          <Text size="xs" tone="di" grow>{t("editors.table.editor")}</Text>
+          <Stack paddingCss="0 0 0 var(--size-40)" grow>
+            <Text size="xs" tone="di">{t("editors.table.editor")}</Text>
+          </Stack>
           <Text size="xs" tone="di">{t("editors.table.extension")}</Text>
         </Stack>
         {#each list as editor (editor.id)}

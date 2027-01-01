@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { MessageKey } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Button, Chip, Ellipsis, IconButton, LogoTile, Stack, Text } from "../lib/ui";
+import { Button, Chip, Code, Copy, Download, Ellipsis, IconButton, LogoTile, Stack, Text } from "../lib/ui";
 import { type Editor, type EditorLead, editorLead } from "../model/editors";
 import BrandMark from "./BrandMark.svelte";
 
@@ -53,6 +53,11 @@ function leadText(line: EditorLead): string {
   return t(line.key, { name: line.name, version: line.version, capabilities: listOf(capabilityNames(line.capabilities)) });
 }
 
+function aroundValue(text: string, value: string): [string, string] {
+  const at = text.indexOf(value);
+  return at < 0 ? [text, ""] : [text.slice(0, at), text.slice(at + value.length)];
+}
+
 async function copySnippet(snippet: string) {
   await navigator.clipboard.writeText(snippet);
   copied = true;
@@ -74,7 +79,10 @@ async function copySnippet(snippet: string) {
         <Chip outline>{t("editors.state.default")}</Chip>
       {/if}
     </Stack>
-    {#if lead !== null}
+    {#if lead?.key === "editors.row.snippet"}
+      {@const [before, after] = aroundValue(leadText(lead), lead.snippet)}
+      <Text size="xs" tone="di" truncate>{before}<Code>{lead.snippet}</Code>{after}</Text>
+    {:else if lead !== null}
       <Text size="xs" tone="di" truncate>{leadText(lead)}</Text>
     {/if}
     {#if problem !== undefined}
@@ -83,10 +91,10 @@ async function copySnippet(snippet: string) {
   </Stack>
   <Stack direction="row" align="center" gapCss="var(--space-8)">
     {#if editor.state === "missing"}
-      <Button variant="outline" size="sm" label={t("editors.install")} disabled={disabled || installing} onclick={() => oninstall(editor)}>{installing ? t("editors.installing") : t("editors.install")}</Button>
+      <Button variant="outline" size="sm" label={t("editors.install")} icon={Download} disabled={disabled || installing} onclick={() => oninstall(editor)}>{installing ? t("editors.installing") : t("editors.install")}</Button>
     {/if}
     {#if editor.state === "manual" && editor.snippet !== null}
-      <Button variant="outline" size="sm" label={t("editors.copy")} onclick={() => void copySnippet(editor.snippet ?? "")}>{copied ? t("editors.copied") : t("editors.copy")}</Button>
+      <Button variant="outline" size="sm" label={t("editors.copy")} icon={Copy} onclick={() => void copySnippet(editor.snippet ?? "")}>{copied ? t("editors.copied") : t("editors.copy")}</Button>
     {/if}
     {#if editor.state === "installed" || editor.state === "connected"}
       <IconButton glyph={Ellipsis} label={t("editors.choose", { name: editor.name })} disabled={disabled} onclick={() => onchoose(editor.id)} />
