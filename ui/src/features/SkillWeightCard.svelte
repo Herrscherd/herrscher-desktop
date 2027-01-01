@@ -10,11 +10,12 @@ interface Props {
   menuTokens: number | null;
   openTokens: number | null;
   versions: readonly SkillVersion[];
+  owned: boolean;
   frozen: boolean;
   onrevert: (() => void) | null;
 }
 
-let { menuTokens, openTokens, versions, frozen, onrevert }: Props = $props();
+let { menuTokens, openTokens, versions, owned, frozen, onrevert }: Props = $props();
 
 const { language, t } = useLocale();
 const shownVersions = 2;
@@ -48,9 +49,11 @@ function tokensText(tokens: number | null): string {
   <SettingRow title={t("skills.weight.menu")} description={t("skills.weight.menuHint")} divided>
     {#snippet control()}{@render figure(menuTokens)}{/snippet}
   </SettingRow>
-  <SettingRow title={t("skills.weight.open")} description={t("skills.weight.openHint")} divided>
-    {#snippet control()}{@render figure(openTokens)}{/snippet}
-  </SettingRow>
+  {#if owned}
+    <SettingRow title={t("skills.weight.open")} description={t("skills.weight.openHint")} divided>
+      {#snippet control()}{@render figure(openTokens)}{/snippet}
+    </SettingRow>
+  {/if}
   {#if versions.length > 0}
     <SettingRow title={t("skills.history.title")} description={history} divided>
       {#snippet control()}

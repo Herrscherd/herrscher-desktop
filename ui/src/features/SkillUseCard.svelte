@@ -15,7 +15,7 @@ interface Props {
   agents: readonly AgentOption[];
   openings: SkillOpenings | null;
   usageKnown: boolean;
-  proposed: { author: string; version: number } | null;
+  proposed: { author: string; version: string } | null;
   frozen: boolean;
   refusal: string | null;
   note: string | null;

@@ -12,8 +12,8 @@ import {
   isInLibrary,
   type LibrarySkill,
   parseSkillShelf,
-  type SkillShelf,
   type SkillSheet,
+  type SkillShelf,
   type SkillVersion,
   skillShowVerb,
   skillVersionsVerb,
@@ -33,8 +33,8 @@ import {
   skillFoundVerb,
   skillRepoListVerb,
 } from "./skillSources";
-import { type SkillUsage, skillUsageVerb, usageDays } from "./skillUsage";
 import { skillListVerb } from "./skills";
+import { type SkillUsage, skillUsageVerb, usageDays } from "./skillUsage";
 
 export interface SkillBoard {
   shelf: SkillShelf;

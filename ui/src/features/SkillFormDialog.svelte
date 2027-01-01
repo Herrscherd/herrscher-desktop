@@ -2,35 +2,44 @@
 import type { Snippet } from "svelte";
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Dialog, Notice, Spacer, Stack } from "../lib/ui";
+import { Button, Dialog, Notice, Spacer } from "../lib/ui";
 import { failureDetail, failureLead } from "../model/failure";
+import { SettingsWrite } from "../model/settingsWrite.svelte";
 
 interface Props {
   title: string;
   confirm: string;
-  ready: boolean;
+  ready?: boolean;
   danger?: boolean;
-  failure: Failure | null;
-  onconfirm: () => void;
+  online: boolean;
+  action: () => Promise<Failure | null>;
+  reload: () => Promise<unknown>;
+  ondone?: (() => void) | undefined;
   onclose: () => void;
   children: Snippet;
 }
 
-let { title, confirm, ready, danger = false, failure, onconfirm, onclose, children }: Props = $props();
+let { title, confirm, ready = true, danger = false, online, action, reload, ondone = undefined, onclose, children }: Props = $props();
 
 const { t } = useLocale();
+const write = new SettingsWrite(() => reload());
+
+async function submit() {
+  if (await write.run("submit", action)) {
+    ondone?.();
+    onclose();
+  }
+}
 </script>
 
 <Dialog compact {title} closeLabel={t("hosts.dialog.close")} {onclose}>
-  <Stack gapCss="var(--space-12)" paddingCss="var(--space-8) 0 var(--space-12)">
-    {@render children()}
-    {#if failure !== null}
-      <Notice lead={failureLead(failure, t)} detail={failureDetail(failure, t)} />
-    {/if}
-  </Stack>
+  {@render children()}
+  {#if write.failure !== null}
+    <Notice lead={failureLead(write.failure, t)} detail={failureDetail(write.failure, t)} />
+  {/if}
   {#snippet footer()}
     <Button variant="ghost" size="sm" onclick={onclose}>{t("hosts.add.cancel")}</Button>
     <Spacer />
-    <Button variant={danger ? "danger" : "primary"} size="sm" disabled={!ready} onclick={onconfirm}>{confirm}</Button>
+    <Button variant={danger ? "danger" : "primary"} size="sm" disabled={!online || !ready || write.busy !== null} onclick={() => void submit()}>{confirm}</Button>
   {/snippet}
 </Dialog>

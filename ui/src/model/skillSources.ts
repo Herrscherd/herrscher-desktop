@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n";
 import { family, flag, text as textParam } from "../verbs/declare";
 import { oneOf } from "./health";
 import { countOf, rowsOf } from "./skillLibrary";
@@ -10,6 +11,20 @@ export interface FoundSkill {
   state: string;
   shipped: boolean;
   reason: string;
+}
+
+const foundStateKeys = {
+  absent: "skills.found.state.absent",
+  same: "skills.found.state.same",
+  older: "skills.found.state.older",
+  diverged: "skills.found.state.diverged",
+  taken: "skills.found.state.taken",
+  unreadable: "skills.found.state.unreadable",
+} as const satisfies Record<string, MessageKey>;
+
+export function foundStateKey(state: string): MessageKey {
+  const known = oneOf(state, Object.keys(foundStateKeys) as (keyof typeof foundStateKeys)[]);
+  return known === null ? "skills.state.unknown" : foundStateKeys[known];
 }
 
 const absentState = "absent";
@@ -32,8 +47,8 @@ export function parseFoundSkills(json: string): FoundSkill[] | null {
   return json.trim() === "null" ? [] : decodeRows(json, foundSkillOf);
 }
 
-export function missingFromLibrary(found: readonly FoundSkill[]): FoundSkill[] {
-  return found.filter((skill) => skill.state === absentState);
+export function isMissingFromLibrary({ state }: FoundSkill): boolean {
+  return state === absentState;
 }
 
 export interface SkillRepo {
@@ -128,7 +143,8 @@ export function carriesSecret(origin: string): boolean {
   const scheme = origin.indexOf("://");
   const authority = (scheme === -1 ? origin : origin.slice(scheme + 3)).split("/")[0] ?? "";
   const at = authority.lastIndexOf("@");
-  return query || (scheme !== -1 && at !== -1 && authority.slice(0, at).includes(":"));
+  const account = scheme === -1 || at === -1 ? "" : authority.slice(0, at);
+  return query || account.includes(":") || (account !== "" && origin.startsWith("http"));
 }
 
 export function shownOrigin(origin: string): string {

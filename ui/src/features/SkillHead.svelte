@@ -23,7 +23,7 @@ const options = $derived(
   choices.map((value) => ({
     value,
     label:
-      owner?.kind === value && owner.name !== ""
+      value !== "me" && owner?.kind === value
         ? t(`skills.owner.${value}.named`, { name: owner.name })
         : t(`skills.owner.${value}.choice`),
   })),

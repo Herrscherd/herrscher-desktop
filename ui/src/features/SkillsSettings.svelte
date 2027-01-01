@@ -1,39 +1,23 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import {
-  Chip,
-  DashedNote,
-  Field,
-  Fields,
-  Kpi,
-  ListItem,
-  Monogram,
-  Notice,
-  SearchField,
-  Segmented,
-  Stack,
-  Text,
-  TriangleAlert,
-  WandSparkles,
-} from "../lib/ui";
-import { wordInitials } from "../model/agents";
-import { loadSkills } from "../model/creation";
-import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
-import { formatDateTime } from "../model/format";
-import {
-  filterSkills,
-  learnedSkillsAwaitingApproval,
-  type SkillFilter,
-  type SkillOption,
-  skillOriginText,
-  skillQualifiers,
-  skillStateKey,
-  skillTint,
-} from "../model/skills";
+import { Button, Download, GitFork, Notice, Plus, Stack } from "../lib/ui";
+import { daemonResource } from "../model/daemonResource.svelte";
+import { failureText } from "../model/failure";
+import { loadSkillBoard } from "../model/skillBoard";
+import { skillQualifiers } from "../model/skills";
+import { importableSkills, type LibraryFilter, libraryFigures, listedSkills, shownSkill, valueOr } from "../model/skillView";
 import { clockOfDay } from "../model/time";
 import DaemonSection from "./DaemonSection.svelte";
 import SettingsPage from "./SettingsPage.svelte";
 import SettingsReload from "./SettingsReload.svelte";
+import SkillCreateDialog from "./SkillCreateDialog.svelte";
+import SkillDetail from "./SkillDetail.svelte";
+import SkillFigures from "./SkillFigures.svelte";
+import SkillFoundBanner from "./SkillFoundBanner.svelte";
+import SkillImportDialog from "./SkillImportDialog.svelte";
+import SkillList from "./SkillList.svelte";
+import SkillProjectionsCard from "./SkillProjectionsCard.svelte";
+import SkillRepoDialog from "./SkillRepoDialog.svelte";
 
 interface Props {
   daemonOnline: boolean;
@@ -42,179 +26,92 @@ interface Props {
 let { daemonOnline }: Props = $props();
 
 const { language, t } = useLocale();
-const library = daemonResource(() => loadSkills(language).then(readingOfListing), { online: () => daemonOnline });
-let origin = $state<SkillFilter>("all");
+const board = daemonResource(() => loadSkillBoard(language), { online: () => daemonOnline });
+let filter = $state<LibraryFilter>("all");
 let query = $state("");
-let picked = $state<string | null>(null);
+let chosen = $state<string | null>(null);
+let dialog = $state<"import" | "repo" | "create" | null>(null);
+const closed = $derived(!daemonOnline || board.value === null);
 
-const items = $derived(library.value ?? []);
-const learnedCount = $derived(items.filter((skill) => skill.origin === "learned").length);
-const installedCount = $derived(items.filter((skill) => skill.origin === "installed").length);
-const awaitingReview = $derived(learnedSkillsAwaitingApproval(items).length);
-const visible = $derived(filterSkills(items, origin, query));
-const qualifiers = $derived(skillQualifiers(items));
-const selected = $derived(visible.find((skill) => skill.name === picked) ?? visible[0] ?? null);
-const filterOptions = $derived<{ value: SkillFilter; label: string }[]>([
-  { value: "all", label: t("skills.filter.all") },
-  { value: "learned", label: t("skills.filter.learned") },
-  { value: "installed", label: t("skills.filter.installed") },
-]);
-
-function stateLabel(skill: SkillOption): string {
-  return t(skillStateKey(skill.state));
+function close() {
+  dialog = null;
 }
 
-function stateTone(skill: SkillOption): "ok" | "warn" | "neutral" {
-  if (skill.state === "stale") {
-    return "warn";
-  }
-  if (skill.state === "" || skill.state === "active") {
-    return "ok";
-  }
-  return "neutral";
-}
-
-function sharingLabel(approved: boolean): string {
-  return approved ? t("skills.sharing.approved") : t("skills.sharing.private");
+function showCreated(name: string) {
+  filter = "all";
+  query = "";
+  chosen = name;
 }
 </script>
 
-<SettingsPage title={t("skills.title")} description={t("skills.intro")}>
+<SettingsPage title={t("skills.title")} description={t("skills.intro")} introWidthCss="var(--size-640)" tight gapCss="var(--space-16)">
   {#snippet actions()}
-    <SettingsReload
-      readAt={library.readAt === null ? null : t("skills.lastRead", { time: clockOfDay(library.readAt, language) })}
-      disabled={!daemonOnline}
-      onreload={() => void library.reload()}
-    />
+    <Button size="sm" variant="outline" icon={Download} iconSize={13} disabled={closed} onclick={() => { dialog = "import"; }}>{t("skills.open.import")}</Button>
+    <Button size="sm" variant="outline" icon={GitFork} iconSize={13} disabled={closed} onclick={() => { dialog = "repo"; }}>{t("skills.open.repo")}</Button>
+    <Button size="sm" variant="primary" icon={Plus} iconSize={13} disabled={closed} onclick={() => { dialog = "create"; }}>{t("skills.open.create")}</Button>
   {/snippet}
-  {#if library.stale}
-    <Notice lead={t("skills.stale")} />
-  {/if}
-
-  <DaemonSection resource={library} loadingKey="skills.loading" offlineKey="skills.offline">
-  {#snippet content()}
-    <Stack direction="row" gap={3}>
-      <Kpi
-        glyph={WandSparkles}
-        label={t("skills.stat.total")}
-        value={items.length}
-        valueSize="figure"
-        hint={t("skills.stat.totalDetail", { learned: learnedCount, installed: installedCount })}
-        wrapHint
-      />
-      <Kpi
-        glyph={TriangleAlert}
-        glyphTone="warn"
-        label={t("skills.stat.review")}
-        value={awaitingReview}
-        valueSize="figure"
-        hint={t("skills.stat.reviewDetail")}
-        wrapHint
-      />
-    </Stack>
-
-    <Stack direction="row" gap={5} align="start" wrap>
-      <Stack direction="column" gapCss="var(--space-2)" basisCss="var(--size-380)">
-        <Stack direction="row" gap={2} align="center" height="var(--space-30)">
-          <SearchField
-            bind:value={query}
-            label={t("skills.searchLabel")}
-            placeholder={t("skills.search")}
-            height="var(--space-28)"
-          />
-          <Segmented
-            label={t("skills.filter.label")}
-            options={filterOptions}
-            value={origin}
-            onselect={(option) => {
-              origin = option;
-            }}
-          />
-        </Stack>
-
-        {#if visible.length === 0}
-          <DashedNote>{items.length === 0 ? t("skills.none") : t("skills.noMatch")}</DashedNote>
-        {:else}
-          {#each visible as skill (skill.name)}
-            <ListItem
-              flush
-              height="var(--size-52)"
-              active={selected?.name === skill.name}
-              onclick={() => {
-                picked = skill.name;
-              }}
-            >
-              <Stack direction="row" gap={3} align="center" paddingX={1}>
-                <Monogram letter={wordInitials(skill.label)} size="lg" tone="skill" tint={skillTint(skill.label)} />
-                <Stack direction="column" gapCss="var(--space-3)" grow>
-                  <Stack direction="row" gap={2} align="center">
-                    <Text weight={500} tone="fg" truncate minWidth="0" dense>{skill.label}</Text>
-                    {#if qualifiers.has(skill.name)}
-                      <Text size="xs" tone="mu" mono truncate minWidth="0" dense>{qualifiers.get(skill.name)}</Text>
-                    {/if}
-                    <Chip size="xs" tone={stateTone(skill)}>{stateLabel(skill)}</Chip>
-                    {#if !skill.offered}
-                      <Chip size="xs" outline>{t("skills.chip.notOffered")}</Chip>
-                    {/if}
-                  </Stack>
-                  <Text size="caption" tone="di" truncate dense>{skill.description}</Text>
-                </Stack>
-                <Stack direction="column" gap={1} align="end" minWidthCss="max-content" fid="skill-meta">
-                  <Text size="xs" tone="di" dense wrap="nowrap">{skillOriginText(skill.origin, t)}</Text>
-                  {#if skill.lastSeen}
-                    <Text size="xs" tone="mu" numeric dense wrap="nowrap" fid="skill-date">{formatDateTime(language, skill.lastSeen)}</Text>
-                  {/if}
-                </Stack>
-              </Stack>
-            </ListItem>
-          {/each}
+  <DaemonSection resource={board} loadingKey="skills.loading" offlineKey="skills.offline" staleKey="skills.stale" lineSize="sm">
+    {#snippet content(loaded)}
+      {@const listed = listedSkills(loaded.shelf.skills, filter, query)}
+      {@const shown = shownSkill(chosen, listed)}
+      {@const found = importableSkills(loaded)}
+      <Stack direction="column" gap={3}>
+        <SkillFigures figures={libraryFigures(loaded)} menuTokens={valueOr(loaded.usage, null)?.menuWithoutAgent ?? null} />
+        {#if !loaded.proposals.ok}
+          <Notice lead={t("skills.proposals.failed", { reason: failureText(loaded.proposals.failure, t) })} />
+        {:else if loaded.proposals.value.unreadable.length > 0}
+          <Notice lead={t("skills.proposals.unreadable", { names: loaded.proposals.value.unreadable.join(", ") })} />
+        {/if}
+        {#if !loaded.usage.ok}
+          <Notice lead={t("skills.usage.failed", { reason: failureText(loaded.usage.failure, t) })} />
+        {:else if loaded.usage.value.partial}
+          <Notice lead={t("skills.usage.partial")} />
+        {/if}
+        {#each loaded.shelf.faults as fault, index (index)}
+          <Notice lead={t("skills.fault", { ...fault })} />
+        {/each}
+        {#if !loaded.found.ok}
+          <Notice lead={t("skills.found.failed", { reason: failureText(loaded.found.failure, t) })} />
+        {:else if found.length > 0}
+          <SkillFoundBanner {found} onreview={() => { dialog = "import"; }} />
         {/if}
       </Stack>
-
-      {#if selected !== null}
-        <Stack direction="column" gap={3} grow basisCss="var(--size-320)" paddingCss="0 0 var(--space-20)">
-          <Stack direction="row" gap={3} align="center">
-            <Monogram letter={wordInitials(selected.label)} size="xl" tone="skill" tint={skillTint(selected.label)} />
-            <Stack direction="column" gap={0} grow>
-              <Text as="h3" size="subhead" weight={600} tone="fg" truncate>{selected.label}</Text>
-              {#if qualifiers.has(selected.name)}
-                <Text size="xs" tone="mu" mono truncate>{qualifiers.get(selected.name)}</Text>
-              {/if}
-              {#if selected.description !== ""}
-                <Text size="sm" tone="di">{selected.description}</Text>
-              {/if}
-              {#if !selected.offered}
-                <Text size="xs" tone="di">{t("skills.notOffered")}</Text>
-              {/if}
-            </Stack>
-            {#if selected.approved !== null}
-              <Chip size="xs" tone={selected.approved ? "ok" : "neutral"} outline={!selected.approved}>
-                {sharingLabel(selected.approved)}
-              </Chip>
-            {/if}
-          </Stack>
-          <Fields title={t("skills.details")}>
-            <Field variant="row" term={t("skills.field.state")}>
-              <Chip size="xs" tone={stateTone(selected)}>{stateLabel(selected)}</Chip>
-            </Field>
-            {#if selected.origin !== ""}
-              <Field variant="row" term={t("skills.field.origin")}>{skillOriginText(selected.origin, t)}</Field>
-            {/if}
-            {#if selected.owner !== ""}
-              <Field variant="row" term={t("skills.field.agent")}>{selected.owner}</Field>
-            {/if}
-            {#if selected.lastSeen !== null}
-              <Field variant="row" term={t("skills.field.lastUsed")}>{formatDateTime(language, selected.lastSeen)}</Field>
-            {/if}
-            {#if selected.path !== ""}
-              <Field variant="row" term={t("skills.field.path")}>
-                <Text size="sm" mono truncate title={selected.path} fid="skill-detail-path">{selected.path}</Text>
-              </Field>
-            {/if}
-          </Fields>
+      <Stack direction="row" gap={5} wrap align="start">
+        <Stack direction="column" gapCss="var(--space-14)" basisCss="var(--size-380)">
+          <SkillList board={loaded} {listed} shown={shown?.name ?? null} bind:filter bind:query onselect={(name) => { chosen = name; }} />
+          {#if !loaded.projections.ok}
+            <Notice lead={t("skills.projections.failed", { reason: failureText(loaded.projections.failure, t) })} />
+          {:else if loaded.projections.value.length > 0}
+            <SkillProjectionsCard projections={loaded.projections.value} />
+          {/if}
         </Stack>
+        {#if shown !== null}
+          <Stack direction="column" gap={3} grow basisCss="var(--size-320)" paddingCss="0 0 var(--space-20)">
+            {#key shown.name}
+              <SkillDetail
+                skill={shown}
+                board={loaded}
+                qualifier={skillQualifiers(loaded.shelf.skills).get(shown.name) ?? ""}
+                online={daemonOnline}
+                reload={() => board.reload()}
+                onimport={() => { dialog = "import"; }}
+              />
+            {/key}
+          </Stack>
+        {/if}
+      </Stack>
+      <SettingsReload
+        readAt={board.readAt === null ? null : t("skills.lastRead", { time: clockOfDay(board.readAt, language) })}
+        disabled={!daemonOnline}
+        onreload={() => void board.reload()}
+      />
+      {#if dialog === "import"}
+        <SkillImportDialog board={loaded} online={daemonOnline} reload={() => board.reload()} onclose={close} />
+      {:else if dialog === "repo"}
+        <SkillRepoDialog board={loaded} online={daemonOnline} reload={() => board.reload()} onclose={close} />
+      {:else if dialog === "create"}
+        <SkillCreateDialog board={loaded} online={daemonOnline} reload={() => board.reload()} oncreated={showCreated} onclose={close} />
       {/if}
-    </Stack>
-  {/snippet}
+    {/snippet}
   </DaemonSection>
 </SettingsPage>

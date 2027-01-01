@@ -4,6 +4,7 @@ import { useLocale } from "../i18n/context";
 import { Button, Card, DiffView, Icon, ImportGlyph, Stack, Text } from "../lib/ui";
 import { countedText } from "../model/mcpServers";
 import { diffPreview, diffSize, patchLines, type SkillChange, type SkillProposal } from "../model/skillProposals";
+import { versionText } from "../model/skillView";
 import SettingsRefusal from "./SettingsRefusal.svelte";
 
 interface Props {
@@ -26,7 +27,7 @@ const title = $derived.by(() => {
   const author = proposal.author;
   const from = proposal.session === "" ? "" : t("skills.proposal.session", { session: proposal.session });
   const proposed =
-    next === null ? t("skills.proposal.unversioned", { author }) : t("skills.proposal.title", { version: next, author });
+    next === null ? t("skills.proposal.unversioned", { author }) : t("skills.proposal.title", { version: versionText(next, t), author });
   return joinedClauses([proposed, from], t);
 });
 const preview = $derived(change === null ? null : diffPreview(change.files));
@@ -51,13 +52,13 @@ const summary = $derived.by(() => {
     <Icon glyph={ImportGlyph} size={18} tone="warn" />
     <Stack direction="column" grow gapCss="var(--space-2)" basisCss="var(--size-300)">
       <Text size="base" weight={500} tone="fg" wrap="words">{title}</Text>
-      <Text size="sm" tone="mu" lineHeight="1.45" wrap="words">{shown === null ? t("skills.proposal.waiting") : t("skills.proposal.why", { version: shown })}</Text>
+      <Text size="sm" tone="mu" lineHeight="1.45" wrap="words">{shown === null ? t("skills.proposal.waiting") : t("skills.proposal.why", { version: versionText(shown, t) })}</Text>
       {#if proposal.note !== ""}
         <Text size="sm" tone="tx" wrap="words">{proposal.note}</Text>
       {/if}
     </Stack>
     <Button variant="outline" size="sm" disabled={frozen} onclick={onrefuse}>{t("skills.proposal.refuse")}</Button>
-    <Button variant="primary" size="sm" disabled={frozen || change?.current == null} onclick={() => { if (change?.current != null) { onaccept(change.current); } }}>{next === null ? t("skills.proposal.accept") : t("skills.proposal.acceptVersion", { version: next })}</Button>
+    <Button variant="primary" size="sm" disabled={frozen || change?.current == null} onclick={() => { if (change?.current != null) { onaccept(change.current); } }}>{next === null ? t("skills.proposal.accept") : t("skills.proposal.acceptVersion", { version: versionText(next, t) })}</Button>
   </Stack>
   {#if preview !== null}
     <Stack direction="column" divided>

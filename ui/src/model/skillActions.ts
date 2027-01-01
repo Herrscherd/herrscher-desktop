@@ -16,7 +16,12 @@ import { family, flag, text } from "../verbs/declare";
 import { skillVerdictCall } from "./learnedSkillReview";
 import type { Reading } from "./listing";
 import { ownerLabel, type SkillOwner } from "./skillLibrary";
-import { type FoundSkill, type SkillRepoReport, skillRepoFollowVerb } from "./skillSources";
+import {
+  type FoundSkill,
+  type SkillRepoReport,
+  skillRepoCheckVerb,
+  skillRepoFollowVerb,
+} from "./skillSources";
 import { decodeJson, isRow } from "./wire";
 
 function optional(value: string): string | undefined {
@@ -177,6 +182,14 @@ export function followRepo(
     },
     language,
   );
+}
+
+export function checkRepo(
+  id: string,
+  confirmed: boolean,
+  language: Language,
+): Promise<Reading<SkillRepoReport[]>> {
+  return read(skillRepoCheckVerb, { operands: [id], yes: confirmed || undefined }, language);
 }
 
 export function unfollowRepo(id: string, language: Language): Promise<Failure | null> {

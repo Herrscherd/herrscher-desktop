@@ -3,8 +3,8 @@ import { useLocale } from "../i18n/context";
 import { DashedNote, SearchField, Segmented, Stack } from "../lib/ui";
 import type { SkillBoard } from "../model/skillBoard";
 import type { LibrarySkill } from "../model/skillLibrary";
-import { type LibraryFilter, proposalFor, skillFilters } from "../model/skillView";
 import { skillQualifiers } from "../model/skills";
+import { type LibraryFilter, proposalFor, skillFilters } from "../model/skillView";
 import SkillRow from "./SkillRow.svelte";
 
 interface Props {

@@ -1,5 +1,8 @@
 import { joinedClauses, type Language, type Translate } from "../i18n";
+import type { SelectGroup } from "../lib/ui";
+import type { ColorToken } from "../lib/ui/token";
 import type { AgentOption } from "./agents";
+import { wordInitials } from "./agents";
 import { homePath } from "./format";
 import type { Reading } from "./listing";
 import { type CountedKey, countedText } from "./mcpServers";
@@ -12,13 +15,10 @@ import {
   type SignHue,
   type SkillOwner,
 } from "./skillLibrary";
-import type { SelectGroup } from "../lib/ui";
-import type { ColorToken } from "../lib/ui/token";
 import type { SkillProposal } from "./skillProposals";
-import { type FoundSkill, missingFromLibrary, shownOrigin } from "./skillSources";
-import type { SkillOpenings } from "./skillUsage";
-import { wordInitials } from "./agents";
+import { type FoundSkill, isMissingFromLibrary, shownOrigin } from "./skillSources";
 import { learnedOrigin, skillTint } from "./skills";
+import type { SkillOpenings } from "./skillUsage";
 
 export const skillFilters = ["all", "org", "project", "me", "learned"] as const;
 export type LibraryFilter = (typeof skillFilters)[number];
@@ -107,7 +107,9 @@ export function skillMark(skill: LibrarySkill, proposal: SkillProposal | null): 
 }
 
 export function ownerText(owner: SkillOwner, t: Translate): string {
-  return owner.kind === "me" ? t("skills.owner.me") : t(`skills.owner.${owner.kind}`, { name: owner.name });
+  return owner.kind === "me"
+    ? t("skills.owner.me")
+    : t(`skills.owner.${owner.kind}`, { name: owner.name });
 }
 
 export function versionText(version: number, t: Translate): string {
@@ -116,7 +118,9 @@ export function versionText(version: number, t: Translate): string {
 
 function learnedPlace(skill: LibrarySkill, t: Translate): string[] {
   return [
-    skill.provenance?.kind === "memory" ? t("skills.place.memory", { name: skill.provenance.name }) : "",
+    skill.provenance?.kind === "memory"
+      ? t("skills.place.memory", { name: skill.provenance.name })
+      : "",
     t(skill.approved ? "skills.place.promotable" : "skills.place.unapproved"),
   ];
 }
@@ -254,7 +258,12 @@ export function foundParts(
   const placed = [...places.values()].flatMap(({ project, root }, index, all): FoundPart[] => [
     ...(index === 0
       ? []
-      : [{ kind: "text" as const, text: t(index === all.length - 1 ? "skills.found.and" : "skills.found.comma") }]),
+      : [
+          {
+            kind: "text" as const,
+            text: t(index === all.length - 1 ? "skills.found.and" : "skills.found.comma"),
+          },
+        ]),
     { kind: "root", text: homePath(root) },
     ...(project === "" ? [] : [{ kind: "text" as const, text: t("skills.found.of", { project }) }]),
   ]);
@@ -274,7 +283,7 @@ export function foundParts(
 }
 
 export function importableSkills(board: SkillBoard): FoundSkill[] {
-  return missingFromLibrary(valueOr(board.found, []));
+  return valueOr(board.found, []).filter(isMissingFromLibrary);
 }
 
 export function shownSkill(

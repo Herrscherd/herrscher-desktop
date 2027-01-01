@@ -1,8 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Chip } from "../lib/ui";
-import type { SkillMark } from "../model/skillView";
 import { skillStateKey } from "../model/skills";
+import { type SkillMark, versionText } from "../model/skillView";
 
 interface Props {
   mark: SkillMark;
@@ -18,7 +18,7 @@ const look = $derived.by((): { tone: "ok" | "warn" | "err" | "agent" | "neutral"
     case "proposed":
       return {
         tone: "warn",
-        text: mark.version === null ? t("skills.mark.proposal") : t("skills.mark.proposed", { version: mark.version }),
+        text: mark.version === null ? t("skills.mark.proposal") : t("skills.mark.proposed", { version: versionText(mark.version, t) }),
       };
     case "diverged":
       return { tone: "err", text: t("skills.mark.diverged") };
