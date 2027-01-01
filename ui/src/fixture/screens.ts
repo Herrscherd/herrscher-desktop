@@ -483,7 +483,13 @@ const executionDefaults = {
   subscriptions: true,
 };
 
+const mainFiles = ["core/contracts/schema.go", "core/contracts/schema_test.go", "docs/protocol.md"];
+
 const quietDaemon = {
+  [`session files --name=${mainSession} --json`]: JSON.stringify({
+    files: mainFiles,
+    truncated: false,
+  }),
   "whoami --json": JSON.stringify(localPerson),
   "config get --key=accounts.fallback": "true",
   "health --json": JSON.stringify(health),
@@ -1938,6 +1944,7 @@ const changesReplies: Record<string, string> = {
     base: footerBase,
     headSha: pullRequestHead,
     notes: [reviewedNote],
+    threads: [footerThread],
     preReview: {
       axes: reviewAxes.map((axis) => ({ axis, blocking: 0 })),
       check: { command: "scripts/check.sh", state: "passed" },
@@ -2257,7 +2264,6 @@ const surfacedDetails: Record<string, Partial<FleetSession>> = {
             { id: "t3", title: "zsh", cursor: true, output: "$ " },
           ],
         },
-        files: ["core/contracts/schema.go", "core/contracts/schema_test.go", "docs/protocol.md"],
         links: [
           linkedIssue(276),
           linkedIssue(277),
@@ -2609,6 +2615,11 @@ const agentBotsBasis: AgentProfileBasis = {
   contributions: [...agentsBasis.contributions, brandBundle("slack", slackMark)],
 };
 
+function unpulledDetail(detail: Partial<FleetSession> | undefined): Partial<FleetSession> {
+  const { pullRequest: _pullRequest, ...rest } = detail ?? {};
+  return rest;
+}
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   EtatEnCours: {
     kind: "session",
@@ -2643,6 +2654,17 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     session: mainSession,
     pinned: protocolPins,
     overlay: { surfaceMenu: true, visited: [fleetPlace] },
+    events: mainTurns,
+    replies: { ...mainReplies, ...fleetReplies(withDetails(surfacedDetails)) },
+  },
+  MainFichiers: {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: {
+      surfacePanel: { session: mainSession, opened: ["files"] },
+      visited: [fleetPlace],
+    },
     events: mainTurns,
     replies: { ...mainReplies, ...fleetReplies(withDetails(surfacedDetails)) },
   },
@@ -2810,6 +2832,29 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     overlay: { visited: [conversationPlace] },
     pinned: protocolPins,
     replies: changesReplies,
+  },
+  ChangementsPr: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("changes").params,
+    session: mainSession,
+    overlay: { visited: [conversationPlace] },
+    pinned: protocolPins,
+    replies: { ...changesReplies, ...recordedPullRequestReplies },
+  },
+  ChangementsSansPr: {
+    kind: "view",
+    view: "review",
+    params: reviewRoute("changes").params,
+    session: mainSession,
+    overlay: { visited: [conversationPlace] },
+    pinned: protocolPins,
+    replies: {
+      ...changesReplies,
+      ...fleetReplies(
+        withDetails({ ...mainDetails, [mainSession]: unpulledDetail(mainDetails[mainSession]) }),
+      ),
+    },
   },
   ModeRevue: {
     kind: "view",

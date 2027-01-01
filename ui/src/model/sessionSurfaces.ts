@@ -56,7 +56,6 @@ export interface DeviceSurface {
 export interface SessionSurfaces {
   browser: BrowserSurface | null;
   terminals: TerminalsSurface | null;
-  files: string[] | null;
   links: LinkedItem[];
   device: DeviceSurface | null;
 }
@@ -64,7 +63,6 @@ export interface SessionSurfaces {
 export const noSurfaces: SessionSurfaces = {
   browser: null,
   terminals: null,
-  files: null,
   links: [],
   device: null,
 };
@@ -161,7 +159,6 @@ export function sessionSurfacesOf(row: Row): SessionSurfaces | null {
   return {
     browser: browserOf(surfaces.browser),
     terminals: terminalsOf(surfaces.terminals),
-    files: Array.isArray(surfaces.files) ? textList(surfaces, "files") : null,
     links: rowsOf(surfaces.links).flatMap(linkOf),
     device: deviceOf(surfaces.device),
   };

@@ -82,7 +82,7 @@ import {
   selectedFile,
   visibleFolderRows,
 } from "../model/review";
-import { approvePullRequest, commentLine, loadFilePlace, mergePullRequest, openPullRequest, replyToThread, requestAgentReview, requestChanges, resolveThread, sendToAgent } from "../model/reviewActions";
+import { approvePullRequest, commentLine, commentSessionLine, loadFilePlace, mergePullRequest, openPullRequest, replyToLocalThread, replyToThread, requestAgentReview, requestChanges, resolveLocalThread, resolveThread, sendToAgent } from "../model/reviewActions";
 import { reviewLoadOf } from "../model/reviewLoad";
 import { readReview } from "../model/reviewReading";
 import {
@@ -297,11 +297,13 @@ async function runAction(action: (target: string) => Promise<Failure | null>, af
 }
 
 function sendReply(threadId: string, body: string, after: () => void) {
-  void runAction((target) => replyToThread(target, threadId, body, language), after);
+  const reply = pullRequest === null ? replyToLocalThread : replyToThread;
+  void runAction((target) => reply(target, threadId, body, language), after);
 }
 
 function resolveThreadRequest(threadId: string) {
-  void runAction((target) => resolveThread(target, threadId, language));
+  const resolve = pullRequest === null ? resolveLocalThread : resolveThread;
+  void runAction((target) => resolve(target, threadId, language));
 }
 
 function openRequest() {
@@ -320,7 +322,8 @@ function startComment(start: number | null) {
 }
 
 function sendLineComment(path: string, line: number, body: string) {
-  void runAction((target) => commentLine(target, path, line, body, language), () => {
+  const comment = pullRequest === null ? commentSessionLine : commentLine;
+  void runAction((target) => comment(target, path, line, body, language), () => {
     commenting = null;
   });
 }

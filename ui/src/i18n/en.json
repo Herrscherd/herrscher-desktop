@@ -136,6 +136,7 @@
   "surfacePanel.running": "running",
   "surfacePanel.agent": "agent",
   "surfacePanel.noFiles": "No files",
+  "surfacePanel.filesTruncated": "Only the first {count} files are listed",
   "surfacePanel.device": "Screen of {name}",
   "surfacePanel.noDeviceFrame": "No picture of the device",
   "surfacePanel.openLink": "Open {label}",

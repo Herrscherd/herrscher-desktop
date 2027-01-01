@@ -200,6 +200,16 @@ export const sessionSend = session.act("send", {
 export const prReply = sessionPr.act("reply", {
   params: { thread: text(true), body: text(true) },
 });
+const sessionComment = session.with({ segment: "comment" });
+export const sessionCommentAdd = sessionComment.act("add", {
+  params: { path: text(true), line: number(true), body: text(true) },
+});
+export const sessionCommentReply = sessionComment.act("reply", {
+  params: { comment: text(true), body: text(true) },
+});
+export const sessionCommentResolve = sessionComment.act("resolve", {
+  params: { comment: text(true) },
+});
 export const prCommentLine = sessionPr.act("comment-line", {
   params: { path: text(true), line: number(true), body: text(true) },
 });

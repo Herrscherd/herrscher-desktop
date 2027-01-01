@@ -4,6 +4,7 @@ import { flag } from "../verbs/declare";
 import { session } from "../verbs/families";
 import type { Reading } from "./listing";
 import { type LineNote, lineNotesOf, type PreReview, preReviewOf } from "./preReview";
+import { type ReviewThread, threadsOf } from "./reviewThreads";
 import type { SessionGit } from "./sessionGit";
 import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
@@ -35,6 +36,7 @@ export interface ReviewChanges {
   totals: ReviewTotals;
   truncated: boolean;
   notes: LineNote[];
+  threads: ReviewThread[];
   preReview: PreReview | null;
 }
 
@@ -109,6 +111,7 @@ export function parseChanges(json: string): ReviewChanges | null {
     totals,
     truncated: decoded.truncated === true,
     notes: lineNotesOf(decoded.notes),
+    threads: threadsOf(decoded.threads),
     preReview: preReviewOf(decoded.preReview),
   };
 }
