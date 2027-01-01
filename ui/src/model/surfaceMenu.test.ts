@@ -13,7 +13,7 @@ import {
 
 const t = translator("fr");
 const bare: SurfaceFacts = {
-  session: { branch: "feat/a", pullRequest: null, issue: null },
+  session: { branch: "feat/a", pullRequest: null, issue: null, worktree: "protocole" },
   changes: null,
   editableFolder: null,
   editor: null,
@@ -32,11 +32,15 @@ function press(key: string, held: Partial<SurfacePress> = {}): SurfacePress {
 describe("surface menu rows", () => {
   it("offer only what the app opens alone when the daemon serves no surface", () => {
     const available = surfaceRows(bare, t).filter((shown) => shown.available);
-    expect(available.map(({ id }) => id)).toEqual(["diff", "aside"]);
+    expect(available.map(({ id }) => id)).toEqual(["files", "diff", "aside"]);
   });
 
   it("say why a surface cannot be opened", () => {
     expect(row("browser", {})?.detail).toBe(t("surfaceMenu.missing.browser"));
+    expect(row("files", { session: { ...bare.session, worktree: "" } })?.detail).toBe(
+      t("surfaceMenu.missing.files"),
+    );
+    expect(row("files", {})?.detail).toBe("feat/a");
     expect(row("pullRequest", {})?.detail).toBe(t("surfaceMenu.missing.pullRequest"));
   });
 

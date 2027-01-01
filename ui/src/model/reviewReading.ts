@@ -76,7 +76,7 @@ export async function readReview(
     ok: true,
     value: {
       changes: changes.value,
-      threads: threads.value,
+      threads: pullRequest === null ? changes.value.threads : threads.value,
       pullRequest,
       reviewedHead:
         pullRequest === null ? null : reviewedHeadOf(changes.value.headSha, pullRequest),

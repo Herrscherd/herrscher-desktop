@@ -93,8 +93,30 @@ describe("parseChanges", () => {
       totals: { files: 2, added: 4, removed: 1 },
       truncated: false,
       notes: [],
+      threads: [],
       preReview: null,
     });
+  });
+
+  it("reads the person threads of a session without pull request", () => {
+    const thread = {
+      id: "t1",
+      path: "core/new.go",
+      line: 3,
+      resolved: false,
+      comments: [
+        {
+          author: "Shan",
+          body: "Renommer",
+          createdAt: "2026-12-30T10:00:00Z",
+          reviewer: true,
+          mine: false,
+        },
+      ],
+    };
+    expect(parseChanges(JSON.stringify({ ...changes, threads: [thread] }))?.threads).toEqual([
+      expect.objectContaining({ id: "t1", path: "core/new.go", line: 3, resolved: false }),
+    ]);
   });
 
   it("reads the fingerprint of a file and keeps it null when absent", () => {

@@ -16,7 +16,6 @@ describe("surfaces announced by the daemon", () => {
     expect(sessionSurfacesOf({ surfaces: {} })).toEqual({
       browser: null,
       terminals: null,
-      files: null,
       links: [],
       device: null,
     });

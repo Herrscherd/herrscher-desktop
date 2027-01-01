@@ -10,6 +10,9 @@ import {
   prRequestChanges,
   prResolve,
   prReview,
+  sessionCommentAdd,
+  sessionCommentReply,
+  sessionCommentResolve,
   sessionSend,
 } from "../verbs/catalog";
 import { number as numberParam, text as textParam } from "../verbs/declare";
@@ -46,12 +49,39 @@ export function commentLine(
   return act(prCommentLine, { name, path, line, body }, language);
 }
 
+export function commentSessionLine(
+  name: string,
+  path: string,
+  line: number,
+  body: string,
+  language: Language,
+): Promise<Failure | null> {
+  return act(sessionCommentAdd, { name, path, line, body }, language);
+}
+
 export function resolveThread(
   name: string,
   threadId: string,
   language: Language,
 ): Promise<Failure | null> {
   return act(prResolve, { name, thread: threadId }, language);
+}
+
+export function replyToLocalThread(
+  name: string,
+  commentId: string,
+  body: string,
+  language: Language,
+): Promise<Failure | null> {
+  return act(sessionCommentReply, { name, comment: commentId, body }, language);
+}
+
+export function resolveLocalThread(
+  name: string,
+  commentId: string,
+  language: Language,
+): Promise<Failure | null> {
+  return act(sessionCommentResolve, { name, comment: commentId }, language);
 }
 
 export function openPullRequest(

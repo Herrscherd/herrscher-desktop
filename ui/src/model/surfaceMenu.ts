@@ -38,7 +38,7 @@ export interface SurfaceRow {
 }
 
 export interface SurfaceFacts {
-  session: Pick<Session, "branch" | "pullRequest" | "surfaces" | "issue">;
+  session: Pick<Session, "branch" | "pullRequest" | "surfaces" | "issue" | "worktree">;
   changes: ReviewChanges | null;
   editableFolder: string | null;
   editor: string | null;
@@ -121,7 +121,7 @@ function offersOf(facts: SurfaceFacts, t: Translate): Record<SurfaceId, Offer> {
       surfaces.terminals === null ? null : t("surfaceMenu.inWorktree"),
       "surfaceMenu.missing.terminal",
     ),
-    files: orMissing(surfaces.files === null ? null : session.branch, "surfaceMenu.missing.files"),
+    files: orMissing(session.worktree === "" ? null : session.branch, "surfaceMenu.missing.files"),
     diff: served(diffDetail(changes, t)),
     pullRequest: orMissing(pullRequestDetail(session, t), "surfaceMenu.missing.pullRequest"),
     links: orMissing(linksDetail(linkedItemsOf(session), t), "surfaceMenu.missing.links"),

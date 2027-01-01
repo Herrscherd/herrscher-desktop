@@ -8,6 +8,7 @@ import { failureDetail, failureLead } from "../model/failure";
 import { reviewRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { loadChangesSummary } from "../model/review";
+import { loadSessionFiles } from "../model/sessionFiles";
 import { noSurfaces } from "../model/sessionSurfaces";
 import { hostTextOf, type Session } from "../model/sessions";
 import { driveBrowser, openTerminal } from "../model/surfaceCommands";
@@ -47,7 +48,16 @@ const changesRead = daemonResource(() => loadChangesSummary(session.name, langua
   key: () => session.name,
   abandonAfter: readAbandonMilliseconds,
 });
-const shownFailure = $derived(failure ?? (layout.active === "diff" ? changesRead.failure : null));
+const filesRead = daemonResource(() => loadSessionFiles(session.name, language), {
+  online: () => workspace.online && layout.active === "files",
+  key: () => session.name,
+  abandonAfter: readAbandonMilliseconds,
+});
+const readFailures: Partial<Record<SurfaceTab, Failure | null>> = $derived({
+  diff: changesRead.failure,
+  files: filesRead.failure,
+});
+const shownFailure = $derived(failure ?? (layout.active === null ? null : (readFailures[layout.active] ?? null)));
 
 $effect(() => {
   void session.name;
@@ -55,6 +65,7 @@ $effect(() => {
 });
 
 $effect(() => changesRead.refreshEvery(refreshMilliseconds));
+$effect(() => filesRead.refreshEvery(refreshMilliseconds));
 
 $effect(() => {
   const target = watchesPullRequest ? session.name : null;
@@ -114,15 +125,16 @@ function tabLabel(surface: SurfaceTab): string {
       {:else if surface === "pullRequest"}
         <PullRequestFields pullRequest={workspace.pullRequests[session.name] ?? null} />
       {:else if surface === "files"}
-        {#if surfaces.files === null}
-          {@render gone(surface)}
-        {:else}
+        {#if filesRead.value !== null}
           <Stack gap={1}>
-            {#each surfaces.files as path (path)}
+            {#each filesRead.value.files as path (path)}
               <Text fontSize="var(--fs-11-5)" mono truncate title={path}>{path}</Text>
             {:else}
               <Text size="sm" tone="di">{t("surfacePanel.noFiles")}</Text>
             {/each}
+            {#if filesRead.value.truncated}
+              <Text size="sm" tone="di">{t("surfacePanel.filesTruncated", { count: filesRead.value.files.length })}</Text>
+            {/if}
           </Stack>
         {/if}
       {:else}

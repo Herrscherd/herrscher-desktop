@@ -52,15 +52,19 @@ function threadOf(row: Row): ReviewThread | null {
   };
 }
 
-export function parseThreads(json: string): ReviewThread[] | null {
-  const decoded = decodeJson(json);
-  if (!Array.isArray(decoded)) {
-    return null;
+export function threadsOf(value: unknown): ReviewThread[] {
+  if (!Array.isArray(value)) {
+    return [];
   }
-  return decoded.flatMap((row) => {
+  return value.flatMap((row) => {
     const thread = isRow(row) ? threadOf(row) : null;
     return thread === null ? [] : [thread];
   });
+}
+
+export function parseThreads(json: string): ReviewThread[] | null {
+  const decoded = decodeJson(json);
+  return Array.isArray(decoded) ? threadsOf(decoded) : null;
 }
 
 const prCommentsVerb = sessionPr.read("comments", parseThreads, { json: true });

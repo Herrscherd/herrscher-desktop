@@ -1064,7 +1064,7 @@ const journeys: Journey[] = [
   [
     "C commente la première ligne ajoutée, et un refus du démon garde le texte",
     async (page) => {
-      await open(page, "Changements");
+      await open(page, "ChangementsPr");
       await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
       await page.keyboard.press("c");
       const body = dialog(page).getByRole("textbox", { name: "Commentaire", exact: true });
@@ -1079,6 +1079,39 @@ const journeys: Journey[] = [
       );
       await dialog(page)
         .getByText(/session pr comment-line/)
+        .waitFor({ state: "visible" });
+      const kept = await body.inputValue();
+      if (kept !== "Garde le sentinel") {
+        throw new Error(`le commentaire gardé est « ${kept} »`);
+      }
+    },
+  ],
+  [
+    "le panneau Fichiers liste les chemins que le démon donne à session files",
+    async (page) => {
+      await open(page, "MainFichiers");
+      await seen(page, "core/contracts/schema_test.go");
+      await seen(page, "docs/protocol.md");
+    },
+  ],
+  [
+    "C sur une session sans PR envoie session comment add, et un refus garde le texte",
+    async (page) => {
+      await open(page, "ChangementsSansPr");
+      await page.locator('[data-fid="review-footer"]').waitFor({ state: "visible" });
+      await page.keyboard.press("c");
+      const body = dialog(page).getByRole("textbox", { name: "Commentaire", exact: true });
+      await page.keyboard.type("Garde le sentinel");
+      await sends(
+        page,
+        () => sendsComment(page).click(),
+        "session comment add --name=hr-286",
+        "--path=core/contracts/schema.go",
+        "--line=44",
+        "--body=Garde le sentinel",
+      );
+      await dialog(page)
+        .getByText(/session comment add/)
         .waitFor({ state: "visible" });
       const kept = await body.inputValue();
       if (kept !== "Garde le sentinel") {
@@ -1163,7 +1196,7 @@ const journeys: Journey[] = [
   [
     "Répondre et Résoudre partent sur le fil affiché dans le diff",
     async (page) => {
-      await open(page, "Changements");
+      await open(page, "ChangementsPr");
       await button(page, "Répondre").click();
       await page.getByRole("textbox", { name: "Réponse", exact: true }).fill("Fait");
       await sends(page, () => button(page, "Envoyer").click(), "session pr reply", "--body=Fait");
