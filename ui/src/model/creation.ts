@@ -17,6 +17,13 @@ import {
 } from "./approvals";
 import { settleLimited } from "./concurrency";
 import {
+  type Editor,
+  type EditorSettings,
+  editorDetectVerb,
+  editorListVerb,
+  editorSettingsVerb,
+} from "./editors";
+import {
   type ForgeIssue,
   type ForgePull,
   forgeIssuesVerb,
@@ -273,6 +280,19 @@ export function loadDeviceListing(language: Language): Promise<Reading<DeviceLis
 
 export function loadConnectionShares(language: Language): Promise<Listing<ConnectionShare>> {
   return list(connectionSharesVerb, { shared: true }, language);
+}
+
+export async function loadEditors(language: Language): Promise<Reading<Editor[]>> {
+  const listed = await list(editorListVerb, {}, language);
+  return listed.ok ? { ok: true, value: listed.items } : listed;
+}
+
+export function detectEditors(language: Language): Promise<Listing<Editor>> {
+  return list(editorDetectVerb, {}, language);
+}
+
+export function loadEditorSettings(language: Language): Promise<Reading<EditorSettings>> {
+  return read(editorSettingsVerb, {}, language);
 }
 
 export function loadPrivacySettings(language: Language): Promise<Reading<PrivacySettings>> {

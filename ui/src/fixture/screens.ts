@@ -27,11 +27,15 @@ import discordMark from "./brands/discord.svg?raw";
 import geminiMark from "./brands/gemini.svg?raw";
 import githubMark from "./brands/github.svg?raw";
 import grokMark from "./brands/grok.svg?raw";
+import jetbrainsMark from "./brands/jetbrains.svg?raw";
+import neovimMark from "./brands/neovim.svg?raw";
 import ollamaMark from "./brands/ollama.svg?raw";
 import openrouterMark from "./brands/openrouter.svg?raw";
 import slackMark from "./brands/slack.svg?raw";
 import telegramMark from "./brands/telegram.svg?raw";
+import vscodeMark from "./brands/vscode.svg?raw";
 import xMark from "./brands/x.svg?raw";
+import zedMark from "./brands/zed.svg?raw";
 import { lineOf, replyTo } from "./calls";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { dayMs, daysAgo, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
@@ -2809,6 +2813,67 @@ function privacySettingsScreen({
   };
 }
 
+const maquetteEditors = [
+  {
+    id: "vscode",
+    name: "VS Code",
+    state: "installed",
+    default: true,
+    extension: { name: "herrscher", version: "0.4.2" },
+    capabilities: ["panel", "diffs", "approvals"],
+  },
+  {
+    id: "cursor",
+    name: "Cursor",
+    state: "installed",
+    default: false,
+    detectedin: "~/.cursor",
+    extension: { name: "herrscher", version: "0.4.2" },
+    capabilities: ["panel", "diffs", "approvals"],
+  },
+  { id: "zed", name: "Zed", state: "connected", default: false, protocol: "acp" },
+  {
+    id: "jetbrains",
+    name: "JetBrains",
+    state: "missing",
+    default: false,
+    detectedin: null,
+    products: ["GoLand", "RustRover"],
+  },
+  { id: "neovim", name: "Neovim", state: "manual", default: false, snippet: "herrscher.nvim" },
+];
+
+const maquetteEditorSettings = {
+  openwith: "vscode",
+  worktreewindow: true,
+  selection: "Ctrl+Maj+H",
+  inlinediffs: true,
+  approvals: true,
+  mcpserver: false,
+};
+
+function editorsSettingsScreen(): FixtureScreen {
+  return {
+    kind: "section",
+    section: "editors",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
+      "commands --json": JSON.stringify(daemonVerbs),
+      "ui contributions --json": JSON.stringify([
+        ...fleetBrands,
+        brandBundle("jetbrains", jetbrainsMark),
+        brandBundle("neovim", neovimMark),
+        brandBundle("vscode", vscodeMark),
+        brandBundle("zed", zedMark),
+      ]),
+      "editor list --json": JSON.stringify(maquetteEditors),
+      "editor detect --json": JSON.stringify(maquetteEditors),
+      "editor settings --json": JSON.stringify(maquetteEditorSettings),
+    },
+  };
+}
+
 function skillSettingsScreen(demo: SkillDemo = {}): FixtureScreen {
   return {
     kind: "section",
@@ -3167,6 +3232,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesConfidentialite: privacySettingsScreen(),
   ReglagesConfidentialiteVide: privacySettingsScreen({ shares: [], journal: [] }),
   ReglagesConfidentialiteRefuse: privacySettingsScreen({ refused: privacyCommands }),
+  ReglagesEditeurs: editorsSettingsScreen(),
   ReglagesMCP: mcpSettingsScreen(mcpRegistry, mcpPlugins),
   ReglagesMCPVide: mcpSettingsScreen([], {
     ...mcpNoWeightReplies,
