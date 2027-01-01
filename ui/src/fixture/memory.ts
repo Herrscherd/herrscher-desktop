@@ -124,7 +124,7 @@ export const settingsSkillText = {
   body: "# release-herrscher\n\n1. Poser le tag sur master.\n2. Créer la release.\n3. Lancer go install à la racine du module.",
 };
 
-const nameParam = verbParam("name", "skill apprise", true);
+const skillKeyParam = verbParam("key", "clé de la skill apprise", true);
 
 export const memoryVerbs = [
   verb(memoryPaths.show, "rendre le texte d'un souvenir", [
@@ -134,7 +134,7 @@ export const memoryVerbs = [
     verbParam("items", "souvenirs injectés par tour", false, true),
     verbParam("budget-tokens", "budget de contexte en jetons", false, true),
   ]),
-  verb(memoryPaths.skillText, "rendre le texte d'une skill apprise", [nameParam]),
-  verb(memoryPaths.skillApproval, "activer une skill apprise", [nameParam]),
-  verb(memoryPaths.skillRefusal, "refuser une skill apprise", [nameParam]),
+  verb(memoryPaths.skillText, "rendre le texte d'une skill apprise", [skillKeyParam]),
+  verb(memoryPaths.skillApproval, "activer une skill apprise", [skillKeyParam]),
+  verb(memoryPaths.skillRefusal, "refuser une skill apprise", [skillKeyParam]),
 ];

@@ -2441,14 +2441,14 @@ const journeys: Journey[] = [
         page,
         () => button(page, "Activer release-herrscher").click(),
         "skill approve",
-        "--name=agents/Rin/skills/release-herrscher",
+        "--key=agents/Rin/skills/release-herrscher",
       );
       await page.getByText(/fixture: skill approve/).waitFor({ state: "visible" });
       await sends(
         page,
         () => button(page, "Refuser worktree-pr").click(),
         "skill reject",
-        "--name=agents/Rin/skills/worktree-pr",
+        "--key=agents/Rin/skills/worktree-pr",
       );
     },
   ],

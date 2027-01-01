@@ -13,7 +13,7 @@ const verdictPaths = {
 } as const;
 
 export function skillVerdictCall(name: string, verdict: SkillVerdict): PluginCall {
-  return pluginCall(verdictPaths[verdict], { name }, false);
+  return pluginCall(verdictPaths[verdict], { key: name }, false);
 }
 
 export function parseSkillText(json: string): string | null {
@@ -22,7 +22,11 @@ export function parseSkillText(json: string): string | null {
 }
 
 export function readSkillText(name: string, language: Language): Promise<Reading<string>> {
-  return pluginRead(pluginCall(memoryPaths.skillText, { name }, true), language, parseSkillText);
+  return pluginRead(
+    pluginCall(memoryPaths.skillText, { key: name }, true),
+    language,
+    parseSkillText,
+  );
 }
 
 export function proposalText(skill: SkillOption, t: Translate): string {

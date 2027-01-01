@@ -2687,7 +2687,7 @@ function memorySettingsScreen({
             "memory recall --json": JSON.stringify(settingsRecall),
             [`memory show --key=${settingsMemoryNote.key} --json`]:
               JSON.stringify(settingsMemoryNote),
-            [`skill read --name=${releaseSkill} --json`]: JSON.stringify(settingsSkillText),
+            [`skill read --key=${releaseSkill} --json`]: JSON.stringify(settingsSkillText),
           }),
     },
   };

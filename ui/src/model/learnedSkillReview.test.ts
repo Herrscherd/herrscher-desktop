@@ -27,7 +27,7 @@ describe("parseSkillText", () => {
 
 describe("skillVerdictCall", () => {
   it("never activates a skill the person refused", () => {
-    expect(commandLine(skillVerdictCall("tag", "approve"))).toContain("skill approve --name=tag");
-    expect(commandLine(skillVerdictCall("tag", "refuse"))).toContain("skill reject --name=tag");
+    expect(commandLine(skillVerdictCall("tag", "approve"))).toContain("skill approve --key=tag");
+    expect(commandLine(skillVerdictCall("tag", "refuse"))).toContain("skill reject --key=tag");
   });
 });
