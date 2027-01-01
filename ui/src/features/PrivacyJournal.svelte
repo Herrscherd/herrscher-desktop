@@ -1,8 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Card, type DataColumn, DataTable, Text } from "../lib/ui";
-import { formatDateTime } from "../model/format";
 import { type AccessEvent, accessEventKey } from "../model/privacySettings";
+import { dayClock } from "../model/time";
 
 interface Props {
   events: AccessEvent[] | null;
@@ -30,9 +30,9 @@ function sentence(event: AccessEvent): string {
 
 {#snippet journalCell(event: AccessEvent, key: string)}
   {#if key === "when"}
-    <Text size="xs" tone="di" numeric>{event.time === null ? "" : formatDateTime(language, event.time)}</Text>
+    <Text size="md" tone="di" numeric truncate>{event.time === null ? "" : dayClock(event.time, Date.now(), language, t)}</Text>
   {:else}
-    <Text size="md" tone="fg">{sentence(event)}</Text>
+    <Text size="md" tone="fg" truncate title={sentence(event)}>{sentence(event)}</Text>
   {/if}
 {/snippet}
 
@@ -46,8 +46,8 @@ function sentence(event: AccessEvent): string {
   <Card bare fid="privacy-journal">
     <DataTable
       label={t("privacy.journal.tableLabel")}
-      wrap
-      compactWrap
+      rowHeight={38}
+      tightRows
       {columns}
       rows={events}
       rowKey={(event) => `${event.time}|${event.person}|${event.event}|${event.subject}`}
