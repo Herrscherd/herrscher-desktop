@@ -5,12 +5,14 @@ import type { Fidable } from "./fid";
 interface Props extends Fidable {
   tone?: "neutral" | "warn" | "err";
   grow?: boolean;
+  basisCss?: string | undefined;
   fill?: boolean;
   dense?: boolean;
   flush?: boolean;
   bare?: boolean;
   snug?: boolean;
   clip?: boolean;
+  washed?: boolean;
   row?: boolean;
   column?: boolean;
   block?: boolean;
@@ -29,12 +31,14 @@ let {
   fid = undefined,
   tone = "neutral",
   grow = false,
+  basisCss = undefined,
   fill = false,
   dense = false,
   flush = false,
   bare = false,
   snug = false,
   clip = false,
+  washed = false,
   row = false,
   column = false,
   block = false,
@@ -52,7 +56,7 @@ const paddedOutside = $derived(row || column || block || (bare && header === und
 const group = $derived(label === undefined ? {} : { role: "group", "aria-label": label });
 </script>
 
-<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip class:row class:column class:block data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:height={height} style:padding={paddedOutside ? paddingCss : undefined} style:gap={row || column ? gapCss : undefined} {...group}>
+<div class="card" class:grow class:fill class:dense class:flush class:bare class:snug class:clip class:washed class:row class:column class:block data-fid={fid} data-variant={tone} data-surface={surface === "raised" ? surface : undefined} style:font-size={fontSize} style:height={height} style:--card-basis={basisCss} style:padding={paddedOutside ? paddingCss : undefined} style:gap={row || column ? gapCss : undefined} {...group}>
   {#if header}
     <div class="head" class:wrap={wrapHead}>{@render header()}</div>
   {/if}
@@ -68,7 +72,7 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
   }
 
   .card.grow {
-    flex: 1 1 0;
+    flex: 1 1 var(--card-basis, 0);
   }
 
   .card.fill {
@@ -85,6 +89,10 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
 
   .card[data-variant="warn"] {
     border-color: var(--warn-edge);
+  }
+
+  .card.washed[data-variant="warn"] {
+    background: linear-gradient(180deg, var(--warn-wash), transparent 80%), var(--card);
   }
 
   .card[data-variant="err"] {

@@ -3,6 +3,7 @@ import { reviewAxes } from "../model/agentReview";
 import { botListCall } from "../model/botList";
 import type { FixtureOverlay, SessionFormSeed } from "../model/fixtureOverlay";
 import { gatewayListCall } from "../model/gatewayPaths";
+import { mcpDiscoverCall, mcpProvidersCall } from "../model/mcpPaths";
 import type { Place } from "../model/navigation.svelte";
 import { defaultAppearance } from "../model/profile";
 import { nativeRoute, reviewRoute, sessionsRoute } from "../model/registry";
@@ -54,6 +55,16 @@ import {
 } from "./gallery";
 import { gatewayVerbs, settingsGatewayList } from "./gateways";
 import drivenPage from "./img/driven-page.png?inline";
+import {
+  mcpAgents,
+  mcpDiscovered,
+  mcpNoWeightReplies,
+  mcpProviderFiles,
+  mcpRegistry,
+  mcpSelfTools,
+  mcpVerbs,
+  mcpWeightReplies,
+} from "./mcp";
 import { noticeReplies, noticeVerbs, pastNoticesRead, quietOff, quietRead } from "./notices";
 import {
   daemonVerbs,
@@ -2535,6 +2546,33 @@ function gatewaySettingsScreen(gateways: object[], listed: object | null): Fixtu
   };
 }
 
+const mcpPlugins = {
+  ...replyTo(mcpDiscoverCall, mcpDiscovered),
+  ...replyTo(mcpProvidersCall, mcpProviderFiles),
+};
+
+function mcpSettingsScreen(
+  registry: object[],
+  plugins: Record<string, string> | null,
+): FixtureScreen {
+  return {
+    kind: "section",
+    section: "mcp",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "agent list --json": JSON.stringify(mcpAgents),
+      "health --json": healthReply(pageBasis, settingsGateways, mcpSelfTools),
+      "commands --json": JSON.stringify(
+        plugins === null ? daemonVerbs : [...daemonVerbs, ...mcpVerbs],
+      ),
+      "ui contributions --json": JSON.stringify(fleetBrands),
+      "mcp list --json": JSON.stringify(registry),
+      ...mcpWeightReplies,
+      ...plugins,
+    },
+  };
+}
+
 const daemonGone = { "session list --json": "" };
 
 function noticeSettingsScreen(
@@ -2796,6 +2834,21 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   ReglagesPasserellesHorsLigne: {
     ...gatewaySettingsScreen(settingsGateways, settingsGatewayList),
+    repliesOnceReleased: daemonGone,
+  },
+  ReglagesMCP: mcpSettingsScreen(mcpRegistry, mcpPlugins),
+  ReglagesMCPVide: mcpSettingsScreen([], {
+    ...mcpNoWeightReplies,
+    ...replyTo(mcpDiscoverCall, []),
+    ...replyTo(mcpProvidersCall, []),
+  }),
+  ReglagesMCPSansCommande: mcpSettingsScreen(mcpRegistry, null),
+  ReglagesMCPRefuse: {
+    ...mcpSettingsScreen(mcpRegistry, mcpPlugins),
+    refused: ["mcp list --json"],
+  },
+  ReglagesMCPHorsLigne: {
+    ...mcpSettingsScreen(mcpRegistry, mcpPlugins),
     repliesOnceReleased: daemonGone,
   },
   ReglagesNotifications: noticeSettingsScreen(noticeReplies, noticeVerbs),

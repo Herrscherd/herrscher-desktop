@@ -32,16 +32,19 @@ function check(group: string, name: string, more: object = {}) {
   };
 }
 
+const everySelfTool = { enabled: true, exposure: "core", tools: 42, schema_bytes: 38_400 };
+
 export function healthReply(
   { health, connected, interfaceRejected }: PageBasis,
   gateways: readonly object[],
+  selfTools: object = everySelfTool,
 ): string {
   return JSON.stringify({
     ...health,
     checks: [
       check("core", "daemon", { detail: connected }),
       check("core", "self-tools", {
-        self_tools: { enabled: true, exposure: "core", tools: 42, schema_bytes: 38_400 },
+        self_tools: selfTools,
       }),
       ...health.checks,
       ...gateways,

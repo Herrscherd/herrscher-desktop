@@ -122,7 +122,7 @@ function choose(name: string, close: () => void) {
           roomy
           onchoose={() => choose(agent.name, close)}
         >
-          <AgentMonogram name={agent.name} color={agent.color} avatar={agent.avatar} frame={agent.avatarFrame} largeLetter />
+          <AgentMonogram name={agent.name} color={agent.color} avatar={agent.avatar} frame={agent.avatarFrame} letterSize="large" />
           {@render identity(agent.name, subtitleOf(agent))}
         </ListboxOption>
       {/each}

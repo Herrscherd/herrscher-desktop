@@ -9,7 +9,7 @@ import type { HealthSource } from "./health.svelte";
 import type { Reading } from "./listing";
 import type { DeviceListing } from "./privacy";
 import { type ProjectRow, projectListVerb } from "./projects";
-import { decodeJson, isRow, type Row, text, textList } from "./wire";
+import { decodeJson, isRow, parseAll, type Row, text, textList } from "./wire";
 
 export type GatewayCapability = keyof typeof gatewayPaths;
 
@@ -95,14 +95,6 @@ function optionalFlag(row: Row, key: string): boolean | null {
 
 function optionalTexts(row: Row, key: string): string[] | null {
   return Array.isArray(row[key]) ? textList(row, key) : null;
-}
-
-function parseAll<T>(value: unknown, parse: (row: Row) => T | null): T[] | null {
-  if (!Array.isArray(value)) {
-    return null;
-  }
-  const parsed = value.map((item) => (isRow(item) ? parse(item) : null));
-  return parsed.every((item) => item !== null) ? parsed : null;
 }
 
 function placeOf(row: Row): GatewayPlace | null {

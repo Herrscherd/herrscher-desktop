@@ -321,6 +321,10 @@ const descriptionId = `${uid}-description`;
     border-radius: 2px;
   }
 
+  .button[data-variant="plain"]:is([data-size="md"], [data-size="sm"]) > :global(:is(.icon, .mark):nth-last-child(1 of :not([hidden]))) {
+    margin-right: 0;
+  }
+
   .button[data-variant="plain"]:hover:enabled {
     color: var(--fg);
     text-decoration: underline;

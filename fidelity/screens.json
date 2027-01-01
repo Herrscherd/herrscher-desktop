@@ -232,6 +232,14 @@
       "maxPixelsDiffering": 8
     },
     {
+      "name": "ReglagesMCP",
+      "maquette": "design/maquettes/ReglagesMCP.dc.html",
+      "route": "/?fixture=ReglagesMCP",
+      "ready": "mcp-detail",
+      "status": "conforme",
+      "maxPixelsDiffering": 120
+    },
+    {
       "name": "ReglagesNotifications",
       "maquette": "design/maquettes/ReglagesNotifications.dc.html",
       "route": "/?fixture=ReglagesNotifications",
@@ -338,7 +346,7 @@
     },
     {
       "name": "ReglagesMcp",
-      "route": "/?fixture=ReglagesMcp",
+      "route": "/?fixture=ReglagesMCP",
       "ready": "mcp-meta",
       "inside": [
         {

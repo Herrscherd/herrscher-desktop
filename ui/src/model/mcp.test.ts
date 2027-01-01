@@ -2,27 +2,16 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import { parseHealth } from "./health";
 import {
-  agentServerState,
-  availabilityTally,
   exposureKey,
-  filterMCPRows,
   formatCount,
-  isAttention,
   isKnownReading,
   isTrackedImportNotice,
   isWithheldCause,
   type MCPRegistryRow,
-  type MCPServerRow,
-  needsConnection,
   originOf,
   originText,
   parseMCPRegistry,
   parseMCPServers,
-  resolveSelection,
-  serverHost,
-  serverNote,
-  serverRowOf,
-  serverTools,
   statusLook,
 } from "./mcp";
 
@@ -41,7 +30,25 @@ describe("parseSelfToolsCheck", () => {
   it("reads the built-in server of the core group", () => {
     expect(parseSelfToolsCheck(health(selfToolsCheck))).toEqual({
       kind: "present",
-      facts: { enabled: true, exposure: "core", tools: 12, schemaBytes: 14200 },
+      facts: {
+        enabled: true,
+        exposure: "core",
+        tools: 12,
+        schemaBytes: 14200,
+        tokens: null,
+        agents: [],
+        defaultUse: false,
+      },
+    });
+  });
+
+  it("reads the weight of the built-in server and who receives it", () => {
+    const told = selfToolsCheck.replace(
+      '"schema_bytes":14200',
+      '"schema_bytes":14200,"tokens":3100,"agents":["Rin"],"default_use":true',
+    );
+    expect(parseSelfToolsCheck(health(told))).toMatchObject({
+      facts: { tokens: 3100, agents: ["Rin"], defaultUse: true },
     });
   });
 
@@ -143,73 +150,6 @@ describe("parseMCPServers", () => {
   });
 });
 
-describe("serverNote", () => {
-  it("says a stdio server is not started, so not measured", () => {
-    expect(
-      serverNote({
-        name: "github",
-        transport: "stdio",
-        measured: false,
-        tools: 0,
-        tokens: 0,
-        cause: "not_started",
-      }),
-    ).toBe("mcp.server.notStarted");
-  });
-
-  it("says a remote server is not read here", () => {
-    expect(
-      serverNote({
-        name: "linear",
-        transport: "http",
-        measured: false,
-        tools: 0,
-        tokens: 0,
-        cause: "not_stdio",
-      }),
-    ).toBe("mcp.server.notStdio");
-  });
-
-  it("says a switched off server is not measured", () => {
-    expect(
-      serverNote({
-        name: "fs",
-        transport: "stdio",
-        measured: false,
-        tools: 0,
-        tokens: 0,
-        cause: "disabled",
-      }),
-    ).toBe("mcp.server.disabled");
-  });
-
-  it("says a server the agent does not select is not measured", () => {
-    expect(
-      serverNote({
-        name: "fs",
-        transport: "stdio",
-        measured: false,
-        tools: 0,
-        tokens: 0,
-        cause: "unused",
-      }),
-    ).toBe("mcp.server.unused");
-  });
-
-  it("never claims a weight for a server without a known cause", () => {
-    expect(
-      serverNote({
-        name: "x",
-        transport: "stdio",
-        measured: false,
-        tools: 0,
-        tokens: 0,
-        cause: "",
-      }),
-    ).toBe("mcp.server.unmeasured");
-  });
-});
-
 describe("formatCount", () => {
   it("groups the digits of a count in the chosen language", () => {
     expect(formatCount("en", 14200)).toBe("14,200");
@@ -261,6 +201,7 @@ describe("parseMCPRegistry", () => {
         name: "fs",
         transport: "stdio",
         command: "npx",
+        args: [],
         url: "",
         status: "connected",
         cause: "",
@@ -271,8 +212,41 @@ describe("parseMCPRegistry", () => {
         toolRules: { read: "auto", write: "ask" },
         weight: { tools: 3, tokens: 420, toolNames: ["read", "write", "list"] },
         defaultUse: false,
+        display: null,
+        loading: null,
+        tools: [],
+        calls: [],
       },
     ]);
+  });
+
+  it("reads how a server shows, when it loads, its tools and its calls", () => {
+    const icon =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0"/></svg>';
+    const row = {
+      ...JSON.parse(registryRow),
+      args: ["-y", "pkg"],
+      display: { name: "Fichiers", icon, access: "local", source: "catalog" },
+      loading: "on_demand",
+      tools: [{ name: "read", description: "Lire", icon }, { description: "sans nom" }],
+      calls: [{ agent: "Rin", week: 2, total: 9, top_tool: "read" }, { agent: "Pixel" }],
+    };
+    expect(parseMCPRegistry(JSON.stringify([row]))?.[0]).toMatchObject({
+      args: ["-y", "pkg"],
+      display: { name: "Fichiers", icon, access: "local", catalog: true },
+      loading: "on_demand",
+      tools: [{ name: "read", description: "Lire", icon }],
+      calls: [{ agent: "Rin", week: 2, total: 9, topTool: "read" }],
+    });
+  });
+
+  it("drops an icon that carries a script", () => {
+    const icon = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';
+    const row = { ...JSON.parse(registryRow), display: { name: "Fichiers", icon } };
+    expect(parseMCPRegistry(JSON.stringify([row]))?.[0]?.display).toMatchObject({
+      name: "Fichiers",
+      icon: null,
+    });
   });
 
   it("reads the null reply of an empty registry as an empty list", () => {
@@ -342,12 +316,17 @@ function registered(overrides: Partial<MCPRegistryRow>): MCPRegistryRow {
     name: "fs",
     transport: "stdio",
     command: "npx",
+    args: [],
     url: "",
     status: "connected",
     cause: "",
     journal: "",
     owner: "core",
     origin: "",
+    display: null,
+    loading: null,
+    tools: [],
+    calls: [],
     oauth: false,
     toolRules: {},
     weight: null,
@@ -355,32 +334,6 @@ function registered(overrides: Partial<MCPRegistryRow>): MCPRegistryRow {
     ...overrides,
   };
 }
-
-describe("filterMCPRows", () => {
-  const rows = [
-    registered({ name: "github", transport: "stdio" }),
-    registered({ name: "docs", transport: "http", status: "failed" }),
-    registered({ name: "mail", transport: "stdio", status: "disabled" }),
-  ];
-
-  it("keeps every server when the query is empty and the mode is all", () => {
-    expect(filterMCPRows(rows, "  ", "all")).toHaveLength(3);
-  });
-
-  it("matches the name and the transport without case", () => {
-    expect(filterMCPRows(rows, "GIT", "all").map((row) => row.name)).toEqual(["github"]);
-    expect(filterMCPRows(rows, "HTTP", "all").map((row) => row.name)).toEqual(["docs"]);
-  });
-
-  it("keeps only the servers needing attention in attention mode", () => {
-    expect(filterMCPRows(rows, "", "attention").map((row) => row.name)).toEqual(["docs"]);
-  });
-
-  it("flags only failed servers as needing attention", () => {
-    expect(isAttention(registered({ status: "failed" }))).toBe(true);
-    expect(isAttention(registered({ status: "pending" }))).toBe(false);
-  });
-});
 
 describe("exposureKey", () => {
   it("maps the two exposures the daemon reports", () => {
@@ -390,160 +343,6 @@ describe("exposureKey", () => {
 
   it("maps an unknown exposure to no key instead of its raw value", () => {
     expect(exposureKey("sesame")).toBeNull();
-  });
-});
-
-const registryServer: MCPRegistryRow = {
-  name: "filesystem",
-  transport: "stdio",
-  command: "npx",
-  url: "",
-  status: "connected",
-  cause: "",
-  journal: "",
-  owner: "",
-  origin: "",
-  oauth: false,
-  toolRules: {},
-  weight: null,
-  defaultUse: false,
-};
-
-const measuredOnClaude: MCPServerRow = {
-  name: "filesystem",
-  transport: "stdio",
-  measured: true,
-  tools: 4,
-  tokens: 900,
-  cause: "",
-};
-
-describe("agentServerState", () => {
-  it("says the state is loading while the agent weights are not read yet", () => {
-    expect(agentServerState(registryServer, "claude", undefined, "en")).toEqual({
-      tone: "idle",
-      label: "mcp.state.loading",
-      params: {},
-    });
-  });
-
-  it("says the state is unreadable when the agent weights cannot be read", () => {
-    const read = {
-      ok: false as const,
-      failure: { code: "reply_unreadable" as const, detail: "mcp" },
-    };
-    expect(agentServerState(registryServer, "claude", read, "en")).toEqual({
-      tone: "idle",
-      label: "mcp.state.unreadable",
-      params: {},
-    });
-  });
-
-  it("says the server is unused by the agent when the agent weights do not list it", () => {
-    expect(agentServerState(registryServer, "claude", { ok: true, value: [] }, "en")).toEqual({
-      tone: "idle",
-      label: "mcp.state.unused",
-      params: { agent: "claude" },
-    });
-  });
-
-  it.each([
-    ["not listed for the agent", { ok: true as const, value: [] }],
-    ["not read yet for the agent", undefined],
-  ])("says a server that failed to start has failed even when it is %s", (_, read) => {
-    const failed = { ...registryServer, status: "failed" as const };
-    expect(agentServerState(failed, "claude", read, "en")).toEqual({
-      tone: "err",
-      label: "mcp.state.failed",
-      params: {},
-    });
-  });
-
-  it("reads the state of a server the agent uses from its measured weight", () => {
-    expect(
-      agentServerState(registryServer, "claude", { ok: true, value: [measuredOnClaude] }, "en"),
-    ).toEqual({
-      tone: "ok",
-      label: "mcp.state.measured",
-      params: { count: "4" },
-    });
-  });
-
-  it("says a server the agent withholds as unused is unused by it", () => {
-    const withheld = { ...measuredOnClaude, measured: false, tools: 0, tokens: 0, cause: "unused" };
-    expect(
-      agentServerState(registryServer, "claude", { ok: true, value: [withheld] }, "en"),
-    ).toEqual({
-      tone: "idle",
-      label: "mcp.state.unused",
-      params: { agent: "claude" },
-    });
-  });
-
-  it("says a server the agent withholds as disabled is disabled", () => {
-    const withheld = {
-      ...measuredOnClaude,
-      measured: false,
-      tools: 0,
-      tokens: 0,
-      cause: "disabled",
-    };
-    expect(
-      agentServerState(registryServer, "claude", { ok: true, value: [withheld] }, "en"),
-    ).toEqual({
-      tone: "idle",
-      label: "mcp.state.disabled",
-      params: {},
-    });
-  });
-
-  it("says a server switched off in the registry is disabled with no agent picked", () => {
-    expect(
-      agentServerState({ ...registryServer, status: "disabled" }, "", undefined, "en"),
-    ).toEqual({
-      tone: "idle",
-      label: "mcp.state.disabled",
-      params: {},
-    });
-  });
-
-  it("reads the state from the registry alone when no agent is picked", () => {
-    expect(agentServerState(registryServer, "", undefined, "en")).toEqual({
-      tone: "warn",
-      label: "mcp.state.unmeasured",
-      params: {},
-    });
-  });
-});
-
-describe("serverRowOf", () => {
-  it("takes the withheld cause of the agent weight over the registry cause", () => {
-    const withheld = {
-      ...measuredOnClaude,
-      measured: false,
-      tools: 0,
-      tokens: 0,
-      cause: "disabled",
-    };
-    expect(serverRowOf(registryServer, withheld)).toEqual(withheld);
-  });
-
-  it("reads a registry switch-off as the disabled cause when no weight is known", () => {
-    expect(serverRowOf({ ...registryServer, status: "disabled" }, undefined).cause).toBe(
-      "disabled",
-    );
-  });
-
-  it("keeps the measured figures of the weight, or zero when no weight is known", () => {
-    expect(serverRowOf(registryServer, measuredOnClaude)).toEqual(measuredOnClaude);
-    expect(serverRowOf(registryServer, undefined)).toEqual({
-      name: "filesystem",
-      transport: "stdio",
-      measured: false,
-      tools: 0,
-      tokens: 0,
-      cause: "",
-    });
   });
 });
 
@@ -585,52 +384,6 @@ describe("isWithheldCause", () => {
   });
 });
 
-describe("resolveSelection", () => {
-  const rows = [registered({ name: "fs" }), registered({ name: "github" })];
-
-  it("selects the built-in server first when the daemon reports it", () => {
-    expect(resolveSelection("", rows, true)).toBe("");
-  });
-
-  it("selects the first registered server when the built-in one is absent", () => {
-    expect(resolveSelection("", rows, false)).toBe("fs");
-  });
-
-  it("keeps the chosen server while it is still registered", () => {
-    expect(resolveSelection("github", rows, true)).toBe("github");
-  });
-
-  it("falls back when the chosen server has been removed", () => {
-    expect(resolveSelection("gone", rows, true)).toBe("");
-    expect(resolveSelection("gone", rows, false)).toBe("fs");
-  });
-
-  it("selects nothing when there is no server at all", () => {
-    expect(resolveSelection("", [], false)).toBe("");
-    expect(resolveSelection("gone", [], false)).toBe("");
-  });
-
-  it("does not keep the built-in choice when the daemon no longer reports it", () => {
-    expect(resolveSelection("", rows, false)).toBe("fs");
-  });
-});
-
-describe("serverHost", () => {
-  it("shows the host of a remote server", () => {
-    expect(
-      serverHost(registered({ transport: "http", url: "https://calendarmcp.googleapis.com/mcp" })),
-    ).toBe("calendarmcp.googleapis.com");
-  });
-
-  it("shows the command of a local server", () => {
-    expect(serverHost(registered({ command: "npx" }))).toBe("npx");
-  });
-
-  it("keeps an address that is not a URL as it is", () => {
-    expect(serverHost(registered({ transport: "http", url: "not a url" }))).toBe("not a url");
-  });
-});
-
 describe("originOf", () => {
   it("reads a server added by hand", () => {
     expect(originOf(registered({ origin: "" }))).toEqual({ kind: "added" });
@@ -664,57 +417,5 @@ describe("statusLook", () => {
     const look = statusLook(status);
     expect(look.tone).toBe(tone);
     expect(translator("fr")(look.label)).toBe(words);
-  });
-});
-
-describe("serverTools", () => {
-  it("lists the tools of the weight and the rules, once each, in order", () => {
-    const server = registered({
-      weight: { tools: 2, tokens: 10, toolNames: ["write", "read"] },
-      toolRules: { read: "auto", delete: "never" },
-    });
-    expect(serverTools(server)).toEqual(["delete", "read", "write"]);
-  });
-
-  it("lists nothing for a server with no known tool", () => {
-    expect(serverTools(registered({}))).toEqual([]);
-  });
-});
-
-describe("availabilityTally", () => {
-  const agents = ["claude", "codex", "cursor", "gemini"];
-
-  it("counts the sessions without an agent as one target when the server is their default", () => {
-    const tally = availabilityTally(agents, (agent) => agent === "claude", true);
-    expect(tally).toEqual({ available: 2, total: 5 });
-  });
-
-  it("leaves the sessions without an agent out of the numerator when the server is not their default", () => {
-    const tally = availabilityTally(agents, (agent) => agent === "claude", false);
-    expect(tally).toEqual({ available: 1, total: 5 });
-  });
-
-  it("never counts more targets than it lists when every target has the server", () => {
-    const tally = availabilityTally(agents, () => true, true);
-    expect(tally).toEqual({ available: 5, total: 5 });
-  });
-
-  it("keeps the sessions without an agent as the only target when no agent is installed", () => {
-    expect(availabilityTally([], () => false, true)).toEqual({ available: 1, total: 1 });
-    expect(availabilityTally([], () => false, false)).toEqual({ available: 0, total: 1 });
-  });
-});
-
-describe("needsConnection", () => {
-  it("asks for a sign-in while a remote server is not connected", () => {
-    expect(needsConnection(registered({ url: "https://x.test", status: "pending" }))).toBe(true);
-  });
-
-  it("does not ask for a sign-in once the server is connected", () => {
-    expect(needsConnection(registered({ url: "https://x.test", status: "connected" }))).toBe(false);
-  });
-
-  it("does not ask for a sign-in for a local server", () => {
-    expect(needsConnection(registered({ url: "", status: "pending" }))).toBe(false);
   });
 });

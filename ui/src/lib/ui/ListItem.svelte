@@ -43,6 +43,7 @@ let {
   .item {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 0;
     width: calc(100% - 12px);
     margin: 0 var(--space-6);
@@ -79,6 +80,7 @@ let {
     border-radius: 6px;
     flex-direction: row;
     align-items: center;
+    justify-content: flex-start;
     gap: var(--space-8);
   }
 

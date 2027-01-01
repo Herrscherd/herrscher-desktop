@@ -159,7 +159,15 @@ describe("HealthSource", () => {
       ok: true,
       value: {
         kind: "present",
-        facts: { enabled: true, exposure: "core", tools: 12, schemaBytes: 14200 },
+        facts: {
+          enabled: true,
+          exposure: "core",
+          tools: 12,
+          schemaBytes: 14200,
+          tokens: null,
+          agents: [],
+          defaultUse: false,
+        },
       },
     });
 
