@@ -98,9 +98,8 @@ function confirm(item: SharedItem) {
 {/snippet}
 
 {#if items !== null}
-  <Card bare fid="privacy-shares-card">
+  <Card bare fid="privacy-shares">
     <DataTable
-      fid="privacy-shares"
       label={t("privacy.shares.tableLabel")}
       compactMaxWidth={560}
       rowHeight={38}

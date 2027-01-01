@@ -70,7 +70,7 @@ function openRoute(section: string) {
 }
 </script>
 
-<SettingsPage title={t("privacy.title")} description={t("privacy.intro")}>
+<SettingsPage title={t("privacy.title")} description={t("privacy.intro")} headGapCss="var(--space-16)">
   {#if stale !== null}
     <Notice lead={t(stale)} />
   {/if}
