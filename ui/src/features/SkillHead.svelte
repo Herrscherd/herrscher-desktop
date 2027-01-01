@@ -37,11 +37,14 @@ const followed = $derived.by(() => {
   const [before = "", after = ""] = text.split("{repo}");
   return { before, name: shownOrigin(name), after };
 });
+const summary = $derived(
+  followed === null ? skill.description : `${skill.description} ${followed.before}${followed.name}${followed.after}`.trim(),
+);
 </script>
 
-<Stack direction="row" gap={3} align="center" fid="skill-head">
+<Stack direction="row" gap={3} align="center" wrap fid="skill-head">
   <Monogram letter={signInitials(skill)} size="xl" tone="skill" tint={signTint(skill)} />
-  <Stack direction="column" grow>
+  <Stack direction="column" grow basisCss="var(--size-200)">
     <Stack direction="row" gap={2} align="center">
       <Text as="h3" size="subhead" weight={600} tone="fg" truncate minWidth="0">{skill.label}</Text>
       {#if version !== null}
@@ -52,7 +55,7 @@ const followed = $derived.by(() => {
       {/if}
     </Stack>
     {#if skill.description !== "" || followed !== null}
-      <Text size="sm" tone="di" truncate title={skill.description}>{skill.description}{#if followed !== null}{" "}{followed.before}<Code>{followed.name}</Code>{followed.after}{/if}</Text>
+      <Text size="sm" tone="di" truncate title={summary}>{skill.description}{#if followed !== null}{" "}{followed.before}<Code>{followed.name}</Code>{followed.after}{/if}</Text>
     {/if}
   </Stack>
   <Segmented
