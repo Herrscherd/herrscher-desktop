@@ -1958,7 +1958,7 @@
   "notices.preview.turn.hint": "Review opens the changed files, Open goes to the conversation.",
   "notices.preview.failure": "Failure",
   "notices.preview.failure.title": "Red CI on #212, Roblox studio sync",
-  "notices.preview.failure.body": "studio_sync_test fails on linux, 1 test out of 48",
+  "notices.preview.failure.body": "studio_sync_test fails, 1 check out of 48",
   "notices.preview.failure.hint": "Open goes to the session. The agent fixes nothing without your approval.",
   "settings.nav.notifications": "Notifications",
   "settings.nav.editors": "Editors",

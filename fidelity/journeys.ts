@@ -1852,7 +1852,7 @@ const journeys: Journey[] = [
       await preview.getByRole("radio", { name: "Fin", exact: true }).click();
       await seen(page, "Tour terminé, Synchro du studio Roblox");
       await preview.getByRole("radio", { name: "Échec", exact: true }).click();
-      await seen(page, "studio_sync_test échoue sur linux, 1 test sur 48");
+      await seen(page, "studio_sync_test échoue, 1 vérification sur 48");
     },
   ],
   [
@@ -1897,12 +1897,12 @@ const journeys: Journey[] = [
     },
   ],
   [
-    "reprendre un worktree libre ouvre une session sur son projet et sa branche",
+    "reprendre un worktree libre ouvre une session sur son dossier",
     async (page) => {
       await open(page, "ReglagesWorktrees");
       await button(page, "Reprendre").click();
       await page.locator('[data-fid="new-session-stage"]').waitFor({ state: "visible" });
-      await page.getByText("fix/state-legacy").first().waitFor({ state: "visible" });
+      await page.getByText("state-legacy", { exact: true }).first().waitFor({ state: "visible" });
     },
   ],
   [

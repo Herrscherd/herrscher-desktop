@@ -1958,7 +1958,7 @@
   "notices.preview.turn.hint": "Revoir ouvre les fichiers modifiés, Ouvrir mène à la conversation.",
   "notices.preview.failure": "Échec",
   "notices.preview.failure.title": "CI rouge sur #212, Synchro du studio Roblox",
-  "notices.preview.failure.body": "studio_sync_test échoue sur linux, 1 test sur 48",
+  "notices.preview.failure.body": "studio_sync_test échoue, 1 vérification sur 48",
   "notices.preview.failure.hint": "Ouvrir mène à la session. L’agent ne corrige rien sans ton accord.",
   "settings.nav.notifications": "Notifications",
   "settings.nav.editors": "Éditeurs",
