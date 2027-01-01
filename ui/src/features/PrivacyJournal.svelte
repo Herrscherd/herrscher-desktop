@@ -15,8 +15,8 @@ let { events, denied, unreadable }: Props = $props();
 const { language, t } = useLocale();
 
 const columns = $derived<DataColumn[]>([
-  { key: "when", label: t("privacy.journal.col.when"), width: "16%", compactWidth: "28%" },
-  { key: "event", label: t("privacy.journal.col.event"), width: "84%", compactWidth: "72%" },
+  { key: "when", label: t("privacy.journal.col.when"), width: "16%" },
+  { key: "event", label: t("privacy.journal.col.event"), width: "84%" },
 ]);
 
 function who(event: AccessEvent): string {
