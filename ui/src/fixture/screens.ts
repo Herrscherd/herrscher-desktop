@@ -56,7 +56,9 @@ import {
 import { gatewayVerbs, settingsGatewayList } from "./gateways";
 import {
   hostAccountsReply,
+  hostCheckReply,
   hostDiscoverReply,
+  hostKeyReply,
   hostPlacement,
   hostVerbs,
   plainHosts,
@@ -2633,6 +2635,9 @@ function hostSettingsScreen({
       ...(verbs.length === 0 ? {} : { "host placement --json": JSON.stringify(hostPlacement) }),
       "host discover --json": JSON.stringify(hostDiscoverReply),
       "host accounts --name=build1 --json": JSON.stringify(hostAccountsReply),
+      "host add --name=build2 --ssh=deploy@build2 --workspace=/srv/herrscher --allow-project=herrscher":
+        hostKeyReply,
+      "host check --name=build1": hostCheckReply,
     },
   };
 }

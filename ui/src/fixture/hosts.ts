@@ -144,3 +144,7 @@ export const hostAccountsReply = [
     ],
   },
 ];
+
+export const hostKeyReply = "SHA256:Lp8sYd4fGh6jUa1etKq9Zr3mVb7xWc2n";
+
+export const hostCheckReply = "build1 répond, 32 cœurs, 64 Go";
