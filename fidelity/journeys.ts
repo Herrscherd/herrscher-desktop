@@ -2311,7 +2311,8 @@ const journeys: Journey[] = [
       await sends(
         page,
         () => page.getByRole("switch", { name: /skills/ }).click(),
-        "fixture: memory learn",
+        "env set",
+        "TERMINAL_LEARN",
       );
     },
   ],
@@ -2356,7 +2357,7 @@ const journeys: Journey[] = [
       await shows(1, "recherche globale");
       await search.fill("introuvable");
       await seen(page, "Aucun souvenir ne correspond à la recherche.");
-      await search.press("Escape");
+      await search.fill("");
       await shows(3, "recherche vidée");
     },
   ],
@@ -2395,7 +2396,7 @@ const journeys: Journey[] = [
       const sent = sentCommands(page, "memory forget");
       await open(page, "ReglagesMemoire");
       await button(page, "Actions sur Préfère le français").click();
-      await page.getByRole("menuitem", { name: "Oublier" }).click();
+      await button(page, "Oublier").click();
       await page.getByText(/^Préfère le français disparaît/).waitFor({ state: "visible" });
       await button(page, "Annuler").click();
       if (sent.length > 0) {

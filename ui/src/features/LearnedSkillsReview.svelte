@@ -37,7 +37,7 @@ const { t } = useLocale();
               <Text size="xs" tone="di" mono>{qualifiers.get(skill.name)}</Text>
             {/if}
           </Stack>
-          <Text size="caption" tone="di" truncate title={skill.description}>{proposalText(skill, t)}</Text>
+          <Text size="caption" tone="di" wrap="words">{proposalText(skill, t)}</Text>
         </Stack>
         <Stack direction="row" gapCss="var(--space-12)" align="center">
           <Button variant="ghost" size="sm" icon={FileText} iconSize={13} label={`${t("memory.skills.read")} ${skill.label}`} onclick={() => onread(skill)}>{t("memory.skills.read")}</Button>
