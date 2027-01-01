@@ -80,6 +80,7 @@ export interface SharedItem {
   id: string;
   kind: string;
   name: string;
+  brand: string | null;
   level: string;
   target: { name: string; kind: string; members: number | null };
   since: number | null;
@@ -87,6 +88,10 @@ export interface SharedItem {
 }
 
 const privacyUnshareVerb = privacyFamily.act("unshare", { operands: ["id"] as const });
+
+function nonEmpty(value: string): string | null {
+  return value === "" ? null : value;
+}
 
 function parseSharedItem(row: Row): SharedItem | null {
   const id = text(row, "id");
@@ -98,6 +103,7 @@ function parseSharedItem(row: Row): SharedItem | null {
     id,
     kind: text(row, "kind"),
     name,
+    brand: nonEmpty(text(row, "brand")),
     level: text(row, "level"),
     target: {
       name: text(row.target, "name"),
@@ -121,6 +127,7 @@ export function sharedFromConnection(share: ConnectionShare): SharedItem {
     id: share.id,
     kind: "connection",
     name: share.connection,
+    brand: share.connection,
     level: share.level,
     target: { name: share.target, kind: "person", members: null },
     since: share.createdAt,

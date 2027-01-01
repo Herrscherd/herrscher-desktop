@@ -2197,6 +2197,8 @@
   "health.copy": "Copier la commande",
   "health.copied": "Copiée",
   "privacy.shares.title": "Ce que je partage",
+  "privacy.shares.title.session": "Session « {name} »",
+  "privacy.shares.title.project": "Projet {name}",
   "privacy.shares.tableLabel": "Tableau des partages",
   "privacy.shares.col.shared": "Partagé",
   "privacy.shares.col.target": "Avec",

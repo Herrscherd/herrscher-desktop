@@ -1,10 +1,11 @@
 <script lang="ts">
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Card, type DataColumn, DataTable, Notice, Stack, Text } from "../lib/ui";
+import { Button, Card, type DataColumn, DataTable, Icon, LogoTile, Notice, nativeIcons, Stack, Text } from "../lib/ui";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatDateTime } from "../model/format";
 import { type SharedItem, shareKindKey, shareLevelKey } from "../model/privacySettings";
+import BrandMark from "./BrandMark.svelte";
 
 interface Props {
   items: SharedItem[] | null;
@@ -32,6 +33,23 @@ function targetLine(item: SharedItem): string {
     : t("privacy.shares.withMembers", { name: item.target.name, count: item.target.members });
 }
 
+function sharedTitle(item: SharedItem): string {
+  if (item.kind === "session") {
+    return t("privacy.shares.title.session", { name: item.name });
+  }
+  if (item.kind === "project") {
+    return t("privacy.shares.title.project", { name: item.name });
+  }
+  return item.name;
+}
+
+function sharedGlyph(kind: string) {
+  if (kind === "session") {
+    return nativeIcons.terminal;
+  }
+  return kind === "project" ? nativeIcons["folder-git"] : nativeIcons.plug;
+}
+
 function confirm(item: SharedItem) {
   confirming = null;
   onremove(item);
@@ -40,9 +58,18 @@ function confirm(item: SharedItem) {
 
 {#snippet shareCell(item: SharedItem, key: string)}
   {#if key === "shared"}
-    <Stack direction="column" gap={0}>
-      <Text size="md" tone="fg" truncate>{item.name}</Text>
-      <Text size="caption" tone="di" truncate>{t(shareKindKey(item.kind))}, {t(shareLevelKey(item.level))}</Text>
+    <Stack direction="row" gap={2} align="center">
+      <LogoTile size={24}>
+        {#if item.kind === "connection" && item.brand !== null}
+          <BrandMark name={item.brand} size="mark" />
+        {:else}
+          <Icon glyph={sharedGlyph(item.kind)} size={13} strokeTone="mu" />
+        {/if}
+      </LogoTile>
+      <Stack direction="column" gap={0}>
+        <Text size="md" tone="fg" truncate>{sharedTitle(item)}</Text>
+        <Text size="caption" tone="di" truncate>{t(shareKindKey(item.kind))}, {t(shareLevelKey(item.level))}</Text>
+      </Stack>
     </Stack>
   {:else if key === "target"}
     <Text size="md" tone="fg" truncate>{targetLine(item)}</Text>

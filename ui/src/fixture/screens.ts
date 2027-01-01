@@ -2736,6 +2736,7 @@ const maquettePrivacyShares = [
     id: "connexion-github",
     kind: "connection",
     name: "Connexion GitHub",
+    brand: "github",
     level: "use",
     target: { name: "VSK", kind: "team", members: 4 },
     since: "2026-11-12T09:00:00Z",
