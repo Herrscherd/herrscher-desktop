@@ -26,6 +26,7 @@ interface Props {
   headless?: boolean | undefined;
   hugging?: boolean | undefined;
   above?: boolean | undefined;
+  docked?: boolean | undefined;
   filling?: boolean | undefined;
   scrolling?: boolean | undefined;
   headFid?: string | undefined;
@@ -57,6 +58,7 @@ let {
   headless = false,
   hugging = false,
   above = false,
+  docked = false,
   filling = false,
   scrolling = false,
   headFid = undefined,
@@ -71,6 +73,7 @@ let {
 
 let placement = $state({ top: 0, left: 0 });
 let pop: HTMLDivElement | undefined = $state();
+let room = $state<number | null>(null);
 const dismissible = $derived(onclose !== undefined);
 const pinned = $derived(fixed || beside || inset !== undefined);
 function dismissOnEscape(): boolean {
@@ -140,6 +143,11 @@ function place() {
   }
 }
 
+function measureRoom() {
+  const dock = pop?.offsetParent?.getBoundingClientRect();
+  room = dock === undefined ? null : Math.floor(dock.top - 2 * edgeGap);
+}
+
 function keepFocusInside(event: KeyboardEvent) {
   trapTab(event, pop, isTopLayer);
 }
@@ -184,6 +192,21 @@ $effect(() => {
 });
 
 $effect(() => {
+  const dock = pop?.offsetParent;
+  if (!open || !docked || !dock) {
+    return;
+  }
+  measureRoom();
+  const resizes = new ResizeObserver(measureRoom);
+  resizes.observe(dock);
+  window.addEventListener("resize", measureRoom);
+  return () => {
+    resizes.disconnect();
+    window.removeEventListener("resize", measureRoom);
+  };
+});
+
+$effect(() => {
   if (!open || !dismissible) {
     return;
   }
@@ -200,7 +223,7 @@ $effect(() => {
 });
 </script>
 
-<div class="anchor" class:hugging class:filling bind:this={wrapper}>
+<div class="anchor" class:docked class:hugging class:filling bind:this={wrapper}>
   {@render trigger()}
   {#if open}
     <div
@@ -211,6 +234,7 @@ $effect(() => {
       class:start={align === "start"}
       class:fixed
       class:above
+      class:docked
       class:beside
       class:scrolling
       class:padded={padded !== false}
@@ -222,6 +246,7 @@ $effect(() => {
       style:--pop-top={`${placement.top}px`}
       style:left={fixed || inset !== undefined ? `${placement.left}px` : undefined}
       style:width={`${width}px`}
+      style:max-height={docked && room !== null ? `${room}px` : undefined}
       role="dialog"
       aria-label={label}
       tabindex="-1"
@@ -251,6 +276,10 @@ $effect(() => {
   .anchor {
     position: relative;
     flex: none;
+  }
+
+  .anchor.docked {
+    position: static;
   }
 
   .anchor.hugging {
@@ -284,6 +313,16 @@ $effect(() => {
   .pop.above {
     top: auto;
     bottom: calc(100% + 6px);
+    transform-origin: bottom left;
+  }
+
+  .pop.docked {
+    overflow-y: auto;
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 8px);
+    left: 0;
+    max-width: 100%;
     transform-origin: bottom left;
   }
 

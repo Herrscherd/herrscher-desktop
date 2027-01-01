@@ -33,12 +33,14 @@ import { launcherNameOf } from "../model/launcher";
 import { inlineRuns } from "../model/markdown";
 import { contextRatio } from "../model/overview";
 import { queuedTexts } from "../model/queue";
-import { settingsRoute } from "../model/registry";
+import { agentRoute, settingsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { type Session, titleOf } from "../model/sessions";
+import { SessionTools } from "../model/sessionTools.svelte";
 import { parentChain } from "../model/subagents";
 import { hasThread, launchPoints, threadRows } from "../model/threads";
 import { groupTranscript, withoutAwaitedTool } from "../model/transcript";
+import { shortVendorNames } from "../model/vendors";
 import type { Workspace } from "../model/workspace.svelte";
 import ApprovalCard from "./ApprovalCard.svelte";
 import AttachedFiles from "./AttachedFiles.svelte";
@@ -55,6 +57,7 @@ import SendNoticeCard from "./SendNoticeCard.svelte";
 import SessionApprovals from "./SessionApprovals.svelte";
 import SessionHostMove from "./SessionHostMove.svelte";
 import SessionModel from "./SessionModel.svelte";
+import SessionToolsChip from "./SessionToolsChip.svelte";
 import { capComposerLabel } from "./status";
 import ThreadCards from "./ThreadCards.svelte";
 import TranscriptBlocks from "./TranscriptBlocks.svelte";
@@ -107,6 +110,18 @@ const offline = $derived(!workspace.online);
 const archived = $derived(session.status === "archived");
 const ancestors = $derived(parentChain(workspace.sessions, session.name));
 const rootAncestor = $derived(ancestors.at(0));
+const vendorName = shortVendorNames();
+const tools = new SessionTools({
+  language,
+  health: {
+    readSelfTools: (spoken) => workspace.health.readSelfTools(spoken),
+  },
+  online: () => workspace.online,
+  session: () => session,
+  ancestors: () => ancestors,
+  refresh: () => workspace.refresh(),
+  opened: overlay?.sessionTools ?? false,
+});
 const agentRows = $derived(threadRows(workspace.sessions, session.name, (name) => workspace.signalsOf(name)));
 const launches = $derived(launchPoints(blocks, asThreads ? agentRows.filter(hasThread) : []));
 const queued = $derived(workspace.queued?.session === session.name ? workspace.queued : null);
@@ -302,8 +317,16 @@ $effect(() => {
     <Card tone="err"><Text size="md" tone="fg">{t(`composer.dictate.${dictation.failure}`)}</Text></Card>
   </Column>
 {/if}
+{#snippet sessionTools()}
+  <SessionToolsChip
+    {tools}
+    asker={vendorName(session.agent)}
+    onmanage={() => registry.open(settingsRoute("mcp"))}
+    onagent={(agent) => registry.open(agent === "" ? settingsRoute("mcp") : agentRoute(agent, "tools"))}
+  />
+{/snippet}
 <Dock>
-  <ComposerContext rows={agentRows} {asThreads} contextRatio={contextShare} />
+  <ComposerContext rows={agentRows} {asThreads} contextRatio={contextShare} tools={!archived && tools.shown ? sessionTools : undefined} />
   {#if queued !== null || pendingTexts.length > 0}
     <Stack gap={2} paddingCss="0 0 var(--space-8)">
       {#if queued !== null}

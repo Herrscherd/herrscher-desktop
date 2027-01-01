@@ -84,6 +84,20 @@ export function failureTrace(server: MCPRegistryRow): string {
   return maskedText(server.journal || server.cause);
 }
 
+export type FailedSentence =
+  | "mcp.session.signInExpired"
+  | "mcp.session.stoppedAtStart"
+  | "mcp.session.unanswered";
+
+export function failedSentence(server: MCPRegistryRow): FailedSentence {
+  if (server.cause === "oauth_expired") {
+    return "mcp.session.signInExpired";
+  }
+  return server.cause === "initialize" && !isRemote(server)
+    ? "mcp.session.stoppedAtStart"
+    : "mcp.session.unanswered";
+}
+
 export function serverToolList(server: MCPRegistryRow): MCPTool[] {
   const described = new Map(server.tools.map((tool) => [tool.name, tool]));
   const names = new Set([

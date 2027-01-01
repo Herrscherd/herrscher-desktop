@@ -13,10 +13,13 @@ import {
   defaultUseCall,
   importCall,
   importServers,
+  type MCPScope,
   refusalNoticeOf,
+  restartServer,
   ruleCall,
   setAgentUse,
   setDefaultUse,
+  setSessionUse,
   setToolRule,
   toggleCall,
 } from "./mcpActions";
@@ -101,6 +104,21 @@ const sends: [string, Send, string[]][] = [
     () => setDefaultUse("fs", false, "fr"),
     ["mcp", "disable", "--name=fs", "--default"],
   ],
+  [
+    "restarts a server by its name alone",
+    () => restartServer("fs", "fr"),
+    ["mcp", "restart", "--name=fs"],
+  ],
+  [
+    "cuts a server for one session when its switch goes off",
+    () => setSessionUse("fs", "hr-286", false, "fr"),
+    ["mcp", "disable", "--name=fs", "--session=hr-286"],
+  ],
+  [
+    "gives a server back to one session when its switch goes on",
+    () => setSessionUse("fs", "hr-286", true, "fr"),
+    ["mcp", "enable", "--name=fs", "--session=hr-286"],
+  ],
 ];
 
 describe("argv émis par les appels MCP du modèle", () => {
@@ -120,31 +138,28 @@ describe("argv de la portée d'un serveur MCP", () => {
     [
       "disables everywhere when no scope is chosen",
       true,
-      { agent: "", defaults: false },
+      { kind: "everywhere" },
       ["mcp", "disable", "--name=fs"],
     ],
     [
       "enables for one agent alone",
       false,
-      { agent: "claude", defaults: false },
+      { kind: "agent", agent: "claude" },
       ["mcp", "enable", "--name=fs", "--agent=claude"],
     ],
     [
       "enables for the sessions without agent with the default flag alone",
       false,
-      { agent: "", defaults: true },
+      { kind: "defaults" },
       ["mcp", "enable", "--name=fs", "--default"],
     ],
-    [
-      "sends the agent alone when an agent and the default set are both chosen",
-      true,
-      { agent: "claude", defaults: true },
-      ["mcp", "disable", "--name=fs", "--agent=claude"],
-    ],
-  ])("%s", (_label, disabled, scope, expected) => {
-    const call = toggleCall("fs", disabled, scope);
-    expect(argvOf(call.verb, call.input)).toEqual(expected);
-  });
+  ] satisfies [string, boolean, MCPScope, string[]][])(
+    "%s",
+    (_label, disabled, scope, expected) => {
+      const call = toggleCall("fs", disabled, scope);
+      expect(argvOf(call.verb, call.input)).toEqual(expected);
+    },
+  );
 });
 
 describe("refusalNoticeOf", () => {
@@ -246,7 +261,7 @@ describe("importServers", () => {
 });
 
 describe("argv", () => {
-  const everywhere = { agent: "", defaults: false };
+  const everywhere = { kind: "everywhere" } as const;
   const addStdioArgv = (...args: Parameters<typeof addStdioCall>) =>
     argvOfCall(addStdioCall(...args));
   const addRemoteArgv = (...args: Parameters<typeof addRemoteCall>) =>
@@ -337,7 +352,7 @@ describe("argv", () => {
   });
 
   it("enables a server for one agent alone", () => {
-    expect(toggleArgv("fs", false, { agent: "claude", defaults: false })).toEqual([
+    expect(toggleArgv("fs", false, { kind: "agent", agent: "claude" })).toEqual([
       "mcp",
       "enable",
       "--name=fs",
@@ -350,7 +365,7 @@ describe("argv", () => {
   });
 
   it("enables a server for the sessions without an agent with the default flag alone", () => {
-    expect(toggleArgv("fs", false, { agent: "", defaults: true })).toEqual([
+    expect(toggleArgv("fs", false, { kind: "defaults" })).toEqual([
       "mcp",
       "enable",
       "--name=fs",
@@ -364,15 +379,6 @@ describe("argv", () => {
       "add",
       "--name=fs",
       "--command=npx",
-    ]);
-  });
-
-  it("sends the agent alone when an agent and the default set are both chosen", () => {
-    expect(toggleArgv("fs", true, { agent: "claude", defaults: true })).toEqual([
-      "mcp",
-      "disable",
-      "--name=fs",
-      "--agent=claude",
     ]);
   });
 });

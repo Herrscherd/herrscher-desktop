@@ -60,7 +60,10 @@ export const settingsGatewayList = {
       displayName: "Telegram",
       enabled: true,
       identity: "@herrscher_bot, long polling",
-      chats: ["Shan, 51…09", "VSK ops, groupe"],
+      chats: [
+        { id: "5100000009", title: "Shan", shared: false },
+        { id: "-1002200000000", title: "VSK ops", shared: true },
+      ],
       receives: ["approvals", "turns", "ci"],
       token: { hint: "7012…", store: "keyring" },
     },

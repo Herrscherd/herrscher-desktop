@@ -1,4 +1,5 @@
 import type { MessageKey } from "../i18n";
+import { type AgentTab, agentTabs } from "./agentTabs";
 import type { BindingNode, BlockNode } from "./blockTree";
 import type { UIBundle } from "./contributions";
 import { type IconRef, resolveIcon } from "./icons";
@@ -45,6 +46,14 @@ export function settingsRoute(section: string): Route {
 
 export function nativeRoute(view: string, params: Record<string, string> = {}): Route {
   return { source: "native", view, params };
+}
+
+export function agentRoute(agent: string, tab: AgentTab): Route {
+  return nativeRoute("agents", { agent, tab });
+}
+
+export function agentTabOf(route: Route): AgentTab {
+  return agentTabs.find((tab) => tab === route.params.tab) ?? "profile";
 }
 
 export const reviewScopes = ["revue", "changes"] as const;

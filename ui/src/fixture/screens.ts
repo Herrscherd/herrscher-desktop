@@ -56,6 +56,7 @@ import {
 import { gatewayVerbs, settingsGatewayList } from "./gateways";
 import drivenPage from "./img/driven-page.png?inline";
 import {
+  agentlessRegistry,
   mcpAgents,
   mcpDiscovered,
   mcpNoWeightReplies,
@@ -72,6 +73,7 @@ import {
   type PageBasis,
   pageReplies,
   pageScreens,
+  selfToolsHealth,
   worktree,
 } from "./pages";
 import { worktreeSessions, worktreesReplies } from "./worktrees";
@@ -204,6 +206,14 @@ const settingsGateways = [
   gateway("discord", "Discord", "ok"),
   gateway("telegram", "Telegram", "ok"),
 ];
+
+const threadHealth = {
+  ...health,
+  checks: [
+    ...healthChecks,
+    { ...gateway("discord", "Discord #protocole", "ok"), thread_per_agent: true },
+  ],
+};
 
 const settingsHealth = { ...health, checks: [...healthChecks, ...settingsGateways] };
 
@@ -1390,6 +1400,7 @@ interface AnnouncedSurfaces {
 }
 
 interface AnnouncedRow {
+  mcp?: object;
   taskDone?: boolean;
   role?: "review";
   openPullRequests?: number;
@@ -1818,13 +1829,7 @@ const protocolReplies: Record<string, string> = {
     spend: protocolSpend,
   }),
   "host list --json": JSON.stringify(protocolHosts),
-  "health --json": JSON.stringify({
-    ...health,
-    checks: [
-      ...healthChecks,
-      { ...gateway("discord", "Discord #protocole", "ok"), thread_per_agent: true },
-    ],
-  }),
+  "health --json": JSON.stringify(threadHealth),
   "approve list --json": JSON.stringify([
     {
       id: "approbation-schema",
@@ -2575,6 +2580,51 @@ function mcpSettingsScreen(
 
 const daemonGone = { "session list --json": "" };
 
+const sessionToolWrites = Object.fromEntries(
+  ["disable", "enable"].map((verb) => [`mcp ${verb} --name=github --session=${mainSession}`, ""]),
+);
+
+const wantedCalendar = { server: "google-calendar", action: "lire ton agenda" };
+
+interface SessionToolsDemo {
+  agent?: string;
+  mcp?: object | null;
+  registry?: readonly object[];
+  selfTools?: object;
+}
+
+function sessionToolsScreen({
+  agent,
+  mcp = { off: [], wanted: wantedCalendar },
+  registry = agentlessRegistry,
+  selfTools = mcpSelfTools,
+}: SessionToolsDemo = {}): FixtureScreen {
+  const details = {
+    ...mainDetails,
+    [mainSession]: {
+      ...mainDetails[mainSession],
+      ...(agent === undefined ? {} : { agent }),
+      ...(mcp === null ? {} : { announced: { mcp } }),
+    },
+  };
+  return {
+    kind: "session",
+    session: mainSession,
+    pinned: protocolPins,
+    overlay: { sessionTools: true, visited: [fleetPlace] },
+    events: mainTurns,
+    replies: {
+      ...mainReplies,
+      ...fleetReplies(withDetails(details)),
+      "health --json": selfToolsHealth(threadHealth, selfTools),
+      "commands --json": JSON.stringify([...daemonVerbs, ...mcpVerbs]),
+      "mcp list --json": JSON.stringify(registry),
+      ...mcpWeightReplies,
+      ...(mcp === null ? sessionToolWrites : {}),
+    },
+  };
+}
+
 function noticeSettingsScreen(
   replies: Record<string, string>,
   verbs: object[] = [],
@@ -2695,6 +2745,16 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     events: mainTurns,
     replies: { ...mainReplies, ...fleetReplies(withDetails(surfacedDetails)) },
   },
+  MCPSession: sessionToolsScreen(),
+  MCPSessionVide: sessionToolsScreen({
+    mcp: { off: [] },
+    registry: [],
+    selfTools: { ...mcpSelfTools, default_use: false },
+  }),
+  MCPSessionErreur: { ...sessionToolsScreen(), refused: ["mcp list --json"] },
+  MCPSessionHorsLigne: { ...sessionToolsScreen(), repliesOnceReleased: daemonGone },
+  MCPSessionSansDetail: sessionToolsScreen({ mcp: null }),
+  MCPSessionAgent: sessionToolsScreen({ agent: "Companion" }),
   MainFichiers: {
     kind: "session",
     session: mainSession,

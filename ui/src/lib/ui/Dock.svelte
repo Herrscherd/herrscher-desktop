@@ -17,6 +17,7 @@ let { children }: Props = $props();
   }
 
   .lane {
+    position: relative;
     max-width: 720px;
     margin: 0 auto;
   }

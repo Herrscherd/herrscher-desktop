@@ -27,6 +27,7 @@ export interface FixtureOverlay {
   follow?: boolean;
   hostMove?: boolean;
   surfaces?: boolean;
+  sessionTools?: boolean;
   surfaceMenu?: boolean;
   surfacePanel?: { session: string; opened: readonly PanelSurface[] };
   mention?: string;

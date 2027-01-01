@@ -7,10 +7,11 @@ interface Props {
   brand?: string | null;
   well?: "logo" | "strong";
   ink?: string | undefined;
+  ringed?: boolean;
   children: Snippet;
 }
 
-let { size = 28, brand = null, well = "logo", ink = undefined, children }: Props = $props();
+let { size = 28, brand = null, well = "logo", ink = undefined, ringed = false, children }: Props = $props();
 
 const tint = $derived.by(() => {
   if (brand === null) {
@@ -21,7 +22,7 @@ const tint = $derived.by(() => {
 });
 </script>
 
-<span class="tile" data-well={well} data-size={size} style:color={ink} style:width={`${size}px`} style:height={`${size}px`} style:background={tint}>{@render children()}</span>
+<span class="tile" data-well={well} data-size={size} class:ringed style:color={ink} style:width={`${size}px`} style:height={`${size}px`} style:background={tint}>{@render children()}</span>
 
 <style>
   .tile {
@@ -39,7 +40,7 @@ const tint = $derived.by(() => {
     background: var(--strong-fill);
   }
 
-  .tile[data-well="strong"][data-size="24"] {
+  .tile[data-well="strong"][data-size="24"]:not(.ringed) {
     border-radius: 6px;
     box-shadow: none;
   }

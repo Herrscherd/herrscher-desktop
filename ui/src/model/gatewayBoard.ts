@@ -1,4 +1,4 @@
-import type { Language } from "../i18n";
+import { joinedClauses, type Language, type Translate } from "../i18n";
 import { list, type PluginCall, pluginCall, pluginRead } from "../verbs/call";
 import { type DaemonVerb, loadDaemonVerbs, verbAt } from "./commands";
 import { loadDeviceListing } from "./creation";
@@ -29,13 +29,19 @@ export interface GatewayToken {
   store: string;
 }
 
+export interface GatewayChat {
+  id: string;
+  title: string;
+  shared: boolean;
+}
+
 export interface GatewayFacts {
   name: string;
   displayName: string;
   enabled: boolean | null;
   identity: string;
   places: GatewayPlace[] | null;
-  chats: string[] | null;
+  chats: GatewayChat[] | null;
   receives: string[] | null;
   token: GatewayToken | null;
 }
@@ -110,6 +116,26 @@ function placeOf(row: Row): GatewayPlace | null {
       };
 }
 
+function chatOf(row: Row): GatewayChat | null {
+  const id = text(row, "id");
+  return id === "" ? null : { id, title: text(row, "title"), shared: row.shared === true };
+}
+
+const shortIdEdge = 2;
+
+function shortId(id: string): string {
+  return id.length <= 2 * shortIdEdge + 1
+    ? id
+    : `${id.slice(0, shortIdEdge)}…${id.slice(-shortIdEdge)}`;
+}
+
+export function chatText({ id, title, shared }: GatewayChat, t: Translate): string {
+  if (shared) {
+    return joinedClauses([title || id, t("gateways.chats.group")], t);
+  }
+  return title === "" ? id : joinedClauses([title, shortId(id)], t);
+}
+
 const partialHint = /^[^…]{0,4}…$/;
 const hiddenHint = "…";
 
@@ -126,7 +152,12 @@ function tokenOf(row: Row): GatewayToken | null {
 function factsOf(row: Row): GatewayFacts | null {
   const name = text(row, "name");
   const places = row.places === undefined ? null : parseAll(row.places, placeOf);
-  if (name === "" || (row.places !== undefined && places === null)) {
+  const chats = row.chats === undefined ? null : parseAll(row.chats, chatOf);
+  if (
+    name === "" ||
+    (row.places !== undefined && places === null) ||
+    (row.chats !== undefined && chats === null)
+  ) {
     return null;
   }
   return {
@@ -135,7 +166,7 @@ function factsOf(row: Row): GatewayFacts | null {
     enabled: optionalFlag(row, "enabled"),
     identity: text(row, "identity"),
     places,
-    chats: optionalTexts(row, "chats"),
+    chats,
     receives: optionalTexts(row, "receives"),
     token: tokenOf(row),
   };

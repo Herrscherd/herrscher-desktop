@@ -1,7 +1,7 @@
 <script lang="ts">
 import { joinedClauses } from "../i18n";
 import { useLocale } from "../i18n/context";
-import { Gauge, Kpi, Plug, Stack, TriangleAlert } from "../lib/ui";
+import { Gauge, Kpi, SquarePlug, Stack, TriangleAlert } from "../lib/ui";
 import { compactCount, countedText, type ServerFigures } from "../model/mcpServers";
 
 interface Props {
@@ -35,7 +35,7 @@ const weightHint = $derived.by(() => {
     label={t("mcp.stats.servers")}
     value={figures.servers}
     hint={countedText("mcp.figures.active", figures.active, language, t)}
-    glyph={Plug}
+    glyph={SquarePlug}
     glyphTone="sage"
     valueSize="figure"
     labelGap

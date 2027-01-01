@@ -16,19 +16,21 @@ import NewAgent from "./NewAgent.svelte";
 
 interface Props {
   workspace: Workspace;
+  opened?: string | null;
+  openedTab?: AgentTab;
   onopen: (name: string) => void;
   onnewsession: (name: string) => void;
 }
 
-let { workspace, onopen, onnewsession }: Props = $props();
+let { workspace, opened = null, openedTab = "profile", onopen, onnewsession }: Props = $props();
 
 const { language, t } = useLocale();
 const overlay = fixtureOverlay();
-let tab = $state<AgentTab>(overlay?.agentTab ?? "profile");
+let tab = $state<AgentTab>(untrack(() => overlay?.agentTab ?? openedTab));
 let creation = $state<{ template: string | null } | null>(overlay?.newAgent === undefined ? null : { template: null });
 
 let viewportWidth = $state(window.innerWidth);
-let reading = $state(overlay?.agent !== undefined);
+let reading = $state(untrack(() => (overlay?.agent ?? opened) !== null));
 
 const drafts = untrack(() => workspace.agentDrafts);
 if (overlay?.agent !== undefined && overlay.agentDraft !== undefined) {
@@ -38,7 +40,7 @@ const workbench = new AgentWorkbench({
   language,
   online: () => workspace.online,
   drafts,
-  opened: overlay?.agent ?? null,
+  opened: untrack(() => overlay?.agent ?? opened),
 });
 const daemon = daemonStudio(language, () => workspace.online);
 const studio = $derived(daemon.current);
