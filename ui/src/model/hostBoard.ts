@@ -3,13 +3,8 @@ import { pluginRead, read } from "../verbs/call";
 import { loadDaemonVerbs, verbAt } from "./commands";
 import { loadHostRows } from "./creation";
 import { readingOfListing } from "./daemonResource.svelte";
-import { hostLimitsPath } from "./hostLimits";
-import {
-  type HostPlacement,
-  hostPlacementCall,
-  hostPlacementPath,
-  parseHostPlacement,
-} from "./hostPlacement";
+import { hostPaths } from "./hostPaths";
+import { type HostPlacement, hostPlacementCall, parseHostPlacement } from "./hostPlacement";
 import { type HostRow, hostTable } from "./hosts";
 import type { Reading } from "./listing";
 import { type ProjectRow, projectListVerb } from "./projects";
@@ -34,7 +29,7 @@ export async function loadHostBoard(language: Language): Promise<Reading<HostBoa
     return verbs;
   }
   const placement =
-    verbAt(verbs.value, hostPlacementPath) === null
+    verbAt(verbs.value, hostPaths.placement) === null
       ? null
       : await pluginRead(hostPlacementCall, language, parseHostPlacement);
   return {
@@ -43,7 +38,7 @@ export async function loadHostBoard(language: Language): Promise<Reading<HostBoa
       hosts: hostTable(hosts.value),
       projects,
       placement,
-      keepsLimits: verbAt(verbs.value, hostLimitsPath) !== null,
+      keepsLimits: verbAt(verbs.value, hostPaths.limits) !== null,
     },
   };
 }

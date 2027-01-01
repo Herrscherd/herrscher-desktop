@@ -1,5 +1,4 @@
-import { hostLimitsPath } from "../model/hostLimits";
-import { hostPlacementPath } from "../model/hostPlacement";
+import { hostPaths } from "../model/hostPaths";
 import { secondsAgo } from "./clock";
 import { verb, verbParam } from "./daemonVerbs";
 
@@ -104,11 +103,11 @@ export const ruledProjects = unruledProjects.map((project) => ({
 export const hostPlacement = { defaulthost: "local", move: "ask" };
 
 export const hostVerbs = [
-  verb(hostPlacementPath, "Choix de l'hôte d'une session", [
+  verb(hostPaths.placement, "Choix de l'hôte d'une session", [
     verbParam("default-host", "hôte par défaut", false, true),
     verbParam("move", "déplacement d'une session en cours", false, true),
   ]),
-  verb(hostLimitsPath, "Plafonds d'un hôte", [
+  verb(hostPaths.limits, "Plafonds d'un hôte", [
     verbParam("name", "hôte", true),
     verbParam("tool-memory", "plafond mémoire par outil, en octets", false, true),
     verbParam("one-heavy-tool", "un seul outil lourd à la fois", false, true),

@@ -1,6 +1,7 @@
 import { type PluginCall, pluginCall } from "../verbs/call";
 import { bytesPerGibibyte } from "./format";
 import { oneOf } from "./health";
+import { hostPaths } from "./hostPaths";
 import { isRow, parseAll, type Row, text } from "./wire";
 
 export const killedToolPolicies = ["warn", "retry"] as const;
@@ -22,8 +23,6 @@ export type HostLimitChange =
   | { limit: "toolMemory"; bytes: number }
   | { limit: "oneHeavyTool"; on: boolean }
   | { limit: "onKilled"; policy: KilledToolPolicy };
-
-export const hostLimitsPath = ["host", "limits"] as const;
 
 const typedMemory = /^(\d+(?:[.,]\d+)?)\s*(?:g|go|gb|gib)?$/i;
 
@@ -68,5 +67,5 @@ function limitParams(change: HostLimitChange): Record<string, string> {
 }
 
 export function hostLimitCall(name: string, change: HostLimitChange): PluginCall {
-  return pluginCall(hostLimitsPath, { name, ...limitParams(change) }, false);
+  return pluginCall(hostPaths.limits, { name, ...limitParams(change) }, false);
 }

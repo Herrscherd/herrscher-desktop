@@ -1,5 +1,6 @@
 import { type PluginCall, pluginCall } from "../verbs/call";
 import { oneOf } from "./health";
+import { hostPaths } from "./hostPaths";
 import type { FullPolicy, HostRow } from "./hosts";
 import type { ProjectMark, ProjectRow } from "./projects";
 import { decodeJson, isRow, text } from "./wire";
@@ -17,16 +18,14 @@ export interface ProjectHostRule {
   host: string;
 }
 
-export const hostPlacementPath = ["host", "placement"] as const;
-
-export const hostPlacementCall: PluginCall = pluginCall(hostPlacementPath, {}, true);
+export const hostPlacementCall: PluginCall = pluginCall(hostPaths.placement, {}, true);
 
 export function defaultHostCall(host: string): PluginCall {
-  return pluginCall(hostPlacementPath, { "default-host": host }, false);
+  return pluginCall(hostPaths.placement, { "default-host": host }, false);
 }
 
 export function movePolicyCall(move: MovePolicy): PluginCall {
-  return pluginCall(hostPlacementPath, { move }, false);
+  return pluginCall(hostPaths.placement, { move }, false);
 }
 
 export function parseHostPlacement(json: string): HostPlacement | null {

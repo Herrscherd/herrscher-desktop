@@ -10,7 +10,10 @@ vi.mock("../daemon", async (importOriginal) => ({
 
 const placementVerb = { path: ["host", "placement"], help: "", params: [] };
 const limitsVerb = { path: ["host", "limits"], help: "", params: [] };
-const broken: CommandOutcome = { ok: false, failure: { kind: "unreachable", message: "" } };
+const broken: CommandOutcome = {
+  ok: true,
+  reply: { kind: "refused", reason: "non", notice: null },
+};
 
 function done(value: unknown): CommandOutcome {
   return {

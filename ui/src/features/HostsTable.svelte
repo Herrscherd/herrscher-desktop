@@ -38,7 +38,7 @@ const glyphs: Record<HostAction, IconGlyph> = {
 
 {#snippet sessions(host: HostRow)}
   {#if host.sessions !== null}
-    <Text size="sm" tone="mu" numeric wrap="nowrap">{sessionsLabel(host, host.sessions)}</Text>
+    <Text as="div" size="sm" tone="mu" numeric wrap="nowrap">{sessionsLabel(host, host.sessions)}</Text>
   {/if}
 {/snippet}
 
@@ -90,15 +90,14 @@ const glyphs: Record<HostAction, IconGlyph> = {
   {/if}
 {/snippet}
 
-<Card bare clip>
+<Card bare clip fid="hosts-table">
   <DataTable
-    fid="hosts-table"
+    bodySize="base"
     head="tinted"
     label={t("hosts.tableLabel")}
     {columns}
     rows={hosts}
     rowKey={(host) => host.name}
-    rowFid={(host) => `host-row-${host.name}`}
     selectedKey={shown}
     compactMaxWidth={640}
     rowHeight={56}
