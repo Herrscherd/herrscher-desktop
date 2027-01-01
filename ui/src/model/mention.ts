@@ -189,7 +189,7 @@ export function mentionToken(place: MentionPlace, number: number | string, own: 
 
 export function replaceDraft(
   text: string,
-  { start, end }: MentionDraft,
+  { start, end }: { start: number; end: number },
   token: string,
 ): { text: string; caret: number } {
   return { text: `${text.slice(0, start)}${token}${text.slice(end)}`, caret: start + token.length };

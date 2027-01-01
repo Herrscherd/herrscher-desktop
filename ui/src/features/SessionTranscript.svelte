@@ -46,7 +46,10 @@ import ApprovalCard from "./ApprovalCard.svelte";
 import AttachedFiles from "./AttachedFiles.svelte";
 import CapCard from "./CapCard.svelte";
 import ComposerContext from "./ComposerContext.svelte";
+import { ComposerCompletions } from "./composerCompletions.svelte";
 import DictateButton from "./DictateButton.svelte";
+import FileMenu from "./FileMenu.svelte";
+import { FileCompletion } from "./fileCompletion.svelte";
 import GatewayMark from "./GatewayMark.svelte";
 import { hostGlyph } from "./hostGlyph";
 import LineageBanner from "./LineageBanner.svelte";
@@ -90,7 +93,7 @@ const { language, t } = useLocale();
 const overlay = fixtureOverlay();
 let composer = $state<Composer | undefined>(undefined);
 const mentionListId = $props.id();
-const mentions = new MentionCompletion(mentionListId, language, {
+const composerSource = {
   get text() {
     return workspace.draft;
   },
@@ -100,8 +103,11 @@ const mentions = new MentionCompletion(mentionListId, language, {
   get projects() {
     return workspace.projects;
   },
-  write: (text, caret) => composer?.write(text, caret),
-});
+  write: (text: string, caret: number) => composer?.write(text, caret),
+};
+const mentions = new MentionCompletion(mentionListId, language, composerSource);
+const files = new FileCompletion(`${mentionListId}-files`, language, composerSource);
+const completions = new ComposerCompletions(mentions, files);
 const transcript = $derived(workspace.transcript);
 const pendingApproval = $derived(workspace.approvalFor(session.name));
 const blocks = $derived(groupTranscript(withoutAwaitedTool(transcript.entries, pendingApproval)));
@@ -171,7 +177,7 @@ $effect(() => {
 const shownSession = $derived(session.name);
 $effect.pre(() => {
   void shownSession;
-  untrack(() => mentions.leave());
+  untrack(() => completions.leave());
 });
 
 untrack(() => {
@@ -186,8 +192,12 @@ $effect(() => {
 });
 </script>
 
-{#snippet mentionMenu()}
-  <MentionMenu {workspace} {session} completion={mentions} />
+{#snippet tokenMenu()}
+  {#if completions.current === files}
+    <FileMenu {workspace} completion={files} />
+  {:else}
+    <MentionMenu {workspace} {session} completion={mentions} />
+  {/if}
 {/snippet}
 
 {#snippet guidance()}
@@ -344,8 +354,8 @@ $effect(() => {
   <AttachedFiles attachments={workspace.attachments} disabled={composerBusy} />
   <Composer
     bind:this={composer}
-    completion={mentions}
-    panel={mentions.open ? mentionMenu : undefined}
+    completion={completions}
+    panel={completions.open ? tokenMenu : undefined}
     initiallyFocused={overlay?.mention !== undefined}
     bind:value={workspace.draft}
     label={t("composer.label")}

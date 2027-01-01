@@ -2382,6 +2382,18 @@ const mentionIssues = [
 
 const mentionReplies: Record<string, string> = {
   ...mainReplies,
+  [`session files --name=${mainSession} --limit=8 --json`]: JSON.stringify({
+    files: mainFiles,
+    truncated: false,
+  }),
+  [`session files --name=${mainSession} --limit=8 --query=sch --json`]: JSON.stringify({
+    files: ["core/contracts/schema.go"],
+    truncated: false,
+  }),
+  [`session files --name=${mainSession} --limit=8 --query=zzz --json`]: JSON.stringify({
+    files: [],
+    truncated: false,
+  }),
   "project list --json": JSON.stringify(
     protocolProjects.map((project) =>
       project.name === "herrscher" ? { ...project, repos: [forgeRepo] } : project,
