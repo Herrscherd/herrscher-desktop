@@ -2183,6 +2183,8 @@ const journeys: Journey[] = [
       await button(page, "Ajouter un hôte").click();
       const added = dialog(page);
       await added.getByLabel("Nom", { exact: true }).waitFor({ state: "visible" });
+      await added.getByLabel("Nom", { exact: true }).fill("atelier");
+      await page.evaluate(() => new Promise((painted) => requestAnimationFrame(painted)));
       if ((await added.getByText("nas", { exact: true }).count()) > 0) {
         throw new Error("la recherche est partie sans clic");
       }
