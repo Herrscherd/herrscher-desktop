@@ -1426,7 +1426,6 @@
   "privacy.loading": "Loading privacy settings…",
   "privacy.offline": "The daemon is offline. Requests load when it is back.",
   "privacy.stale": "The daemon is offline. The lists below date from the last read.",
-  "privacy.lastRead": "Last read at {time}",
   "privacy.devices.intro": "The devices that may open a session on this machine, with the role granted to each.",
   "privacy.devices.tableLabel": "Paired devices table",
   "privacy.devices.none": "No device is paired with this machine.",

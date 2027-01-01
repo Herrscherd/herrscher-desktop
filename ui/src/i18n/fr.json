@@ -1426,7 +1426,6 @@
   "privacy.loading": "Chargement de la confidentialité…",
   "privacy.offline": "Le daemon est hors ligne. Les demandes se chargent à son retour.",
   "privacy.stale": "Le daemon est hors ligne. Les listes ci-dessous datent de la dernière lecture.",
-  "privacy.lastRead": "Dernière lecture à {time}",
   "privacy.devices.intro": "Les appareils qui peuvent ouvrir une session sur ce poste, avec le rôle accordé à chacun.",
   "privacy.devices.tableLabel": "Tableau des appareils appairés",
   "privacy.devices.none": "Aucun appareil n’est appairé à ce poste.",

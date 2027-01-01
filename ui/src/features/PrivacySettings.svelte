@@ -9,7 +9,6 @@ import { oldestRead, staleKey } from "../model/privacy";
 import { type PrivacyChange, privacySetCall, type SharedItem } from "../model/privacySettings";
 import { settingsRoute } from "../model/registry";
 import { SettingsWrite } from "../model/settingsWrite.svelte";
-import { clockOfDay } from "../model/time";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 import PrivacyDefaults from "./PrivacyDefaults.svelte";
@@ -18,7 +17,6 @@ import PrivacyJournal from "./PrivacyJournal.svelte";
 import PrivacyRequests from "./PrivacyRequests.svelte";
 import PrivacyShares from "./PrivacyShares.svelte";
 import SettingsPage from "./SettingsPage.svelte";
-import SettingsReload from "./SettingsReload.svelte";
 import SettingsSection from "./SettingsSection.svelte";
 import type { SettingsPageProps } from "./settingsPageProps";
 
@@ -73,13 +71,6 @@ function openRoute(section: string) {
 </script>
 
 <SettingsPage title={t("privacy.title")} description={t("privacy.intro")}>
-  {#snippet actions()}
-    <SettingsReload
-      readAt={pageReadAt === null ? null : t("privacy.lastRead", { time: clockOfDay(pageReadAt, language) })}
-      disabled={!daemonOnline}
-      onreload={reloadAll}
-    />
-  {/snippet}
   {#if stale !== null}
     <Notice lead={t(stale)} />
   {/if}
