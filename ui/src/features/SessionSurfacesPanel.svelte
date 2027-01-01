@@ -50,10 +50,14 @@ const changesRead = daemonResource(() => loadChangesSummary(session.name, langua
 });
 const filesRead = daemonResource(() => loadSessionFiles(session.name, language), {
   online: () => workspace.online && layout.active === "files",
-  key: () => `${session.name}:${session.usage?.turns ?? 0}`,
+  key: () => session.name,
   abandonAfter: readAbandonMilliseconds,
 });
-const shownFailure = $derived(failure ?? (layout.active === "diff" ? changesRead.failure : layout.active === "files" ? filesRead.failure : null));
+const readFailures: Partial<Record<SurfaceTab, Failure | null>> = $derived({
+  diff: changesRead.failure,
+  files: filesRead.failure,
+});
+const shownFailure = $derived(failure ?? (layout.active === null ? null : (readFailures[layout.active] ?? null)));
 
 $effect(() => {
   void session.name;
@@ -61,6 +65,7 @@ $effect(() => {
 });
 
 $effect(() => changesRead.refreshEvery(refreshMilliseconds));
+$effect(() => filesRead.refreshEvery(refreshMilliseconds));
 
 $effect(() => {
   const target = watchesPullRequest ? session.name : null;
