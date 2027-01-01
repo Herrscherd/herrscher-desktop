@@ -237,7 +237,7 @@
       "route": "/?fixture=ReglagesMCP",
       "ready": "mcp-detail",
       "status": "conforme",
-      "maxPixelsDiffering": 120
+      "maxPixelsDiffering": 14
     },
     {
       "name": "ReglagesNotifications",
