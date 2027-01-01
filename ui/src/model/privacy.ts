@@ -1,5 +1,4 @@
 import type { MessageKey, Translate } from "../i18n";
-import { callOf, type VerbCall } from "../verbs/call";
 import { family, flag, number as numberParam, text as textParam } from "../verbs/declare";
 import { oneOf } from "./health";
 import { type Elapsed, elapsedSince } from "./time";
@@ -184,23 +183,6 @@ export function deviceRoleKey(role: string): MessageKey | null {
   return deviceRoleKeys.get(role) ?? null;
 }
 
-const shareKindKeys = new Map<string, MessageKey>([["person", "privacy.shares.kind.person"]]);
-
-const shareLevelKeys = new Map<string, MessageKey>([
-  ["lire", "privacy.shares.level.read"],
-  ["écrire", "privacy.shares.level.write"],
-  ["envoyer", "privacy.shares.level.send"],
-  ["administrer", "privacy.shares.level.admin"],
-]);
-
-export function shareKindKey(kind: string): MessageKey {
-  return shareKindKeys.get(kind) ?? "privacy.shares.kind.unknown";
-}
-
-export function shareLevelKey(level: string): MessageKey {
-  return shareLevelKeys.get(level) ?? "privacy.shares.level.unknown";
-}
-
 export function deviceStatusLook(status: DeviceStatus): Look {
   return statusLooks[status];
 }
@@ -284,18 +266,10 @@ export function parseShares(json: string): ConnectionShare[] | null {
   return shares;
 }
 
-export function distinctRecipients(shares: ConnectionShare[]): number {
-  return new Set(shares.map((share) => share.target)).size;
-}
-
-export function shareRemoveCall(share: ConnectionShare): VerbCall {
-  return callOf(connectionUnshareVerb, { operands: [share.connection, share.target] });
-}
-
 export const journalRowLimit = 50;
 
 const connectionFamily = family("connection");
-const connectionUnshareVerb = connectionFamily.act("unshare", {
+export const connectionUnshareVerb = connectionFamily.act("unshare", {
   operands: ["connection", "target"] as const,
 });
 export const connectionLogVerb = connectionFamily.read("log", parseConnectionCalls, {

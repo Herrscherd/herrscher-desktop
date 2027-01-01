@@ -13,13 +13,19 @@ let { id = undefined, label, fill = false, fid = undefined, children }: Props = 
 </script>
 
 <nav {id} class:fill aria-label={label} data-fid={fid}>
-  {@render children()}
+  <div class="rows">
+    {@render children()}
+  </div>
 </nav>
 
 <style>
   nav {
     max-height: min(60vh, 420px);
     overflow-y: auto;
+  }
+
+  .fill > .rows {
+    padding-bottom: var(--space-5);
   }
 
   .fill {

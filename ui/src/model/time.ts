@@ -35,9 +35,24 @@ export function clockOfDay(instant: number, language: Language): string {
   }).format(instant);
 }
 
+function daysBetween(instant: number, now: number): number {
+  return Math.round((startOfDay(new Date(now)) - startOfDay(new Date(instant))) / dayMs);
+}
+
+export function dayClock(instant: number, now: number, language: Language, t: Translate): string {
+  const days = daysBetween(instant, now);
+  if (days === 0) {
+    return clockOfDay(instant, language);
+  }
+  if (days === 1) {
+    return t("time.yesterday");
+  }
+  return new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(instant);
+}
+
 export function datedClock(instant: number, now: number, language: Language, t: Translate): string {
   const time = clockOfDay(instant, language);
-  const days = Math.round((startOfDay(new Date(now)) - startOfDay(new Date(instant))) / dayMs);
+  const days = daysBetween(instant, now);
   if (days === 0) {
     return t("time.todayAt", { time });
   }

@@ -202,6 +202,15 @@ export { default as GitPullRequestClosed } from "./GitPullRequestClosedGlyph.sve
 export { default as LinkGlyph } from "./LinkGlyph.svelte";
 export { default as MessageBubble } from "./MessageBubbleGlyph.svelte";
 export { default as PhoneGlyph } from "./PhoneGlyph.svelte";
+export { default as SidebarBookGlyph } from "./SidebarBookGlyph.svelte";
+export { default as SidebarBrainGlyph } from "./SidebarBrainGlyph.svelte";
+export { default as SidebarBuildingGlyph } from "./SidebarBuildingGlyph.svelte";
+export { default as SidebarCalendarGlyph } from "./SidebarCalendarGlyph.svelte";
+export { default as SidebarCardGlyph } from "./SidebarCardGlyph.svelte";
+export { default as SidebarChainGlyph } from "./SidebarChainGlyph.svelte";
+export { default as SidebarLaptopGlyph } from "./SidebarLaptopGlyph.svelte";
+export { default as SidebarMailGlyph } from "./SidebarMailGlyph.svelte";
+export { default as SidebarPeopleGlyph } from "./SidebarPeopleGlyph.svelte";
 export { default as SquarePlug } from "./SquarePlugGlyph.svelte";
 export { default as Zap } from "./ZapGlyph.svelte";
 

@@ -5,14 +5,12 @@ import { loadConnectionJournal } from "./creation";
 import {
   type ApprovalRequest,
   approvalAnswerCommands,
-  type ConnectionShare,
   certificateLook,
   connectionLogVerb,
   devicePairCommand,
   devicePairingAnswerCommands,
   deviceRevokeCommand,
   deviceStatusLook,
-  distinctRecipients,
   journalRowLimit,
   mergeJournal,
   oldestRead,
@@ -22,9 +20,6 @@ import {
   parseDeviceListing,
   parseShares,
   requestAge,
-  shareKindKey,
-  shareLevelKey,
-  shareRemoveCall,
   staleKey,
 } from "./privacy";
 
@@ -285,51 +280,6 @@ describe("parseShares", () => {
     expect(parseShares("[]")).toEqual([]);
     expect(parseShares("{}")).toBeNull();
     expect(parseShares('[{"id":"","connection":"c1"}]')).toBeNull();
-  });
-
-  it("counts distinct recipients", () => {
-    const share = (target: string): ConnectionShare => ({
-      id: target,
-      connection: "c1",
-      kind: "person",
-      target,
-      level: "lire",
-      createdAt: null,
-    });
-    expect(distinctRecipients([share("alex"), share("alex"), share("equipe")])).toBe(2);
-    expect(distinctRecipients([])).toBe(0);
-  });
-});
-
-describe("shareRemoveCall", () => {
-  it("names the connection and the person the daemon unshares", () => {
-    const share: ConnectionShare = {
-      id: "c1/person:alex",
-      connection: "c1",
-      kind: "person",
-      target: "alex",
-      level: "lire",
-      createdAt: null,
-    };
-    expect(shareRemoveCall(share).input).toEqual({ operands: ["c1", "alex"] });
-  });
-});
-
-describe("shareKindKey and shareLevelKey", () => {
-  it("labels each daemon share level and kind", () => {
-    expect(shareKindKey("person")).toBe("privacy.shares.kind.person");
-    expect(shareLevelKey("lire")).toBe("privacy.shares.level.read");
-    expect(shareLevelKey("écrire")).toBe("privacy.shares.level.write");
-    expect(shareLevelKey("envoyer")).toBe("privacy.shares.level.send");
-    expect(shareLevelKey("administrer")).toBe("privacy.shares.level.admin");
-    expect(shareKindKey("constructor")).toBe("privacy.shares.kind.unknown");
-    expect(shareLevelKey("toString")).toBe("privacy.shares.level.unknown");
-    expect(shareLevelKey("__proto__")).toBe("privacy.shares.level.unknown");
-  });
-
-  it("falls back to an unknown label outside the daemon vocabulary", () => {
-    expect(shareKindKey("team")).toBe("privacy.shares.kind.unknown");
-    expect(shareLevelKey("ecrire")).toBe("privacy.shares.level.unknown");
   });
 });
 

@@ -3479,6 +3479,74 @@ const journeys: Journey[] = [
       }
     },
   ],
+  [
+    "changer la visibilité des sessions envoie privacy set avec la valeur choisie",
+    async (page) => {
+      await open(page, "ReglagesConfidentialite");
+      await sends(
+        page,
+        () => page.getByRole("radio", { name: "Projet", exact: true }).click(),
+        "privacy set",
+        "--sessions=project",
+      );
+    },
+  ],
+  [
+    "un refus de privacy set remet l'ancienne valeur et l'explique",
+    async (page) => {
+      await open(page, "ReglagesConfidentialite");
+      const moi = page.getByRole("radio", { name: "Moi", exact: true });
+      const projet = page.getByRole("radio", { name: "Projet", exact: true });
+      await moi.waitFor({ state: "visible" });
+      await sends(page, () => projet.click(), "privacy set", "--sessions=project");
+      await page
+        .getByText(/^Le daemon a reçu la commande mais n.a pas pu l.exécuter/)
+        .first()
+        .waitFor({ state: "visible" });
+      if (!(await moi.isChecked()) || (await projet.isChecked())) {
+        throw new Error("la visibilité refusée reste affichée à la nouvelle valeur");
+      }
+    },
+  ],
+  [
+    "retirer un partage demande une confirmation avant privacy unshare",
+    async (page) => {
+      await open(page, "ReglagesConfidentialite");
+      const sent = sentCommands(page, "privacy unshare");
+      await page
+        .getByRole("button", { name: /^Retirer/ })
+        .first()
+        .click();
+      const confirm = page.getByRole("button", { name: /^Confirmer/ }).first();
+      await confirm.waitFor({ state: "visible" });
+      if (sent.length > 0) {
+        throw new Error("un partage est retiré avant confirmation");
+      }
+      await sends(page, () => confirm.click(), "privacy unshare", "session-inventaire");
+    },
+  ],
+  [
+    "le lien Approbations et budgets du pied ouvre ses réglages",
+    async (page) => {
+      await open(page, "ReglagesConfidentialite");
+      const footer = page.getByText("Ces réglages ne touchent", { exact: false }).first();
+      await footer.getByRole("button", { name: "Approbations et budgets", exact: true }).click();
+      await page
+        .locator("[aria-current]")
+        .filter({ hasText: "Approbations et budgets" })
+        .first()
+        .waitFor();
+    },
+  ],
+  [
+    "le lien Mes connexions du pied ouvre ses réglages",
+    async (page) => {
+      await open(page, "ReglagesConfidentialite");
+      const footer = page.getByText("Ces réglages ne touchent", { exact: false }).first();
+      await footer.getByRole("button", { name: "Mes connexions", exact: true }).click();
+      await page.locator("[aria-current]").filter({ hasText: "Mes connexions" }).first().waitFor();
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {
