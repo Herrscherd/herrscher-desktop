@@ -84,7 +84,7 @@ function openRoute(section: string) {
     </DaemonSection>
   </SettingsSection>
 
-  <SettingsSection title={t("privacy.shares.title")} description={t("privacy.shares.intro")}>
+  <SettingsSection title={t("privacy.shares.title")}>
     <DaemonSection resource={shares} loadingKey="privacy.loading" offlineKey="privacy.offline">
       {#snippet content()}
         <PrivacyShares
@@ -98,7 +98,7 @@ function openRoute(section: string) {
     </DaemonSection>
   </SettingsSection>
 
-  <SettingsSection title={t("privacy.journal.title")} description={t("privacy.journal.intro")}>
+  <SettingsSection title={t("privacy.journal.title")}>
     <DaemonSection resource={journal} loadingKey="privacy.loading" offlineKey="privacy.offline">
       {#snippet content()}
         <PrivacyJournal events={journal.value?.events ?? null} denied={journal.value?.denied ?? 0} unreadable={journal.value?.unreadable ?? 0} />
