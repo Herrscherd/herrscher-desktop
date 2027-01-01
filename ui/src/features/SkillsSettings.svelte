@@ -100,11 +100,13 @@ function showCreated(name: string) {
           </Stack>
         {/if}
       </Stack>
-      <SettingsReload
-        readAt={board.readAt === null ? null : t("skills.lastRead", { time: clockOfDay(board.readAt, language) })}
-        disabled={!daemonOnline}
-        onreload={() => void board.reload()}
-      />
+      <Stack direction="row" gap={3} align="center">
+        <SettingsReload
+          readAt={board.readAt === null ? null : t("skills.lastRead", { time: clockOfDay(board.readAt, language) })}
+          disabled={!daemonOnline}
+          onreload={() => void board.reload()}
+        />
+      </Stack>
       {#if dialog === "import"}
         <SkillImportDialog board={loaded} online={daemonOnline} reload={() => board.reload()} onclose={close} />
       {:else if dialog === "repo"}
