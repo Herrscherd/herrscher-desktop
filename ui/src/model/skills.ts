@@ -6,6 +6,7 @@ import { decodeJson, isRow, optionalCount, type Row, text, textList } from "./wi
 export const learnedOrigin = "learned";
 
 export const skillOrigins = [learnedOrigin, "installed"] as const;
+const namedOrigins = [...skillOrigins, "library"] as const;
 export type SkillOrigin = (typeof skillOrigins)[number];
 
 export type SkillFilter = "all" | SkillOrigin;
@@ -26,7 +27,7 @@ export interface SkillOption {
 }
 
 export function skillOriginText(origin: string, translate: Translate): string {
-  const known = skillOrigins.find((candidate) => candidate === origin);
+  const known = namedOrigins.find((candidate) => candidate === origin);
   return known === undefined ? origin : translate(`skills.origin.${known}`);
 }
 

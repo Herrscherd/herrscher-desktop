@@ -229,6 +229,7 @@ describe("skillOriginText", () => {
   it("names a known origin in the interface language and keeps an unknown one", () => {
     expect(skillOriginText("installed", translator("fr"))).toBe("installée");
     expect(skillOriginText("learned", translator("en"))).toBe("learned");
+    expect(skillOriginText("library", translator("fr"))).toBe("bibliothèque");
     expect(skillOriginText("équipe", translator("fr"))).toBe("équipe");
   });
 });

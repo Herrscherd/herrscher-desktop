@@ -3,6 +3,7 @@ import { useLocale } from "../i18n/context";
 import { Chip, Field, Fields, Text } from "../lib/ui";
 import { formatDateTime } from "../model/format";
 import type { LibrarySkill } from "../model/skillLibrary";
+import { foundStateKey } from "../model/skillSources";
 import { skillOriginText, skillStateKey } from "../model/skills";
 
 interface Props {
@@ -34,7 +35,7 @@ const rested = $derived(skill.state !== "" && skill.state !== "active");
     </Field>
   {/if}
   {#each skill.copies.filter((copy) => copy.state !== "" && copy.path !== "") as copy (copy.path)}
-    <Field variant="row" term={t("skills.field.copy", { state: copy.state })}>
+    <Field variant="row" term={t("skills.field.copy", { state: t(foundStateKey(copy.state)) })}>
       <Text size="sm" mono truncate title={copy.path}>{copy.path}</Text>
     </Field>
   {/each}
