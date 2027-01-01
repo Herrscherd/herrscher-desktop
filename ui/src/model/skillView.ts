@@ -67,6 +67,12 @@ function divergedHost(skill: LibrarySkill): string {
   return skill.copies.find((copy) => copy.state === divergedState)?.host ?? "";
 }
 
+export function hasFacts(skill: LibrarySkill): boolean {
+  return (
+    !isInLibrary(skill) || skill.path !== "" || skill.lastSeen !== null || skill.copies.length > 0
+  );
+}
+
 const restingStates = ["stale", "archived"];
 
 export type SkillMark =

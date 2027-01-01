@@ -9,7 +9,7 @@ import { acceptProposal, changeUse, judgeLearned } from "../model/skillActions";
 import { loadSkillRecord, type SkillBoard } from "../model/skillBoard";
 import { isInLibrary, isReadOnly, type LibrarySkill } from "../model/skillLibrary";
 import { proposedVersion } from "../model/skillProposals";
-import { isLearned, type OwnerChoice, proposalFor, valueOr, versionText } from "../model/skillView";
+import { hasFacts, isLearned, type OwnerChoice, proposalFor, valueOr, versionText } from "../model/skillView";
 import LearnedSkillDialog from "./LearnedSkillDialog.svelte";
 import SettingsRefusal from "./SettingsRefusal.svelte";
 import SkillConditionDialog from "./SkillConditionDialog.svelte";
@@ -193,7 +193,9 @@ function close() {
   {frozen}
   onrevert={writable && earlier.length > 0 ? () => { dialog = "revert"; } : null}
 />
-<SkillFactsCard {skill} />
+{#if hasFacts(skill)}
+  <SkillFactsCard {skill} />
+{/if}
 
 {#if sharing !== null}
   <SkillOwnerDialog {skill} {board} choice={sharing} {online} reload={reloadAll} onclose={() => { sharing = null; }} />

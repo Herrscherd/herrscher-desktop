@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { BookOpen, ChartColumn, Kpi, Stack, TriangleAlert } from "../lib/ui";
-import { countedClauses, type LibraryFigures, skillTokens, skillTokens } from "../model/skillView";
+import { countedClauses, type LibraryFigures, skillTokens } from "../model/skillView";
 
 interface Props {
   figures: LibraryFigures;

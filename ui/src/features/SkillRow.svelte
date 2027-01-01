@@ -4,7 +4,7 @@ import { ListItem, Monogram, Stack, Text } from "../lib/ui";
 import type { AgentOption } from "../model/agents";
 import type { LibrarySkill } from "../model/skillLibrary";
 import type { SkillProposal } from "../model/skillProposals";
-import { agentsText, signInitials, signTint, skillMark, skillPlace, skillTokens, skillTokens } from "../model/skillView";
+import { agentsText, signInitials, signTint, skillMark, skillPlace, skillTokens } from "../model/skillView";
 import SkillMarkChip from "./SkillMarkChip.svelte";
 
 interface Props {

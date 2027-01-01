@@ -79,8 +79,10 @@ const rustBook = librarySkill({
   tokens: 96,
   uses: [{ condition: conditionFile }, ...usedBy("Companion", "Rin", "Neublox", "Veille")],
   source: "repo",
-  extra: { ...fromRepo, sign: { initials: "RS", hue: "amber" }, lastSeen: daysAgo(1) },
+  extra: { ...fromRepo, sign: { initials: "RS", hue: "amber" }, path: "" },
 });
+
+const locatedBook = { ...rustBook, path: `skills/${bookSkill}`, lastSeen: daysAgo(1) };
 
 const readOnlySkill = librarySkill({
   name: "pixellab-pro",
@@ -417,7 +419,11 @@ export const emptySkillDemo: SkillDemo = {
   found: [],
   usage: { days: 7, skills: [] },
 };
-export const settledSkillDemo: SkillDemo = { proposals: [], projected: false };
+export const settledSkillDemo: SkillDemo = {
+  skills: [locatedBook, ...shelvedSkills.slice(1)],
+  proposals: [],
+  projected: false,
+};
 export const readOnlySkillDemo: SkillDemo = { skills: [readOnlySkill], proposals: [] };
 export const unreadableSkillDemo: SkillDemo = {
   skills: [{ ...rustBook, unreadable: true, menuTokens: undefined }, learnedSkillAwaiting()],

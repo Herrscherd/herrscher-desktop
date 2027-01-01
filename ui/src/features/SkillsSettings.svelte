@@ -77,7 +77,7 @@ function showCreated(name: string) {
         {/if}
       </Stack>
       <Stack direction="row" gap={5} wrap align="start">
-        <Stack direction="column" gapCss="var(--space-14)" basisCss="var(--size-380)" fid="skill-list">
+        <Stack direction="column" gapCss="var(--space-14)" basisCss="var(--size-380)">
           <SkillList board={loaded} {listed} shown={shown?.name ?? null} bind:filter bind:query onselect={(name) => { chosen = name; }} />
           {#if !loaded.projections.ok}
             <Notice lead={t("skills.projections.failed", { reason: failureText(loaded.projections.failure, t) })} />

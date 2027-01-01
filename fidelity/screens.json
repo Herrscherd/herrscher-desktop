@@ -374,7 +374,7 @@
     },
     {
       "name": "ReglagesSkills",
-      "route": "/?fixture=ReglagesSkills",
+      "route": "/?fixture=ReglagesSkillsSansProposition",
       "ready": "skill-meta",
       "inside": [
         {

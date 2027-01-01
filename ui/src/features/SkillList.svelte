@@ -24,7 +24,7 @@ const filters = $derived(skillFilters.map((value) => ({ value, label: t(`skills.
 </script>
 
 <Stack direction="column" gapCss="var(--space-2)">
-  <Stack direction="row" gap={2} align="center" height="var(--size-30)" paddingCss="0 var(--space-4)">
+  <Stack direction="row" gap={2} align="center" height="var(--size-30)" paddingCss="0 var(--space-4)" fid="skill-filters">
     <Stack direction="column" grow>
       <SearchField bind:value={query} iconSize={13} label={t("skills.searchLabel")} placeholder={t("skills.search")} />
     </Stack>

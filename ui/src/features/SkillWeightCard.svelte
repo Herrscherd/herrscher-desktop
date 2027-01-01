@@ -3,7 +3,7 @@ import { joinedClauses } from "../i18n";
 import { useLocale } from "../i18n/context";
 import { Button, Card, SettingRow, Text } from "../lib/ui";
 import type { SkillVersion } from "../model/skillLibrary";
-import { localDay, skillTokens, versionText, skillTokens } from "../model/skillView";
+import { localDay, skillTokens, versionText } from "../model/skillView";
 
 interface Props {
   menuTokens: number | null;

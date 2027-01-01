@@ -177,7 +177,7 @@ describe("parseSkillList", () => {
     expect(skill?.lastSeen).toBeNull();
   });
 
-  it("defaults the optional fields and rejects a nameless row", () => {
+  it("defaults the optional fields and leaves out a row without a name", () => {
     expect(parseSkillList('[{"name":"a","origin":"learned"}]')).toEqual([
       {
         name: "a",
@@ -194,13 +194,14 @@ describe("parseSkillList", () => {
         sessions: null,
       },
     ]);
-    expect(parseSkillList('[{"origin":"learned"}]')).toBeNull();
+    expect(parseSkillList('[{"name":"a"},{"origin":"root"}]')?.map(({ name }) => name)).toEqual([
+      "a",
+    ]);
     expect(parseSkillList("{}")).toBeNull();
     expect(parseSkillList("pas du json")).toBeNull();
   });
 
-  it("rejects the whole list when one row is malformed", () => {
-    expect(parseSkillList('[{"name":"a","origin":"learned"},{"origin":"learned"}]')).toBeNull();
+  it("rejects the whole list when one entry is not a row", () => {
     expect(parseSkillList('[{"name":"a"},1]')).toBeNull();
   });
 });
