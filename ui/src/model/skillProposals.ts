@@ -1,5 +1,6 @@
 import { family } from "../verbs/declare";
 import { oneOf } from "./health";
+import type { PatchLine } from "./review";
 import { countOf, rowsOf } from "./skillLibrary";
 import { decodeJson, isRow, type Row, text, textList } from "./wire";
 
@@ -161,3 +162,26 @@ export const skillChangeVerb = skill.read("proposal", parseSkillChange, {
   json: true,
   operands: ["name", "id"] as const,
 });
+
+const patchKinds = {
+  "+": "added",
+  "-": "removed",
+  " ": "context",
+  "~": "meta",
+} as const satisfies Record<DiffOp, PatchLine["kind"]>;
+
+export function patchLines(
+  { lines }: Pick<SkillDiffFile, "lines">,
+  head: string,
+  gap: string,
+): PatchLine[] {
+  const unnumbered = { oldLine: null, newLine: null };
+  return [
+    { kind: "hunk", text: head, ...unnumbered },
+    ...lines.map(({ op, text: written }) => ({
+      kind: patchKinds[op],
+      text: op === "~" ? gap : `${op} ${written}`,
+      ...unnumbered,
+    })),
+  ];
+}

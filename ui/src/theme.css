@@ -202,6 +202,7 @@
   --fs-6: 6px;
   --fs-7: 7px;
   --fs-8: 8px;
+  --fs-9: 9px;
   --fs-9-5: 9.5px;
   --fs-10: 10px;
   --fs-10-5: 10.5px;
@@ -307,6 +308,7 @@
   --size-252: 252px;
   --size-300: 300px;
   --size-320: 320px;
+  --size-322: 322px;
   --size-372: 372px;
   --size-356: 356px;
   --size-380: 380px;
@@ -316,6 +318,7 @@
   --size-540: 540px;
   --size-560: 560px;
   --size-620: 620px;
+  --size-640: 640px;
   --size-760: 760px;
   --size-840: 840px;
   --monogram-edge: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.07));

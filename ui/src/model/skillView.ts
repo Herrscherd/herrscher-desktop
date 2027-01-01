@@ -1,13 +1,24 @@
 import { joinedClauses, type Language, type Translate } from "../i18n";
 import type { AgentOption } from "./agents";
+import { homePath } from "./format";
 import type { Reading } from "./listing";
 import { type CountedKey, countedText } from "./mcpServers";
 import type { SkillBoard } from "./skillBoard";
-import { isInLibrary, isReadOnly, type LibrarySkill, type SkillOwner } from "./skillLibrary";
+import {
+  isInLibrary,
+  isReadOnly,
+  type LibrarySkill,
+  ownerLabel,
+  type SignHue,
+  type SkillOwner,
+} from "./skillLibrary";
+import type { SelectGroup } from "../lib/ui";
+import type { ColorToken } from "../lib/ui/token";
 import type { SkillProposal } from "./skillProposals";
 import { type FoundSkill, missingFromLibrary, shownOrigin } from "./skillSources";
 import type { SkillOpenings } from "./skillUsage";
-import { learnedOrigin } from "./skills";
+import { wordInitials } from "./agents";
+import { learnedOrigin, skillTint } from "./skills";
 
 export const skillFilters = ["all", "org", "project", "me", "learned"] as const;
 export type LibraryFilter = (typeof skillFilters)[number];
@@ -244,7 +255,7 @@ export function foundParts(
     ...(index === 0
       ? []
       : [{ kind: "text" as const, text: t(index === all.length - 1 ? "skills.found.and" : "skills.found.comma") }]),
-    { kind: "root", text: root },
+    { kind: "root", text: homePath(root) },
     ...(project === "" ? [] : [{ kind: "text" as const, text: t("skills.found.of", { project }) }]),
   ]);
   const separator = t("text.clauses", { before: "", after: "" });
@@ -271,4 +282,51 @@ export function shownSkill(
   listed: readonly LibrarySkill[],
 ): LibrarySkill | null {
   return listed.find((skill) => skill.name === chosen) ?? listed[0] ?? null;
+}
+
+const signTints: Record<SignHue, ColorToken> = {
+  amber: "var(--hue-amber-soft)",
+  blue: "var(--info-soft)",
+  green: "var(--ok-soft)",
+  violet: "var(--agent-soft)",
+  neutral: "var(--title)",
+  fuchsia: "var(--hue-fuchsia-soft)",
+};
+
+export function signTint({ label, sign }: LibrarySkill): ColorToken {
+  return sign.hue === null ? skillTint(label) : signTints[sign.hue];
+}
+
+export function signInitials({ label, sign }: LibrarySkill): string {
+  return sign.initials || wordInitials(label);
+}
+
+export type OwnerChoice = "me" | "project" | "org";
+
+export function ownerGroups(
+  { projects, organisations }: Pick<SkillBoard, "projects" | "organisations">,
+  choices: readonly OwnerChoice[],
+  t: Translate,
+): SelectGroup[] {
+  const owners: SkillOwner[] = [
+    { kind: "me", name: "" },
+    ...projects.map((name) => ({ kind: "project" as const, name })),
+    ...organisations.map((name) => ({ kind: "org" as const, name })),
+  ];
+  const offered = owners.filter((owner) => choices.some((choice) => choice === owner.kind));
+  return [
+    {
+      label: null,
+      options: offered.map((owner) => ({ value: ownerLabel(owner), label: ownerText(owner, t) })),
+    },
+  ];
+}
+
+export function localDay(instant: string): string {
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) {
+    return instant;
+  }
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }

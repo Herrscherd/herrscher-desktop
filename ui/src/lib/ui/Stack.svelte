@@ -30,6 +30,7 @@ interface BaseProps extends Fidable {
   wash?: Wash | undefined;
   tone?: Tone | undefined;
   minHeight?: string | undefined;
+  maxHeight?: string | undefined;
   id?: string | undefined;
   children: Snippet;
 }
@@ -90,6 +91,7 @@ let {
   wash = undefined,
   tone = undefined,
   minHeight = undefined,
+  maxHeight = undefined,
   id = undefined,
   children,
 }: Props = $props();
@@ -126,6 +128,7 @@ function revealFocused(event: FocusEvent) {
   style:background={wash === undefined ? undefined : washTokens[wash]}
   style:height={height}
   style:min-height={minHeight}
+  style:max-height={maxHeight}
   style:gap={gapCss ?? densitySpace(gap)}
   style:--stack-basis={basisCss ?? "auto"}
   style:padding={paddingCss ?? densitySpace(padding)}
