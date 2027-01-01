@@ -217,17 +217,18 @@ async function rowsKeepApart(page: Page, rows: string) {
 
 const settingsNarrowWidths = [360, 520, 720, 900];
 
-async function settingsPageFits(page: Page, fixture: string, prefix: string) {
+async function settingsPageFits(page: Page, fixture: string, prefix: string, ...areas: string[]) {
+  const roots = [`[data-fid^="${prefix}"]`, ...areas];
   for (const width of settingsNarrowWidths) {
     await page.setViewportSize({ width, height: 900 });
     await open(page, fixture);
     await page.locator(`[data-fid^="${prefix}"]`).last().waitFor({ state: "visible" });
-    const spilled = await page.evaluate((start) => {
+    const spilled = await page.evaluate((selectors) => {
       const root = document.documentElement;
       const scrollsAside = (part: Element) =>
         part.closest("table") !== null || getComputedStyle(part).overflowX === "auto";
       const cards = [
-        ...document.querySelectorAll(`[data-fid^="${start}"], [data-fid^="${start}"] *`),
+        ...document.querySelectorAll(selectors.map((root) => `${root}, ${root} *`).join(", ")),
       ];
       return [
         ...(root.scrollWidth > root.clientWidth ? ["la page"] : []),
@@ -240,12 +241,14 @@ async function settingsPageFits(page: Page, fixture: string, prefix: string) {
           })
           .map((card) => card.closest("[data-fid]")?.getAttribute("data-fid")),
       ];
-    }, prefix);
+    }, roots);
     if (spilled.length > 0) {
       throw new Error(`à ${width} px de large, dépassent : ${spilled.join(", ")}`);
     }
   }
 }
+
+const mcpListArea = 'div:has(> [data-fid="mcp-filter"])';
 
 function sentCommands(page: Page, verb: string): string[] {
   const lines: string[] = [];
@@ -1834,6 +1837,148 @@ const journeys: Journey[] = [
       }
       if (await page.getByRole("switch").first().isEnabled()) {
         throw new Error("une passerelle se coupe encore hors ligne");
+      }
+    },
+  ],
+  [
+    "la page Serveurs MCP tient dans une fenêtre étroite",
+    (page) => settingsPageFits(page, "ReglagesMCP", "mcp-", mcpListArea),
+  ],
+  [
+    "chaque réglage d'un serveur MCP part au daemon",
+    async (page) => {
+      await open(page, "ReglagesMCP");
+      const flip = (name: string) => page.getByRole("switch", { name, exact: true });
+      const choice = (group: string, name: string) =>
+        page
+          .getByRole("group", { name: group, exact: true })
+          .getByRole("radio", { name, exact: true });
+      await sends(
+        page,
+        () => button(page, "Se connecter").click(),
+        "mcp connect --name=google-calendar",
+      );
+      await sends(
+        page,
+        () => flip("Google Agenda pour Companion").click(),
+        "mcp disable --name=google-calendar --agent=Companion",
+      );
+      await sends(
+        page,
+        () => flip("Google Agenda pour Sessions sans agent").click(),
+        "mcp disable --name=google-calendar --default",
+      );
+      await sends(
+        page,
+        () => choice("Règle pour list_events", "Jamais").click(),
+        "mcp rule --name=google-calendar --tool=list_events --rule=never",
+      );
+      await sends(
+        page,
+        () => choice("Chargement des outils de Google Agenda", "À la demande").click(),
+        "mcp loading --name=google-calendar --mode=on_demand",
+      );
+      await sends(
+        page,
+        () => button(page, "Désactiver").click(),
+        "mcp disable --name=google-calendar",
+      );
+      await page.getByRole("button", { name: /Stripe/ }).click();
+      await sends(page, () => button(page, "Activer").click(), "mcp enable --name=stripe");
+    },
+  ],
+  [
+    "un chargement d'outils sans commande dit ce qui manque et ne part pas",
+    async (page) => {
+      const sent = sentCommands(page, "mcp loading");
+      await open(page, "ReglagesMCPSansCommande");
+      await page.getByRole("radio", { name: "À la demande", exact: true }).click();
+      await page.getByText(/commande pour choisir quand charger les outils/).waitFor();
+      const kept = page.getByRole("radio", { name: "Toujours chargé", exact: true });
+      if (!(await kept.isChecked()) || sent.length > 0) {
+        throw new Error(`un réglage sans commande est annoncé ou envoyé : ${sent.join(", ")}`);
+      }
+    },
+  ],
+  [
+    "le filtre des serveurs MCP ne garde que ceux à régler, puis celui qu'on cherche",
+    async (page) => {
+      await open(page, "ReglagesMCP");
+      const list = page.locator(mcpListArea);
+      const row = (name: RegExp) => list.getByRole("button", { name });
+      await row(/GitHub/).waitFor({ state: "visible" });
+      await list.getByRole("radio", { name: "À régler", exact: true }).click();
+      await row(/GitHub/).waitFor({ state: "detached" });
+      await page.getByLabel("Chercher un serveur", { exact: true }).fill("playwright");
+      await row(/Google Agenda/).waitFor({ state: "detached" });
+      await row(/Playwright/).waitFor({ state: "visible" });
+      await page.getByLabel("Chercher un serveur", { exact: true }).fill("zzz");
+      await seen(page, "Aucun serveur ne correspond à ce filtre.");
+    },
+  ],
+  [
+    "un serveur MCP en échec montre son journal sans le secret qu'il contient",
+    async (page) => {
+      await open(page, "ReglagesMCP");
+      await page.getByRole("button", { name: /Playwright/ }).click();
+      await button(page, "Journal du serveur").click();
+      await dialog(page)
+        .getByText(/--token=••••/)
+        .waitFor({ state: "visible" });
+      if ((await page.content()).includes("demo-value")) {
+        throw new Error("le secret du journal est dans la page");
+      }
+    },
+  ],
+  [
+    "ajouter un serveur MCP et importer un fichier trouvé partent au daemon",
+    async (page) => {
+      const sent = sentCommands(page, "mcp import");
+      await open(page, "ReglagesMCP");
+      await button(page, "Ajouter un serveur").click();
+      const added = dialog(page);
+      await added.getByLabel("Nom", { exact: true }).fill("fs");
+      await added.getByLabel("Commande", { exact: true }).fill("npx");
+      await sends(
+        page,
+        () => added.getByRole("button", { name: "Ajouter le serveur", exact: true }).click(),
+        "mcp add",
+        "--name=fs",
+        "--command=npx",
+      );
+      await open(page, "ReglagesMCP");
+      await button(page, "Voir et importer").click();
+      const found = dialog(page).getByRole("button", {
+        name: "Importer ~/.claude.json",
+        exact: true,
+      });
+      await found.waitFor({ state: "visible" });
+      if (sent.length > 0) {
+        throw new Error("l'import est parti avant le clic");
+      }
+      await sends(page, () => found.click(), "mcp import --from=/demo/.claude.json");
+    },
+  ],
+  [
+    "une lecture des serveurs MCP refusée montre l'erreur, jamais une page vide",
+    async (page) => {
+      await open(page, "ReglagesMCPRefuse");
+      await page.getByText(/^fixture: mcp list/).waitFor({ state: "visible" });
+      if ((await page.getByText(/^Aucun serveur ajouté/).count()) > 0) {
+        throw new Error("un refus est présenté comme une liste vide");
+      }
+    },
+  ],
+  [
+    "une coupure du daemon fige les serveurs MCP et garde la dernière lecture",
+    async (page) => {
+      await open(page, "ReglagesMCPHorsLigne");
+      const connect = button(page, "Se connecter");
+      await connect.waitFor({ state: "visible" });
+      await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+      await page.getByText(/Ce qui suit date de la dernière lecture/).waitFor({ state: "visible" });
+      if ((await connect.isEnabled()) || (await page.getByRole("switch").first().isEnabled())) {
+        throw new Error("un serveur MCP se règle encore hors ligne");
       }
     },
   ],

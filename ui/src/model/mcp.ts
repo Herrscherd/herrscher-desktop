@@ -1,9 +1,10 @@
 import type { Language, MessageKey, Translate } from "../i18n";
 import { list } from "../verbs/call";
 import { family, text as textParam } from "../verbs/declare";
-import type { Notice, StateTone } from "./health";
+import { type Notice, oneOf, type StateTone } from "./health";
 import type { Listing, Reading } from "./listing";
-import { decodeJson, isRow, type Row, text } from "./wire";
+import { isServerMark } from "./serverMark";
+import { decodeJson, isRow, optionalCount, type Row, text, textList } from "./wire";
 
 const coreGroup = "core";
 const noServersReply = "null";
@@ -14,6 +15,9 @@ export interface SelfTools {
   exposure: string;
   tools: number;
   schemaBytes: number;
+  tokens: number | null;
+  agents: string[];
+  defaultUse: boolean;
 }
 
 export type SelfToolsCheck = { kind: "absent" } | { kind: "present"; facts: SelfTools };
@@ -33,10 +37,10 @@ export type MCPRuleWord = "auto" | "ask" | "never";
 
 const statuses: readonly MCPStatus[] = ["pending", "connected", "failed", "disabled"];
 const ruleWords: readonly MCPRuleWord[] = ["auto", "ask", "never"];
-const disabledStatus: MCPStatus = "disabled";
 const disabledCause = "disabled";
 const unusedCause = "unused";
 const trackedImportNoticeCode = 129;
+const catalogSource = "catalog";
 
 export interface MCPWeight {
   tools: number;
@@ -44,10 +48,34 @@ export interface MCPWeight {
   toolNames: string[];
 }
 
+export const loadingModes = ["always", "on_demand"] as const;
+export type MCPLoading = (typeof loadingModes)[number];
+
+export interface MCPDisplay {
+  name: string;
+  icon: string | null;
+  access: string;
+  catalog: boolean;
+}
+
+export interface MCPTool {
+  name: string;
+  description: string;
+  icon: string | null;
+}
+
+export interface MCPCalls {
+  agent: string;
+  week: number;
+  total: number;
+  topTool: string;
+}
+
 export interface MCPRegistryRow {
   name: string;
   transport: string;
   command: string;
+  args: string[];
   url: string;
   status: MCPStatus;
   cause: string;
@@ -59,6 +87,10 @@ export interface MCPRegistryRow {
   weight: MCPWeight | null;
   defaultUse: boolean;
   description?: string;
+  display: MCPDisplay | null;
+  loading: MCPLoading | null;
+  tools: MCPTool[];
+  calls: MCPCalls[];
 }
 
 export function selfToolsCheckOf(checks: unknown[]): SelfToolsCheck | null {
@@ -85,6 +117,9 @@ export function selfToolsCheckOf(checks: unknown[]): SelfToolsCheck | null {
       exposure: text(selfTools, "exposure"),
       tools: selfTools.tools,
       schemaBytes: selfTools.schema_bytes,
+      tokens: optionalCount(selfTools, "tokens"),
+      agents: textList(selfTools, "agents"),
+      defaultUse: selfTools.default_use === true,
     },
   };
 }
@@ -176,6 +211,48 @@ function parseDefaultUse(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
 }
 
+function markOf(row: Row): string | null {
+  const icon = text(row, "icon");
+  return isServerMark(icon) ? icon : null;
+}
+
+function displayOf(row: Row): MCPDisplay | null {
+  return isRow(row.display)
+    ? {
+        name: text(row.display, "name"),
+        icon: markOf(row.display),
+        access: text(row.display, "access"),
+        catalog: text(row.display, "source") === catalogSource,
+      }
+    : null;
+}
+
+function rowsIn(row: Row, key: string): Row[] {
+  const value = row[key];
+  return Array.isArray(value) ? value.filter(isRow) : [];
+}
+
+function toolsOf(row: Row): MCPTool[] {
+  return rowsIn(row, "tools")
+    .map((tool) => ({
+      name: text(tool, "name"),
+      description: text(tool, "description"),
+      icon: markOf(tool),
+    }))
+    .filter((tool) => tool.name !== "");
+}
+
+function callsOf(row: Row): MCPCalls[] {
+  return rowsIn(row, "calls").flatMap((calls) => {
+    const agent = text(calls, "agent");
+    const week = optionalCount(calls, "week");
+    const total = optionalCount(calls, "total");
+    return agent === "" || week === null || total === null
+      ? []
+      : [{ agent, week, total, topTool: text(calls, "top_tool") }];
+  });
+}
+
 function parseRegistryRow(row: Row): MCPRegistryRow | null {
   const name = text(row, "name");
   const status = statuses.find((candidate) => candidate === row.status);
@@ -210,6 +287,7 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
     name,
     transport: row.transport,
     command,
+    args: textList(row, "args"),
     url,
     status,
     cause,
@@ -221,6 +299,10 @@ function parseRegistryRow(row: Row): MCPRegistryRow | null {
     weight,
     defaultUse,
     ...(description === "" ? {} : { description }),
+    display: displayOf(row),
+    loading: oneOf(text(row, "loading"), loadingModes),
+    tools: toolsOf(row),
+    calls: callsOf(row),
   };
 }
 
@@ -252,27 +334,6 @@ export function loadMCPRegistry(language: Language): Promise<Listing<MCPRegistry
   return list(mcpListVerb, {}, language);
 }
 
-export function isAttention(server: MCPRegistryRow): boolean {
-  return server.status === "failed";
-}
-
-export type MCPFilterMode = "all" | "attention";
-
-export function filterMCPRows(
-  rows: readonly MCPRegistryRow[],
-  query: string,
-  mode: MCPFilterMode,
-): MCPRegistryRow[] {
-  const needle = query.trim().toLocaleLowerCase();
-  return rows.filter(
-    (server) =>
-      (mode === "all" || isAttention(server)) &&
-      (needle === "" ||
-        server.name.toLocaleLowerCase().includes(needle) ||
-        server.transport.toLocaleLowerCase().includes(needle)),
-  );
-}
-
 export function exposureKey(exposure: string): MessageKey | null {
   switch (exposure) {
     case "core":
@@ -284,98 +345,8 @@ export function exposureKey(exposure: string): MessageKey | null {
   }
 }
 
-export function serverNote(server: MCPServerRow): MessageKey {
-  switch (server.cause) {
-    case "not_started":
-      return "mcp.server.notStarted";
-    case "not_stdio":
-      return "mcp.server.notStdio";
-    case disabledCause:
-      return "mcp.server.disabled";
-    case unusedCause:
-      return "mcp.server.unused";
-    default:
-      return "mcp.server.unmeasured";
-  }
-}
-
-export interface ServerState {
-  tone: StateTone;
-  label: MessageKey;
-  params: Record<string, string>;
-}
-
-export function serverState(server: MCPServerRow, language: Language): ServerState {
-  if (server.cause === "start") {
-    return { tone: "err", label: "mcp.state.failed", params: {} };
-  }
-  if (server.cause === "not_stdio") {
-    return { tone: "idle", label: "mcp.state.remote", params: {} };
-  }
-  if (server.cause === "not_started") {
-    return { tone: "idle", label: "mcp.state.notStarted", params: {} };
-  }
-  if (server.cause === disabledCause) {
-    return { tone: "idle", label: "mcp.state.disabled", params: {} };
-  }
-  if (server.measured) {
-    return {
-      tone: "ok",
-      label: "mcp.state.measured",
-      params: { count: formatCount(language, server.tools) },
-    };
-  }
-  return { tone: "warn", label: "mcp.state.unmeasured", params: {} };
-}
-
 export function isWithheldCause(cause: string): boolean {
   return cause === disabledCause || cause === unusedCause;
-}
-
-function causeOf(server: MCPRegistryRow, weight: MCPServerRow | undefined): string {
-  if (weight !== undefined && isWithheldCause(weight.cause)) {
-    return weight.cause;
-  }
-  return server.status === disabledStatus ? disabledCause : server.cause;
-}
-
-export function serverRowOf(
-  server: MCPRegistryRow,
-  weight: MCPServerRow | undefined,
-): MCPServerRow {
-  return {
-    name: server.name,
-    transport: server.transport,
-    measured: weight?.measured ?? false,
-    tools: weight?.tools ?? 0,
-    tokens: weight?.tokens ?? 0,
-    cause: causeOf(server, weight),
-  };
-}
-
-export function agentServerState(
-  server: MCPRegistryRow,
-  agent: string,
-  read: Reading<MCPServerRow[]> | undefined,
-  language: Language,
-): ServerState {
-  if (isAttention(server)) {
-    return { tone: "err", label: "mcp.state.failed", params: {} };
-  }
-  if (agent === "") {
-    return serverState(serverRowOf(server, undefined), language);
-  }
-  if (read === undefined) {
-    return { tone: "idle", label: "mcp.state.loading", params: {} };
-  }
-  if (!read.ok) {
-    return { tone: "idle", label: "mcp.state.unreadable", params: {} };
-  }
-  const weight = read.value.find((row) => row.name === server.name);
-  if (weight === undefined || weight.cause === unusedCause) {
-    return { tone: "idle", label: "mcp.state.unused", params: { agent } };
-  }
-  return serverState(serverRowOf(server, weight), language);
 }
 
 export function isKnownReading<T>(read: Reading<T> | undefined): boolean {
@@ -386,53 +357,7 @@ export function isTrackedImportNotice(notice: Notice | null): boolean {
   return notice?.code === trackedImportNoticeCode;
 }
 
-export interface AvailabilityTally {
-  available: number;
-  total: number;
-}
-
-export function availabilityTally(
-  agents: readonly string[],
-  isAgentAvailable: (agent: string) => boolean,
-  defaultUse: boolean,
-): AvailabilityTally {
-  const availableAgents = agents.filter(isAgentAvailable).length;
-  return {
-    available: availableAgents + (defaultUse ? 1 : 0),
-    total: agents.length + 1,
-  };
-}
-
-export const selfKey = "";
 const addedOrigin = "";
-
-export function resolveSelection(
-  current: string,
-  rows: readonly MCPRegistryRow[],
-  selfPresent: boolean,
-): string {
-  const kept = current === selfKey ? selfPresent : rows.some((row) => row.name === current);
-  if (kept) {
-    return current;
-  }
-  return selfPresent ? selfKey : (rows[0]?.name ?? selfKey);
-}
-
-export function serverTools(server: MCPRegistryRow): string[] {
-  const names = server.weight?.toolNames ?? [];
-  return [...new Set([...names, ...Object.keys(server.toolRules)])].sort();
-}
-
-export function serverHost(server: MCPRegistryRow): string {
-  if (server.url === "") {
-    return server.command;
-  }
-  try {
-    return new URL(server.url).host;
-  } catch {
-    return server.url;
-  }
-}
 
 export type MCPOrigin = { kind: "added" } | { kind: "imported"; from: string };
 
@@ -458,10 +383,6 @@ const statusLooks: Record<MCPStatus, { tone: StateTone; label: MessageKey }> = {
 
 export function statusLook(status: MCPStatus): { tone: StateTone; label: MessageKey } {
   return statusLooks[status];
-}
-
-export function needsConnection(server: MCPRegistryRow): boolean {
-  return server.url !== "" && server.status !== "connected";
 }
 
 export function formatCount(language: Language, value: number): string {

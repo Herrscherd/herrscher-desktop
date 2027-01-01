@@ -7,12 +7,13 @@ interface Props {
   description?: string | undefined;
   actions?: Snippet | undefined;
   introFid?: string | undefined;
+  introWidthCss?: string;
   tight?: boolean;
   gapCss?: string;
   children: Snippet;
 }
 
-let { title, description = undefined, actions = undefined, introFid = undefined, tight = false, gapCss = tight ? "var(--space-20)" : "var(--space-22)", children }: Props = $props();
+let { title, description = undefined, actions = undefined, introFid = undefined, introWidthCss = "var(--size-560)", tight = false, gapCss = tight ? "var(--space-20)" : "var(--space-22)", children }: Props = $props();
 </script>
 
 <Stack direction="column" {gapCss}>
@@ -20,7 +21,7 @@ let { title, description = undefined, actions = undefined, introFid = undefined,
     <Stack direction="column" grow basisCss="var(--size-320)" gapCss="var(--space-4)">
       <Text as="h1" size="lg" weight={600} tone="fg" leading="body" tracking="tight" fid="page-title">{title}</Text>
       {#if description !== undefined}
-        <Text as="p" size="md" tone="mu" maxWidthCss="var(--size-560)" fid={introFid}>{description}</Text>
+        <Text as="p" size="md" tone="mu" maxWidthCss={introWidthCss} fid={introFid}>{description}</Text>
       {/if}
     </Stack>
     {#if actions}

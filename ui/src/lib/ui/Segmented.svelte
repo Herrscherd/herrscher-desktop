@@ -1,4 +1,5 @@
 <script lang="ts" generics="Value extends string">
+import { tick } from "svelte";
 import Icon from "./Icon.svelte";
 import type { IconGlyph } from "./icons";
 import { keyedSelection, nextTabIndex, selectsOnKey, tabStopIndex } from "./tabsKeys";
@@ -40,13 +41,23 @@ let inputs: (HTMLInputElement | undefined)[] = $state([]);
 const selectedIndex = $derived(options.findIndex((option) => option.value === value));
 const groupName = `seg-${Math.random().toString(36).slice(2)}`;
 
+async function choose(chosen: Value) {
+  onselect(chosen);
+  await tick();
+  for (const [index, input] of inputs.entries()) {
+    if (input) {
+      input.checked = options[index]?.value === value;
+    }
+  }
+}
+
 function selectByKey(option: Option | undefined) {
   if (option === undefined) {
     return;
   }
   const chosen = keyedSelection(value, option.value);
   if (chosen !== undefined) {
-    onselect(chosen);
+    void choose(chosen);
   }
 }
 
@@ -78,7 +89,7 @@ function handleKey(event: KeyboardEvent, index: number) {
         value={option.value}
         checked={value === option.value}
         tabindex={index === tabStopIndex(options.length, selectedIndex) ? 0 : -1}
-        onclick={() => onselect(option.value)}
+        onclick={() => void choose(option.value)}
         onkeydown={(event) => handleKey(event, index)}
       />
       {#if option.verdict !== undefined}

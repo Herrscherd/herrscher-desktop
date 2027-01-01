@@ -41,6 +41,14 @@ export function toggleCall(name: string, disabled: boolean, scope: MCPScope): Ve
   return disabled ? callOf(mcpDisable, input) : callOf(mcpEnable, input);
 }
 
+export function setDisabled(
+  name: string,
+  disabled: boolean,
+  language: Language,
+): Promise<Failure | null> {
+  return callFailure(toggleCall(name, disabled, { agent: "", defaults: false }), language);
+}
+
 export function addStdioServer(draft: MCPStdioDraft, language: Language): Promise<Failure | null> {
   return callFailure(addStdioCall(draft), language);
 }

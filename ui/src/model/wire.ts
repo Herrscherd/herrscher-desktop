@@ -72,3 +72,11 @@ export function flagsOf(row: Row, key: string): Record<string, boolean> {
     ),
   );
 }
+
+export function parseAll<T>(value: unknown, parse: (row: Row) => T | null): T[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const parsed = value.map((item) => (isRow(item) ? parse(item) : null));
+  return parsed.every((item) => item !== null) ? parsed : null;
+}

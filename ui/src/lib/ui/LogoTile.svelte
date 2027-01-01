@@ -3,12 +3,14 @@ import type { Snippet } from "svelte";
 import { inkOf, markColour } from "./svgIcon";
 
 interface Props {
-  size?: 22 | 26 | 28 | 30;
+  size?: 20 | 22 | 24 | 26 | 28 | 30 | 40;
   brand?: string | null;
+  well?: "logo" | "strong";
+  ink?: string | undefined;
   children: Snippet;
 }
 
-let { size = 28, brand = null, children }: Props = $props();
+let { size = 28, brand = null, well = "logo", ink = undefined, children }: Props = $props();
 
 const tint = $derived.by(() => {
   if (brand === null) {
@@ -19,7 +21,7 @@ const tint = $derived.by(() => {
 });
 </script>
 
-<span class="tile" style:width={`${size}px`} style:height={`${size}px`} style:background={tint}>{@render children()}</span>
+<span class="tile" data-well={well} data-size={size} style:color={ink} style:width={`${size}px`} style:height={`${size}px`} style:background={tint}>{@render children()}</span>
 
 <style>
   .tile {
@@ -30,5 +32,20 @@ const tint = $derived.by(() => {
     border-radius: 7px;
     background: var(--logo-well);
     box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .tile[data-well="strong"] {
+    border-radius: 8px;
+    background: var(--strong-fill);
+  }
+
+  .tile[data-well="strong"][data-size="24"] {
+    border-radius: 6px;
+    box-shadow: none;
+  }
+
+  .tile[data-well="strong"][data-size="20"] {
+    border-radius: 5px;
+    box-shadow: none;
   }
 </style>

@@ -11,11 +11,11 @@ interface Props {
   avatar?: string;
   frame?: AvatarFrame | null;
   size?: PortraitSize;
-  largeLetter?: boolean;
+  letterSize?: "medium" | "large" | undefined;
   title?: string | undefined;
 }
 
-let { name, color, avatar = "", frame = null, size = 26, largeLetter = false, title = undefined }: Props = $props();
+let { name, color, avatar = "", frame = null, size = 26, letterSize = undefined, title = undefined }: Props = $props();
 
 const images = avatarImages();
 const image = $derived(images?.imageOf(avatar, frame) ?? null);
@@ -23,4 +23,4 @@ const image = $derived(images?.imageOf(avatar, frame) ?? null);
 $effect(() => images?.want(avatar, frame));
 </script>
 
-<Portrait letter={agentGlyph(name, avatar)} fill={color === "" ? undefined : color} {image} crisp={image !== null && pixelGridOf(image) !== null} {size} {largeLetter} {title} />
+<Portrait letter={agentGlyph(name, avatar)} fill={color === "" ? undefined : color} {image} crisp={image !== null && pixelGridOf(image) !== null} {size} {letterSize} {title} />

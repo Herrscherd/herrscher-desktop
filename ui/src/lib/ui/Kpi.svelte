@@ -15,8 +15,10 @@ interface Props {
   tone?: "neutral" | "warn";
   dense?: boolean | "roomy";
   grow?: boolean;
+  basisCss?: string | undefined;
   glyph?: IconGlyph | undefined;
-  glyphTone?: "ok" | "info" | "warn";
+  glyphTone?: "ok" | "info" | "warn" | "sage" | "amber" | "plain";
+  labelGap?: boolean;
   valueSize?: "kpi" | "stat" | "figure";
   lead?: Snippet;
   trail?: Snippet;
@@ -30,8 +32,10 @@ let {
   tone = "neutral",
   dense = false,
   grow = true,
+  basisCss = undefined,
   glyph = undefined,
   glyphTone = "ok",
+  labelGap = false,
   valueSize = "kpi",
   lead,
   trail,
@@ -55,13 +59,13 @@ let {
   </Stack>
 {/snippet}
 
-<Card {grow} dense={dense !== false} paddingCss={dense === "roomy" ? "var(--space-10) var(--space-14)" : undefined} {tone}>
+<Card {grow} {basisCss} dense={dense !== false} paddingCss={dense === "roomy" ? "var(--space-10) var(--space-14)" : undefined} {tone}>
   {#if glyph === undefined}
     {@render content()}
   {:else}
     <Stack direction="row" gap={3} align="center">
       <span class="tile" data-tone={glyphTone}><Icon {glyph} size={16} /></span>
-      <Stack direction="column" gap={0}>
+      <Stack direction="column" gapCss={labelGap ? "var(--space-2)" : "0"}>
         {@render content()}
       </Stack>
     </Stack>
@@ -92,5 +96,20 @@ let {
   .tile[data-tone="warn"] {
     background: var(--warn-tint);
     color: var(--warn-soft);
+  }
+
+  .tile[data-tone="sage"] {
+    background: color-mix(in srgb, var(--sage) 8%, transparent);
+    color: var(--sage);
+  }
+
+  .tile[data-tone="amber"] {
+    background: var(--request-tile);
+    color: var(--warn);
+  }
+
+  .tile[data-tone="plain"] {
+    background: color-mix(in srgb, var(--title) 8%, transparent);
+    color: var(--title);
   }
 </style>

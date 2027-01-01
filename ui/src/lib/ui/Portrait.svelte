@@ -7,17 +7,17 @@ interface Props {
   fill?: string | undefined;
   image?: string | null;
   crisp?: boolean;
-  largeLetter?: boolean;
+  letterSize?: "medium" | "large" | undefined;
   title?: string | undefined;
 }
 
-let { letter, size, fill = undefined, image = null, crisp = false, largeLetter = false, title = undefined }: Props = $props();
+let { letter, size, fill = undefined, image = null, crisp = false, letterSize = undefined, title = undefined }: Props = $props();
 </script>
 
 {#if image !== null}
   <img class="portrait" class:crisp src={image} width={size} height={size} alt="" {title} />
 {:else}
-  <span class="portrait letter" class:filled={fill !== undefined} class:largeLetter data-size={size} style:width={`${size}px`} style:height={`${size}px`} style:background={fill} {title} aria-hidden="true">{letter}</span>
+  <span class="portrait letter" class:filled={fill !== undefined} data-letter={letterSize} data-size={size} style:width={`${size}px`} style:height={`${size}px`} style:background={fill} {title} aria-hidden="true">{letter}</span>
 {/if}
 
 <style>
@@ -47,7 +47,7 @@ let { letter, size, fill = undefined, image = null, crisp = false, largeLetter =
     box-shadow: none;
   }
 
-  .portrait.letter.largeLetter {
+  .portrait.letter[data-letter="large"] {
     font-size: var(--fs-12);
   }
 
@@ -57,6 +57,10 @@ let { letter, size, fill = undefined, image = null, crisp = false, largeLetter =
 
   .portrait.letter[data-size="18"] {
     font-size: var(--fs-8);
+  }
+
+  .portrait.letter[data-letter="medium"] {
+    font-size: var(--fs-10);
   }
 
   .portrait.letter[data-size="32"] {
