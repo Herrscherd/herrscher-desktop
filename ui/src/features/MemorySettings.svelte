@@ -1,39 +1,32 @@
 <script lang="ts">
+import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import {
-  Card,
-  Chip,
-  DashedNote,
-  type DataColumn,
-  DataTable,
-  Dot,
-  Kpi,
-  Monogram,
-  Notice,
-  SearchField,
-  SettingRow,
-  Stack,
-  Switch,
-  Text,
-  TriangleAlert,
-  WandSparkles,
-} from "../lib/ui";
+import { Button, Download, Notice, Stack, Text } from "../lib/ui";
 import { loadSkills } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
-import { failureDetail, failureLead } from "../model/failure";
-import { formatDateTime } from "../model/format";
-import { type HealthCheck, noticeLook, stateLook } from "../model/health";
+import { failureDetail, failureLead, failureText } from "../model/failure";
+import { stateLook } from "../model/health";
 import type { HealthSource } from "../model/health.svelte";
 import { readLearnSetting, writeLearnSetting } from "../model/learn";
-import { LearnToggle } from "../model/learnToggle.svelte";
-import type { Listing } from "../model/listing";
+import { type SkillVerdict, skillVerdictCall } from "../model/learnedSkillReview";
 import { memoryBackends } from "../model/memory";
-import { loadMemorySearch, type MemoryHit, memoryKindText, scheduleMemorySearch } from "../model/memorySearch";
-import { learnedSkills, learnedSkillsAwaitingApproval, skillQualifiers } from "../model/skills";
-import { clockOfDay } from "../model/time";
+import { loadMemoryBoard, type MemoryBoard } from "../model/memoryBoard";
+import { forgetMemoryCall, type Memory } from "../model/memoryList";
+import { type MemoryNote, recordMemoryCall } from "../model/memoryNote";
+import { parseTypedCount, type RecallSetting, setRecallCall } from "../model/memoryRecall";
+import { SettingsWrite } from "../model/settingsWrite.svelte";
+import { learnedSkills, learnedSkillsAwaitingApproval, type SkillOption, skillQualifiers } from "../model/skills";
+import { datedFileName, exportText, type TextExport } from "../model/textExport";
+import { callFailure, type DaemonCall } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
+import LearnedSkillDialog from "./LearnedSkillDialog.svelte";
+import LearnedSkillsReview from "./LearnedSkillsReview.svelte";
+import MemoryFigures from "./MemoryFigures.svelte";
+import MemoryForgetDialog from "./MemoryForgetDialog.svelte";
+import MemoryNoteDialog from "./MemoryNoteDialog.svelte";
+import MemoryRecallCard, { type RecallProblem } from "./MemoryRecallCard.svelte";
+import MemoryTable from "./MemoryTable.svelte";
 import SettingsPage from "./SettingsPage.svelte";
-import SettingsReload from "./SettingsReload.svelte";
 import SettingsSection from "./SettingsSection.svelte";
 
 interface Props {
@@ -41,200 +34,186 @@ interface Props {
   daemonOnline: boolean;
 }
 
+type MemoryDialog = { kind: "note" | "forget"; memory: Memory } | { kind: "skill"; skill: SkillOption };
+
 let { daemonOnline, health }: Props = $props();
 
 const { language, t } = useLocale();
 const online = { online: () => daemonOnline };
 const snapshot = daemonResource(() => health.readSnapshot(language), online);
+const board = daemonResource(() => loadMemoryBoard(language), online);
 const skills = daemonResource(() => loadSkills(language).then(readingOfListing), online);
 const learn = daemonResource(() => readLearnSetting(language), online);
-const learnToggle = new LearnToggle(
-  (enabled) => writeLearnSetting(enabled, language),
-  () => learn.reload(),
+const write = new SettingsWrite(() => Promise.all([board.reload(), skills.reload(), learn.reload()]));
+let dialog = $state<MemoryDialog | null>(null);
+let dialogFailure = $state<Failure | null>(null);
+let refusedSetting = $state<{ setting: RecallProblem; text: string } | null>(null);
+let refusedSkill = $state<{ name: string; text: string } | null>(null);
+let exported = $state<TextExport | null>(null);
+const frozen = $derived(!daemonOnline || write.busy !== null);
+const learned = $derived(skills.value === null ? null : learnedSkills(skills.value).length);
+const awaiting = $derived(skills.value === null ? null : learnedSkillsAwaitingApproval(skills.value).length);
+const recallFailure = $derived(board.value?.recall?.ok === false ? board.value.recall.failure : null);
+const troubled = $derived(
+  (snapshot.value === null ? [] : memoryBackends(snapshot.value))
+    .map(({ name, state }) => ({ name, look: stateLook(state) }))
+    .filter(({ look }) => look.tone === "warn" || look.tone === "err"),
 );
-let query = $state("");
-let found = $state<Listing<MemoryHit> | null>(null);
-const skillItems = $derived(skills.value ?? []);
-const learned = $derived(learnedSkills(skillItems).length);
-const awaiting = $derived(learnedSkillsAwaitingApproval(skillItems));
-const qualifiers = $derived(skillQualifiers(skillItems));
-const searched = $derived(query.trim());
-const memoryColumns: DataColumn[] = $derived([
-  { key: "kind", label: t("memory.column.type"), width: "16%" },
-  { key: "title", label: t("memory.column.memory"), width: "84%" },
-]);
 
-async function reloadAll() {
-  await Promise.all([snapshot.reload(), skills.reload(), learn.reload()]);
+function problemOf(setting: RecallProblem): string | undefined {
+  if (refusedSetting?.setting === setting) {
+    return refusedSetting.text;
+  }
+  return setting === "learn" && learn.failure !== null ? failureText(learn.failure, t) : undefined;
 }
 
-$effect(() => {
-  const text = searched;
-  if (text === "") {
-    found = null;
+function refuse(setting: RecallProblem, text: string): false {
+  refusedSetting = { setting, text };
+  return false;
+}
+
+async function change(setting: RecallProblem, action: () => Promise<Failure | null>): Promise<boolean> {
+  refusedSetting = null;
+  const written = await write.run(setting, action);
+  return written || (write.failure === null ? false : refuse(setting, failureText(write.failure, t)));
+}
+
+async function changeRecall(setting: RecallSetting, typed: string): Promise<boolean> {
+  if (board.value?.recall == null) {
+    return refuse(setting, t(`memory.recall.unwritable.${setting}`));
+  }
+  const count = parseTypedCount(typed);
+  return count === null
+    ? refuse(setting, t("memory.recall.invalid"))
+    : change(setting, () => callFailure(setRecallCall(setting, count), language));
+}
+
+function decidesOn(loaded: MemoryBoard, verdict: SkillVerdict): boolean {
+  return verdict === "approve" ? loaded.can.approvesSkills : loaded.can.refusesSkills;
+}
+
+async function decide(loaded: MemoryBoard, skill: SkillOption, verdict: SkillVerdict) {
+  refusedSkill = null;
+  if (!decidesOn(loaded, verdict)) {
+    refusedSkill = { name: skill.name, text: t(`memory.skills.unwritable.${verdict}`) };
     return;
   }
-  let stale = false;
-  const cancel = scheduleMemorySearch(() => {
-    void loadMemorySearch(language, text).then((listing) => {
-      if (!stale) {
-        found = listing;
-      }
-    });
-  });
-  return () => {
-    stale = true;
-    cancel();
-  };
-});
+  await write.run(skill.name, () => callFailure(skillVerdictCall(skill.name, verdict), language));
+  if (write.failure !== null) {
+    refusedSkill = { name: skill.name, text: failureText(write.failure, t) };
+  }
+}
 
+function openDialog(next: MemoryDialog) {
+  dialogFailure = null;
+  dialog = next;
+}
+
+function closeDialog() {
+  dialog = null;
+}
+
+async function settleInDialog(call: DaemonCall) {
+  const settled = await write.run("memory", () => callFailure(call, language));
+  dialogFailure = settled ? null : write.failure;
+  if (settled) {
+    closeDialog();
+  }
+}
+
+function saveNote(note: MemoryNote) {
+  void settleInDialog(recordMemoryCall(note));
+}
+
+async function exportList(loaded: MemoryBoard) {
+  exported = null;
+  exported = await exportText(
+    t("memory.export.open"),
+    datedFileName(t("memory.export.fileStem"), Date.now()),
+    loaded.list.document,
+  );
+}
 </script>
 
-{#snippet backendRow(check: HealthCheck, divided: boolean)}
-  {@const look = stateLook(check.state)}
-  {@const detail = check.detail === null ? null : noticeLook(check.detail)}
-  <Stack direction="row" gap={2} align="center" paddingCss="var(--space-10) var(--space-14)" {divided}>
-    <Dot tone={look.tone} />
-    <Text weight={500} mono>{check.name}</Text>
-    <Stack direction="row" justify="end" grow>
-      <Text size="sm" tone="mu">{detail === null ? t(look.key) : t(detail.key, detail.params)}</Text>
-    </Stack>
-  </Stack>
-{/snippet}
-
-<SettingsPage title={t("memory.title")} description={t("memory.intro")}>
+<SettingsPage title={t("memory.title")} description={t("memory.intro")} tight gapCss="var(--space-16)">
   {#snippet actions()}
-    <SettingsReload
-      readAt={snapshot.readAt === null ? null : t("memory.lastRead", { time: clockOfDay(snapshot.readAt, language) })}
-      disabled={!daemonOnline}
-      onreload={reloadAll}
-    />
+    <Button variant="outline" size="sm" icon={Download} iconSize={13} disabled={board.value === null} onclick={() => { if (board.value !== null) { void exportList(board.value); } }}>{t("memory.export.open")}</Button>
   {/snippet}
-  <DaemonSection
-    resource={snapshot}
-    loadingKey="memory.loading"
-    offlineKey="memory.offline"
-    staleKey="memory.stale"
-    emptyKey="memory.none"
-    isEmpty={(snap) => memoryBackends(snap).length === 0}
-    emptyReplacesContent
-  >
-    {#snippet content(snap)}
-      <SettingsSection title={t("memory.backends")}>
-        <Card bare>
-          {#each memoryBackends(snap) as check, index (check.name)}
-            {@render backendRow(check, index > 0)}
-          {/each}
-        </Card>
-      </SettingsSection>
-    {/snippet}
-  </DaemonSection>
-  <DaemonSection resource={skills}>
-    {#snippet content()}
-      <Stack direction="row" gap={3}>
-        <Kpi
-          glyph={WandSparkles}
-          label={t("memory.kpi.skills")}
-          value={learned}
-          valueSize="figure"
-          hint={t("memory.kpi.skillsDetail")}
-          wrapHint
-        />
-        <Kpi
-          glyph={TriangleAlert}
-          glyphTone="warn"
-          label={t("memory.kpi.review")}
-          value={awaiting.length}
-          valueSize="figure"
-          hint={t("skills.stat.reviewDetail")}
-          wrapHint
-        />
+  {#if exported?.kind === "failed"}
+    <Notice lead={failureLead(exported.failure, t)} detail={failureDetail(exported.failure, t)} />
+  {:else if exported?.kind === "written"}
+    <Text as="p" size="sm" tone="mu" role="status" wrap="words">{t("memory.export.written", { path: exported.path })}</Text>
+  {:else if exported?.kind === "demonstration"}
+    <Text as="p" size="sm" tone="mu" role="status">{t("memory.export.demonstration")}</Text>
+  {/if}
+  {#if snapshot.value !== null && memoryBackends(snapshot.value).length === 0}
+    <Notice lead={t("memory.none")} />
+  {/if}
+  {#each troubled as { name, look } (name)}
+    <Notice lead={t("memory.backendTrouble", { name, state: t(look.key) })} />
+  {/each}
+  <DaemonSection resource={board} loadingKey="memory.loading" offlineKey="memory.offline" staleKey="memory.stale" lineSize="sm">
+    {#snippet content(loaded)}
+      <Stack gapCss="var(--space-22)">
+        <Stack gapCss="var(--space-8)">
+          <MemoryFigures list={loaded.list} {learned} {awaiting} />
+          {#if loaded.list.recallsWarning !== ""}
+            <Text as="p" size="sm" tone="warn" role="status" wrap="words">{loaded.list.recallsWarning}</Text>
+          {/if}
+        </Stack>
+        <Stack gapCss="var(--space-12)">
+          <SettingsSection title={t("memory.recall.title")}>
+            {#if recallFailure !== null}
+              <Notice lead={failureLead(recallFailure, t)} detail={failureDetail(recallFailure, t)} />
+            {/if}
+            <MemoryRecallCard
+              recall={loaded.recall?.ok ? loaded.recall.value : null}
+              learns={learn.value}
+              {frozen}
+              {problemOf}
+              onrecall={changeRecall}
+              onlearn={(enabled) => void change("learn", () => writeLearnSetting(enabled, language))}
+            />
+          </SettingsSection>
+          <MemoryTable
+            list={loaded.list}
+            {daemonOnline}
+            onopen={(memory) => openDialog({ kind: "note", memory })}
+            onforget={(memory) => openDialog({ kind: "forget", memory })}
+          />
+          <DaemonSection resource={skills} lineSize="sm">
+            {#snippet content(known)}
+              <LearnedSkillsReview
+                skills={learnedSkillsAwaitingApproval(known)}
+                qualifiers={skillQualifiers(known)}
+                {frozen}
+                refused={refusedSkill}
+                onread={(skill) => openDialog({ kind: "skill", skill })}
+                onverdict={(skill, verdict) => void decide(loaded, skill, verdict)}
+              />
+            {/snippet}
+          </DaemonSection>
+        </Stack>
       </Stack>
     {/snippet}
   </DaemonSection>
-  {#if learn.reading !== null}
-    <SettingsSection title={t("memory.recall.title")}>
-      <Card bare>
-        <DaemonSection resource={learn} paddingCss="var(--space-12) var(--space-14)">
-          {#snippet content(enabled)}
-            {#if learnToggle.failure !== null}
-              <Stack paddingCss="var(--space-12) var(--space-14)">
-                <Notice
-                  lead={failureLead(learnToggle.failure, t)}
-                  detail={failureDetail(learnToggle.failure, t)}
-                />
-              </Stack>
-            {/if}
-            <SettingRow title={t("memory.learn.title")} description={t("memory.learn.intro")}>
-              {#snippet control()}
-                <Switch
-                  checked={enabled}
-                  label={t("memory.learn.title")}
-                  onchange={(next) => learnToggle.set(next)}
-                />
-              {/snippet}
-            </SettingRow>
-          {/snippet}
-        </DaemonSection>
-      </Card>
-    </SettingsSection>
-  {/if}
-  <SettingsSection title={t("memory.table.title")}>
-    {#snippet actions()}
-      <SearchField bind:value={query} label={t("memory.search.label")} placeholder={t("memory.search.label")} width={180} />
-    {/snippet}
-    {#if searched === ""}
-      <DashedNote>{t("memory.search.hint")}</DashedNote>
-    {:else if found === null}
-      <Text size="sm" tone="di">{t("memory.search.loading")}</Text>
-    {:else if !found.ok}
-      <Notice lead={failureLead(found.failure, t)} detail={failureDetail(found.failure, t)} />
-    {:else if found.items.length === 0}
-      <DashedNote>{t("memory.search.none")}</DashedNote>
-    {:else}
-      <Card bare>
-        <DataTable label={t("memory.table.title")} columns={memoryColumns} rows={found.items} rowKey={(hit) => hit.key}>
-          {#snippet cell(hit: MemoryHit, key: string)}
-            {#if key === "kind"}
-              <Chip size="xs">{memoryKindText(hit.kind, t)}</Chip>
-            {:else}
-              <Text tone="fg" size="sm" truncate>{hit.title}</Text>
-            {/if}
-          {/snippet}
-        </DataTable>
-      </Card>
-    {/if}
-  </SettingsSection>
-  {#if skills.reading?.ok === true}
-    <SettingsSection title={t("memory.skills.title")}>
-      {#snippet actions()}
-        <Chip tone="warn">{awaiting.length}</Chip>
-      {/snippet}
-      {#if awaiting.length === 0}
-        <DashedNote>{t("memory.skills.none")}</DashedNote>
-      {:else}
-        <Card bare>
-          {#each awaiting as skill (skill.name)}
-            <Stack direction="row" gap={3} align="center" paddingCss="var(--space-10) var(--space-14)">
-              <Monogram letter="/" size="sm" />
-              <Stack direction="column" grow>
-                <Stack direction="row" gap={2} align="center">
-                  <Text size="sm" tone="fg" mono>{skill.label}</Text>
-                  {#if qualifiers.has(skill.name)}
-                    <Text size="xs" tone="di" mono>{qualifiers.get(skill.name)}</Text>
-                  {/if}
-                </Stack>
-                {#if skill.description !== ""}
-                  <Text size="sm" tone="di">{skill.description}</Text>
-                {/if}
-                <Text size="xs" tone="di" numeric>
-                  {skill.lastSeen === null ? t("memory.skills.neverUsed") : t("memory.skills.lastUsed", { when: formatDateTime(language, skill.lastSeen) })}
-                </Text>
-              </Stack>
-            </Stack>
-          {/each}
-        </Card>
-      {/if}
-    </SettingsSection>
-  {/if}
 </SettingsPage>
+
+{#if dialog?.kind === "note"}
+  {@const memory = dialog.memory}
+  <MemoryNoteDialog
+    {memory}
+    readsText={board.value?.can.readsText === true}
+    online={daemonOnline}
+    {frozen}
+    failure={dialogFailure}
+    onsave={saveNote}
+    onforget={() => openDialog({ kind: "forget", memory })}
+    onclose={closeDialog}
+  />
+{:else if dialog?.kind === "forget"}
+  {@const memory = dialog.memory}
+  <MemoryForgetDialog title={memory.title} {frozen} failure={dialogFailure} onconfirm={() => void settleInDialog(forgetMemoryCall(memory.key))} onclose={closeDialog} />
+{:else if dialog?.kind === "skill"}
+  <LearnedSkillDialog skill={dialog.skill} readsSkills={board.value?.can.readsSkills === true} online={daemonOnline} onclose={closeDialog} />
+{/if}

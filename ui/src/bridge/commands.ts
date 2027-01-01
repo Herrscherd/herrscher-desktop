@@ -21,6 +21,7 @@ export const commands = {
 	attachFiles: (attached: number, options?: InvokeOptions) => __TAURI_INVOKE<PickedFiles>("attach_files", { attached }, options),
 	handOverFiles: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<void>("hand_over_files", { paths }, options),
 	discardFiles: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<void>("discard_files", { paths }, options),
+	saveTextFile: (title: string, name: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("save_text_file", { title, name, content }, options),
 };
 
 /** Built-in Tauri events */
@@ -199,6 +200,13 @@ export type PickedFiles = {
 export type StagedFile = {
 	name: string,
 	path: string,
+};
+
+export type TextExportCode = "not_written" | "picker_gone";
+
+export type TextExportFailure = {
+	code: TextExportCode,
+	detail: string,
 };
 
 /* Tauri Specta runtime */

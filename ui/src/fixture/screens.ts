@@ -80,6 +80,18 @@ import {
   mcpVerbs,
   mcpWeightReplies,
 } from "./mcp";
+import {
+  emptyMemoryList,
+  memoryHits,
+  memoryVerbs,
+  plainMemoryList,
+  releaseSkill,
+  settingsLearnedSkills,
+  settingsMemoryList,
+  settingsMemoryNote,
+  settingsRecall,
+  settingsSkillText,
+} from "./memory";
 import { noticeReplies, noticeVerbs, pastNoticesRead, quietOff, quietRead } from "./notices";
 import {
   daemonVerbs,
@@ -2642,6 +2654,45 @@ function hostSettingsScreen({
   };
 }
 
+interface MemorySettingsDemo {
+  list?: object;
+  learned?: object[];
+  verbs?: object[];
+}
+
+function memorySettingsScreen({
+  list = settingsMemoryList,
+  learned = settingsLearnedSkills,
+  verbs = memoryVerbs,
+}: MemorySettingsDemo = {}): FixtureScreen {
+  return {
+    kind: "section",
+    section: "memory",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
+      "commands --json": JSON.stringify([...daemonVerbs, ...verbs]),
+      "ui contributions --json": JSON.stringify(fleetBrands),
+      "env get --key=TERMINAL_LEARN": "TERMINAL_LEARN=true",
+      "memory list --json": JSON.stringify(list),
+      "memory search --text=commentaire": memoryHits,
+      "memory search --text=introuvable": "",
+      "memory locate --key=domain/note-1 --json": JSON.stringify({
+        File: "memoire/domain/note-1.md",
+      }),
+      "skill list --json": JSON.stringify(learned),
+      ...(verbs.length === 0
+        ? {}
+        : {
+            "memory recall --json": JSON.stringify(settingsRecall),
+            [`memory show --key=${settingsMemoryNote.key} --json`]:
+              JSON.stringify(settingsMemoryNote),
+            [`skill read --key=${releaseSkill} --json`]: JSON.stringify(settingsSkillText),
+          }),
+    },
+  };
+}
+
 const daemonGone = { "session list --json": "" };
 
 const sessionToolWrites = Object.fromEntries(
@@ -2971,6 +3022,14 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesHotesRefuse: { ...hostSettingsScreen(), refused: ["host list --json"] },
   ReglagesHotesHorsLigne: {
     ...hostSettingsScreen(),
+    repliesOnceReleased: daemonGone,
+  },
+  ReglagesMemoire: memorySettingsScreen(),
+  ReglagesMemoireVide: memorySettingsScreen({ list: emptyMemoryList, learned: [] }),
+  ReglagesMemoireSansCommande: memorySettingsScreen({ list: plainMemoryList, verbs: [] }),
+  ReglagesMemoireRefuse: { ...memorySettingsScreen(), refused: ["memory list --json"] },
+  ReglagesMemoireHorsLigne: {
+    ...memorySettingsScreen(),
     repliesOnceReleased: daemonGone,
   },
   ReglagesMCP: mcpSettingsScreen(mcpRegistry, mcpPlugins),

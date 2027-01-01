@@ -443,6 +443,7 @@ describe("palette scopes", () => {
     path: "",
     scope: "",
     offered: true,
+    sessions: null,
   };
   const issue = { number: 277, title: "Freeze the schema", branch: "feat/schema", tasks: null };
   const entries = entriesWith(claudeCurrent, {

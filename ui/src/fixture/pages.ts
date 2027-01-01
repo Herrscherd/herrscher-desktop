@@ -582,7 +582,6 @@ const settingsPages = {
   ReglagesModeles: "models",
   ReglagesSkills: "skills",
   ReglagesMcp: "mcp",
-  ReglagesMemoire: "memory",
   ReglagesComposants: "components",
   ReglagesSurfaces: "surfaces",
   ReglagesPlanification: "schedules",

@@ -23,6 +23,8 @@ const memoryKinds = [
   "domain",
   "transcript",
   "skill",
+  "feedback",
+  "reference",
 ] as const;
 
 export function memoryKindKey(kind: string): MessageKey | null {

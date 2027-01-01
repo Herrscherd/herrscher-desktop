@@ -9,6 +9,7 @@ mod external;
 mod file_picker;
 mod graphics;
 mod image_files;
+mod text_export;
 
 use std::process::ExitCode;
 

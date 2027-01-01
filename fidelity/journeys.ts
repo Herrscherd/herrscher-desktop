@@ -2292,6 +2292,208 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "le rappel de la mémoire part au daemon, un nombre illisible ne part pas",
+    async (page) => {
+      const sent = sentCommands(page, "memory recall --");
+      await open(page, "ReglagesMemoire");
+      const items = page.getByLabel("Souvenirs injectés par tour", { exact: true });
+      const budget = page.getByLabel("Budget de contexte", { exact: true });
+      await items.fill("beaucoup");
+      await items.blur();
+      await seen(page, "Indique un nombre entier plus grand que zéro.");
+      if (sent.some((command) => !command.includes("--json"))) {
+        throw new Error("un nombre illisible est parti au daemon");
+      }
+      await items.fill("8");
+      await sends(page, () => items.blur(), "memory recall", "--items=8");
+      await budget.fill("6 000 jetons");
+      await sends(page, () => budget.blur(), "memory recall", "--budget-tokens=6000");
+      await sends(
+        page,
+        () => page.getByRole("switch", { name: /skills/ }).click(),
+        "env set",
+        "TERMINAL_LEARN",
+      );
+    },
+  ],
+  [
+    "sans commande de rappel, la page de mémoire dit ce qui manque et n'envoie rien",
+    async (page) => {
+      const sent = sentCommands(page, "memory recall");
+      await open(page, "ReglagesMemoireSansCommande");
+      const items = page.getByLabel("Souvenirs injectés par tour", { exact: true });
+      await items.fill("8");
+      await items.blur();
+      await seen(page, "Ce daemon ne garde pas encore le nombre de souvenirs injectés par tour.");
+      await button(page, "Activer release-herrscher").click();
+      await page.getByText(/ne sait pas encore activer une skill apprise/).waitFor();
+      await button(page, "Refuser worktree-pr").click();
+      await page.getByText(/ne sait pas encore refuser une skill apprise/).waitFor();
+      if (sent.length > 0) {
+        throw new Error(`parti au daemon : ${sent.join(", ")}`);
+      }
+    },
+  ],
+  [
+    "la portée et la recherche choisissent les souvenirs affichés",
+    async (page) => {
+      await open(page, "ReglagesMemoire");
+      const rows = page.locator('[data-fid="memory-table"] tbody tr');
+      const shows = async (count: number, state: string) => {
+        await rows.nth(count - 1).waitFor({ state: "visible" });
+        await rows.nth(count).waitFor({ state: "detached" });
+        if ((await rows.count()) !== count) {
+          throw new Error(`${state} : ${await rows.count()} souvenirs au lieu de ${count}`);
+        }
+      };
+      await shows(5, "tous");
+      await page.getByRole("radio", { name: "Projet", exact: true }).click();
+      await shows(2, "projet");
+      await page.getByRole("radio", { name: "Tous", exact: true }).click();
+      const search = page.getByLabel("Chercher un souvenir", { exact: true });
+      await search.fill("commentaire");
+      await shows(2, "recherche");
+      await page.getByRole("radio", { name: "Global", exact: true }).click();
+      await shows(1, "recherche globale");
+      await search.fill("introuvable");
+      await seen(page, "Aucun souvenir ne correspond à la recherche.");
+      await search.fill("");
+      await shows(3, "recherche vidée");
+    },
+  ],
+  [
+    "un souvenir s'ouvre, se modifie et ne part qu'une fois changé",
+    async (page) => {
+      await open(page, "ReglagesMemoire");
+      await button(page, "Ouvrir Jamais de commentaire dans le code").click();
+      const body = page.getByLabel("Texte", { exact: true });
+      await body.waitFor({ state: "visible" });
+      if (await button(page, "Enregistrer").isEnabled()) {
+        throw new Error("un souvenir inchangé s'enregistre");
+      }
+      await page.getByLabel("Titre", { exact: true }).fill(" ");
+      await seen(page, "Donne un titre au souvenir.");
+      if (await button(page, "Enregistrer").isEnabled()) {
+        throw new Error("un souvenir sans titre s'enregistre");
+      }
+      await page.getByLabel("Titre", { exact: true }).fill("Aucun commentaire");
+      await body.fill("Le nom suffit.");
+      await sends(
+        page,
+        () => button(page, "Enregistrer").click(),
+        "memory record",
+        "--key=domain/commentaires",
+        "--kind=feedback",
+        "Aucun commentaire",
+        "Le nom suffit.",
+      );
+      await page.getByText(/^fixture: memory record/).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "oublier un souvenir demande confirmation",
+    async (page) => {
+      const sent = sentCommands(page, "memory forget");
+      await open(page, "ReglagesMemoire");
+      await button(page, "Actions sur Préfère le français").click();
+      await button(page, "Oublier").click();
+      await page.getByText(/^Préfère le français disparaît/).waitFor({ state: "visible" });
+      await button(page, "Annuler").click();
+      if (sent.length > 0) {
+        throw new Error("un souvenir est oublié sans confirmation");
+      }
+      await button(page, "Ouvrir Jamais de commentaire dans le code").click();
+      await button(page, "Oublier").click();
+      await page.getByText(/^Jamais de commentaire dans le code disparaît/).waitFor();
+      await sends(
+        page,
+        () => button(page, "Oublier").click(),
+        "memory forget",
+        "--key=domain/commentaires",
+      );
+    },
+  ],
+  [
+    "sans lecture du texte, un souvenir donne son emplacement ; la liste s'allonge à la demande",
+    async (page) => {
+      await open(page, "ReglagesMemoireSansCommande");
+      const rows = page.locator('[data-fid="memory-table"] tbody tr');
+      if ((await rows.count()) !== 50) {
+        throw new Error(`${await rows.count()} souvenirs affichés d'emblée au lieu de 50`);
+      }
+      await button(page, "Afficher 10 de plus").click();
+      await rows.nth(59).waitFor({ state: "visible" });
+      await button(page, "Ouvrir Note de session 1").click();
+      await seen(page, "memoire/domain/note-1.md");
+      if ((await button(page, "Enregistrer").count()) > 0) {
+        throw new Error("un texte illisible se modifie");
+      }
+    },
+  ],
+  [
+    "une skill apprise se lit, s'active et se refuse",
+    async (page) => {
+      await open(page, "ReglagesMemoire");
+      await button(page, "Lire release-herrscher").click();
+      await page.getByText(/Poser le tag sur master/).waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await sends(
+        page,
+        () => button(page, "Activer release-herrscher").click(),
+        "skill approve",
+        "--key=agents/Rin/skills/release-herrscher",
+      );
+      await page.getByText(/fixture: skill approve/).waitFor({ state: "visible" });
+      await sends(
+        page,
+        () => button(page, "Refuser worktree-pr").click(),
+        "skill reject",
+        "--key=agents/Rin/skills/worktree-pr",
+      );
+    },
+  ],
+  [
+    "l'export de la mémoire ne prétend pas avoir écrit en démonstration",
+    async (page) => {
+      await open(page, "ReglagesMemoire");
+      await button(page, "Exporter").click();
+      await seen(page, "La démonstration n’écrit aucun fichier.");
+    },
+  ],
+  [
+    "une mémoire vide se dit, une lecture refusée montre l'erreur",
+    async (page) => {
+      await open(page, "ReglagesMemoireVide");
+      await page.getByText(/^Aucun souvenir pour l’instant/).waitFor({ state: "visible" });
+      await seen(page, "Aucune skill apprise n’attend ta validation.");
+      await open(page, "ReglagesMemoireRefuse");
+      await page.getByText(/^fixture: memory list/).waitFor({ state: "visible" });
+      if (await button(page, "Exporter").isEnabled()) {
+        throw new Error("une liste jamais lue s'exporte");
+      }
+    },
+  ],
+  [
+    "une coupure du daemon fige la page de mémoire et garde la dernière lecture",
+    async (page) => {
+      await open(page, "ReglagesMemoireHorsLigne");
+      const approve = button(page, "Activer release-herrscher");
+      await approve.waitFor({ state: "visible" });
+      await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+      await page
+        .getByText(/Ce qui suit date de la dernière lecture/)
+        .first()
+        .waitFor({ state: "visible" });
+      if ((await approve.isEnabled()) || (await page.getByRole("switch").first().isEnabled())) {
+        throw new Error("la mémoire se règle encore hors ligne");
+      }
+    },
+  ],
+  [
+    "la page de mémoire tient dans une fenêtre étroite",
+    (page) => settingsPageFits(page, "ReglagesMemoire", "memory-"),
+  ],
+  [
     "la page des hôtes tient dans une fenêtre étroite",
     (page) => settingsPageFits(page, "ReglagesHotes", "hosts-"),
   ],

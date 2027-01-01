@@ -3,12 +3,12 @@ import type { Snippet } from "svelte";
 
 interface Props {
   label: string;
-  pressed: boolean;
+  pressed?: boolean | undefined;
   onclick: () => void;
   children: Snippet;
 }
 
-let { label, pressed, onclick, children }: Props = $props();
+let { label, pressed = undefined, onclick, children }: Props = $props();
 </script>
 
 <button type="button" class="row-pick" aria-label={label} aria-pressed={pressed} {onclick}>{@render children()}</button>
