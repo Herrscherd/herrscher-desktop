@@ -138,26 +138,39 @@ export function parseRepoReports(json: string): SkillRepoReport[] | null {
   return reports.length === rows.length ? reports : null;
 }
 
-export function carriesSecret(origin: string): boolean {
-  const query = /[?#]/.test(origin);
-  const scheme = origin.indexOf("://");
-  const authority = (scheme === -1 ? origin : origin.slice(scheme + 3)).split("/")[0] ?? "";
+interface OriginParts {
+  scheme: string;
+  account: string;
+  host: string;
+  rest: string;
+}
+
+function originParts(origin: string): OriginParts {
+  const separator = origin.indexOf("://");
+  const start = separator === -1 ? 0 : separator + 3;
+  const slash = origin.indexOf("/", start);
+  const end = slash === -1 ? origin.length : slash;
+  const authority = origin.slice(start, end);
   const at = authority.lastIndexOf("@");
-  const account = scheme === -1 || at === -1 ? "" : authority.slice(0, at);
-  return query || account.includes(":") || (account !== "" && origin.startsWith("http"));
+  return {
+    scheme: origin.slice(0, start),
+    account: at === -1 ? "" : authority.slice(0, at),
+    host: authority.slice(at + 1),
+    rest: origin.slice(end),
+  };
+}
+
+export function carriesSecret(origin: string): boolean {
+  const { scheme, account } = originParts(origin);
+  const web = scheme.toLowerCase().startsWith("http");
+  return /[?#]/.test(origin) || account.includes(":") || (account !== "" && web);
 }
 
 export function shownOrigin(origin: string): string {
   const bare = origin.replace(/[?#].*$/, "");
-  const scheme = bare.indexOf("://");
-  if (scheme === -1) {
-    return bare;
-  }
-  const rest = bare.slice(scheme + 3);
-  const slash = rest.indexOf("/");
-  const authority = slash === -1 ? rest : rest.slice(0, slash);
-  const host = authority.slice(authority.lastIndexOf("@") + 1);
-  return `${bare.slice(0, scheme + 3)}${host}${slash === -1 ? "" : rest.slice(slash)}`;
+  const { scheme, account, host, rest } = originParts(bare);
+  const login = scheme === "" && account !== "" && !account.includes(":") ? `${account}@` : "";
+  return `${scheme}${login}${host}${rest}`;
 }
 
 export const projectionModes = ["native", "relayed"] as const;

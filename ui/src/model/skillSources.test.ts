@@ -12,6 +12,8 @@ describe("an origin that carries a secret", () => {
   it.each([
     "https://jeton@example.com/a/b",
     "https://user:jeton@example.com/a/b",
+    "HTTPS://jeton@example.com/a/b",
+    "user:jeton@example.com/a/b",
     "ssh://git:jeton@example.com/a/b",
     "https://example.com/a/b?token=jeton",
     "https://example.com/a/b#jeton",
@@ -27,6 +29,10 @@ describe("an origin that carries a secret", () => {
     "https://example.com/a/b@2",
   ])("lets a plain address through: %s", (origin) => {
     expect(carriesSecret(origin)).toBe(false);
+  });
+
+  it("keeps the login of a short ssh address", () => {
+    expect(shownOrigin("git@example.com:a/b.git")).toBe("git@example.com:a/b.git");
   });
 });
 
