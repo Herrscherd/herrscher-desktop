@@ -2705,7 +2705,7 @@ function memorySettingsScreen({
 interface PrivacySettingsDemo {
   shares?: unknown[];
   journal?: unknown[];
-  offline?: boolean;
+  refused?: readonly string[];
 }
 
 const maquettePrivacySettings = {
@@ -2790,12 +2790,12 @@ function privacyReplies(shares: unknown[], journal: unknown[]): Record<string, s
 function privacySettingsScreen({
   shares = maquettePrivacyShares,
   journal = maquettePrivacyJournal,
-  offline = false,
+  refused = [],
 }: PrivacySettingsDemo = {}): FixtureScreen {
   return {
     kind: "section",
     section: "privacy",
-    refused: offline ? privacyCommands : undefined,
+    refused,
     replies: {
       ...pageReplies({ ...pageBasis, replies: shellReplies }),
       "health --json": healthReply(pageBasis, settingsGateways),
@@ -3166,7 +3166,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   ReglagesConfidentialite: privacySettingsScreen(),
   ReglagesConfidentialiteVide: privacySettingsScreen({ shares: [], journal: [] }),
-  ReglagesConfidentialiteHorsLigne: privacySettingsScreen({ offline: true }),
+  ReglagesConfidentialiteRefuse: privacySettingsScreen({ refused: privacyCommands }),
   ReglagesMCP: mcpSettingsScreen(mcpRegistry, mcpPlugins),
   ReglagesMCPVide: mcpSettingsScreen([], {
     ...mcpNoWeightReplies,

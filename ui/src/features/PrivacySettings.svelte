@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Failure } from "../daemon";
 import { useLocale } from "../i18n/context";
-import { Button, Notice, Text } from "../lib/ui";
+import { Button, Notice, Stack, Text } from "../lib/ui";
 import { loadAccessJournal, loadApprovalRequests, loadPrivacySettings, loadSharedItems } from "../model/creation";
 import { daemonResource, readingOfListing } from "../model/daemonResource.svelte";
 import { failureText } from "../model/failure";
@@ -108,13 +108,7 @@ function openRoute(section: string) {
 
   <PrivacyRequests requests={requests.value ?? []} />
 
-  <div class="footer">
-    <Text as="p" size="sm" tone="di" lineHeight="18px">{t("privacy.footer.lead")}<Button variant="plain" size="sm" label={t("settings.nav.approvals")} onclick={() => openRoute("approvals")}><Text size="sm" tone="fg" wrap="nowrap">{t("settings.nav.approvals")}</Text></Button>{t("privacy.footer.middle")}<Button variant="plain" size="sm" label={t("settings.nav.connections")} onclick={() => openRoute("connections")}><Text size="sm" tone="fg" wrap="nowrap">{t("settings.nav.connections")}</Text></Button>{t("privacy.footer.end")}</Text>
-  </div>
+  <Stack direction="row" marginCss="calc(var(--space-14) - var(--space-22)) 0 0">
+    <Text as="p" size="sm" tone="di" lineHeight="var(--lh-18)">{t("privacy.footer.lead")}<Button variant="plain" size="sm" label={t("settings.nav.approvals")} onclick={() => openRoute("approvals")}><Text size="sm" tone="fg" wrap="nowrap">{t("settings.nav.approvals")}</Text></Button>{t("privacy.footer.middle")}<Button variant="plain" size="sm" label={t("settings.nav.connections")} onclick={() => openRoute("connections")}><Text size="sm" tone="fg" wrap="nowrap">{t("settings.nav.connections")}</Text></Button>{t("privacy.footer.end")}</Text>
+  </Stack>
 </SettingsPage>
-
-<style>
-  .footer {
-    margin-top: calc(var(--space-14) - var(--space-22));
-  }
-</style>

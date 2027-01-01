@@ -175,40 +175,31 @@ describe("access journal", () => {
     expect(parseAccessEvents('[{"person":"alex"}]')).toBeNull();
   });
 
-  it("chooses the sentence from the event kind and the grant duration", () => {
+  it("tells a team from a person", () => {
+    const kinds = parseAccessEvents(
+      '[{"person":"VSK","kind":"team","event":"project_read"},{"person":"alex","event":"project_read"}]',
+    );
+    expect(kinds?.map((event) => event.targetKind)).toEqual(["team", "person"]);
+  });
+
+  it.each([
+    ["session_opened", null, "privacy.journal.sessionOpened"],
+    ["pc_granted", 30, "privacy.journal.pcGranted"],
+    ["pc_granted", null, "privacy.journal.pcGrantedOpen"],
+    ["project_read", null, "privacy.journal.projectRead"],
+    ["connection_used", null, "privacy.journal.connectionUsed"],
+    ["invented", null, "privacy.journal.unknown"],
+  ])("writes %s lasting %s with %s", (event, minutes, key) => {
     expect(
       accessEventKey({
         time: null,
         person: "alex",
-        event: "session_opened",
-        subject: "s",
-        minutes: null,
-      }),
-    ).toBe("privacy.journal.sessionOpened");
-    expect(
-      accessEventKey({ time: null, person: "alex", event: "pc_granted", subject: "", minutes: 30 }),
-    ).toBe("privacy.journal.pcGranted");
-    expect(
-      accessEventKey({
-        time: null,
-        person: "alex",
-        event: "pc_granted",
+        targetKind: "person",
+        event,
         subject: "",
-        minutes: null,
+        minutes,
       }),
-    ).toBe("privacy.journal.pcGrantedOpen");
-    expect(
-      accessEventKey({
-        time: null,
-        person: "alex",
-        event: "project_read",
-        subject: "neublox",
-        minutes: null,
-      }),
-    ).toBe("privacy.journal.projectRead");
-    expect(
-      accessEventKey({ time: null, person: "alex", event: "invented", subject: "", minutes: null }),
-    ).toBe("privacy.journal.unknown");
+    ).toBe(key);
   });
 });
 

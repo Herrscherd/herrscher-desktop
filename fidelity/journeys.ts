@@ -3532,7 +3532,7 @@ const journeys: Journey[] = [
       const footer = page.getByText("Ces réglages ne touchent", { exact: false }).first();
       await footer.getByRole("button", { name: "Approbations et budgets", exact: true }).click();
       await page
-        .locator('[aria-current]')
+        .locator("[aria-current]")
         .filter({ hasText: "Approbations et budgets" })
         .first()
         .waitFor();
@@ -3544,11 +3544,7 @@ const journeys: Journey[] = [
       await open(page, "ReglagesConfidentialite");
       const footer = page.getByText("Ces réglages ne touchent", { exact: false }).first();
       await footer.getByRole("button", { name: "Mes connexions", exact: true }).click();
-      await page
-        .locator('[aria-current]')
-        .filter({ hasText: "Mes connexions" })
-        .first()
-        .waitFor();
+      await page.locator("[aria-current]").filter({ hasText: "Mes connexions" }).first().waitFor();
     },
   ],
 ];

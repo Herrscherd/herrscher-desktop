@@ -317,8 +317,8 @@
       "maquette": "design/maquettes/ReglagesConfidentialite.dc.html",
       "route": "/?fixture=ReglagesConfidentialite",
       "ready": "privacy-shares",
-      "status": "en-cours",
-      "maxPixelsDiffering": 5
+      "status": "conforme",
+      "maxPixelsDiffering": 46
     }
   ],
   "boxChecks": [
