@@ -54,7 +54,7 @@ import {
 } from "./gallery";
 import { gatewayVerbs, settingsGatewayList } from "./gateways";
 import drivenPage from "./img/driven-page.png?inline";
-import { noticeReplies, noticeVerbs, quietOff, quietRead } from "./notices";
+import { noticeReplies, noticeVerbs, pastNoticesRead, quietOff, quietRead } from "./notices";
 import {
   daemonVerbs,
   healthReply,
@@ -502,6 +502,7 @@ const quietDaemon = {
   "approve granted --json": JSON.stringify({ granted: 0 }),
   "approve defaults --json": JSON.stringify(executionDefaults),
   [quietRead]: JSON.stringify(quietOff),
+  [pastNoticesRead]: "[]",
   "ui contributions --json": JSON.stringify(fleetBrands),
   "ui catalog --json": "[]",
   "ui apps list --json": "[]",

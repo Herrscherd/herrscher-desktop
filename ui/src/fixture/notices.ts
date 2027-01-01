@@ -4,6 +4,8 @@ import { verb, verbParam } from "./daemonVerbs";
 
 export const quietRead = "approve quiet --json";
 
+export const pastNoticesRead = "notice list --json";
+
 export const quietOff = {
   quiet_from: "",
   quiet_to: "",
