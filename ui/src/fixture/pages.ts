@@ -580,7 +580,6 @@ const settingsPages = {
   ReglagesRaccourcis: "shortcuts",
   ReglagesAgents: "agents",
   ReglagesModeles: "models",
-  ReglagesSkills: "skills",
   ReglagesMcp: "mcp",
   ReglagesComposants: "components",
   ReglagesSurfaces: "surfaces",

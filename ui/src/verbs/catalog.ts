@@ -149,6 +149,44 @@ export const mcpDisable = mcp.act("disable", {
   params: { name: text(), agent: text(), session: text(), default: flag() },
 });
 
+const skill = family("skill");
+
+export const skillCreate = skill.act("create", {
+  params: { owner: text(), note: text(), body: text() },
+  operands: ["name"] as const,
+});
+export const skillEdit = skill.act("edit", {
+  params: { note: text(), body: text(), expect: number() },
+  operands: ["name"] as const,
+});
+export const skillRevert = skill.act("revert", {
+  params: { to: number(true), note: text() },
+  operands: ["name"] as const,
+});
+export const skillShare = skill.act("share", {
+  params: { owner: text(true) },
+  operands: ["name"] as const,
+});
+export const skillPromote = skill.act("promote", {
+  params: { owner: text(), note: text(), as: text() },
+  operands: ["key"] as const,
+});
+export const skillImport = skill.act("import", {
+  params: { owner: text(), from: text() },
+  operands: ["name"] as const,
+});
+export const skillAccept = skill.act("accept", {
+  params: { expect: number() },
+  operands: ["name", "id"] as const,
+});
+export const skillRefuse = skill.act("refuse", {
+  params: { reason: text() },
+  operands: ["name", "id"] as const,
+});
+export const skillRepoUnfollow = skill
+  .with({ segment: "repo" })
+  .act("unfollow", { operands: ["id"] as const });
+
 export const sessionCreate = sessions.act("create", {
   params: {
     name: text(true),

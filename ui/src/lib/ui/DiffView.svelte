@@ -12,7 +12,7 @@ interface LinePick {
 interface Props {
   lines: PatchLine[];
   path?: string;
-  variant?: "plain" | "review";
+  variant?: "plain" | "excerpt" | "review";
   folded?: boolean;
   split?: boolean;
   afterLine?: Snippet<[PatchLine]>;
@@ -101,7 +101,7 @@ const pairs = $derived(splitLines(lines));
     {/key}
   </div>
 {:else}
-  <div class="diff">
+  <div class="diff" class:excerpt={variant === "excerpt"}>
     {#each lines as line, index (index)}
       <span
         class="line"
@@ -152,6 +152,37 @@ const pairs = $derived(splitLines(lines));
 
   .context {
     color: var(--tx);
+  }
+
+  .diff.excerpt {
+    flex: none;
+    padding: var(--space-8) 0;
+    line-height: 1.7;
+    background: var(--foot);
+  }
+
+  .excerpt .line {
+    padding: 0 var(--space-14);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .excerpt .added {
+    color: var(--ok-soft);
+    background: var(--diff-add-tint);
+  }
+
+  .excerpt .removed {
+    color: var(--err-soft);
+    background: var(--removed-tint);
+  }
+
+  .excerpt .hunk {
+    color: var(--di);
+  }
+
+  .excerpt .context {
+    color: var(--title);
   }
 
   .diff.review {

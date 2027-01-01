@@ -102,6 +102,15 @@ import {
   selfToolsHealth,
   worktree,
 } from "./pages";
+import {
+  emptySkillDemo,
+  readOnlySkillDemo,
+  type SkillDemo,
+  settledSkillDemo,
+  skillReplies,
+  skillVerbs,
+  unreadableSkillDemo,
+} from "./skills";
 import { worktreeSessions, worktreesReplies } from "./worktrees";
 
 interface FixtureScreenBase {
@@ -2693,6 +2702,22 @@ function memorySettingsScreen({
   };
 }
 
+function skillSettingsScreen(demo: SkillDemo = {}): FixtureScreen {
+  return {
+    kind: "section",
+    section: "skills",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
+      "commands --json": JSON.stringify(
+        demo.projected === false ? daemonVerbs : [...daemonVerbs, ...skillVerbs],
+      ),
+      "ui contributions --json": JSON.stringify(fleetBrands),
+      ...skillReplies(demo),
+    },
+  };
+}
+
 const daemonGone = { "session list --json": "" };
 
 const sessionToolWrites = Object.fromEntries(
@@ -3047,6 +3072,13 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     ...mcpSettingsScreen(mcpRegistry, mcpPlugins),
     repliesOnceReleased: daemonGone,
   },
+  ReglagesSkills: skillSettingsScreen(),
+  ReglagesSkillsVide: skillSettingsScreen(emptySkillDemo),
+  ReglagesSkillsSansProposition: skillSettingsScreen(settledSkillDemo),
+  ReglagesSkillsLectureSeule: skillSettingsScreen(readOnlySkillDemo),
+  ReglagesSkillsIllisible: skillSettingsScreen(unreadableSkillDemo),
+  ReglagesSkillsRefuse: { ...skillSettingsScreen(), refused: ["skill list --json"] },
+  ReglagesSkillsHorsLigne: { ...skillSettingsScreen(), repliesOnceReleased: daemonGone },
   ReglagesNotifications: noticeSettingsScreen(noticeReplies, noticeVerbs),
   ReglagesNotificationsHorsLigne: {
     ...noticeSettingsScreen(noticeReplies, noticeVerbs),

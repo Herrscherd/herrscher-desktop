@@ -51,7 +51,9 @@ export function parsePersons(json: string): PersonRow[] | null {
   return decodeRows(json, parsePersonRow);
 }
 
-const organisationNamesVerb = family("whoami").read("", parseOrganisationNames, { json: true });
+export const organisationNamesVerb = family("whoami").read("", parseOrganisationNames, {
+  json: true,
+});
 const organisationMembersVerb = family("org").read("members", parseMembers, {
   json: true,
   operands: ["organisation"] as const,

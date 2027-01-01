@@ -189,6 +189,11 @@ const storedValueExceptions: readonly StoredValueException[] = [
     declaration: /identity: "bot \w+#\d{4}, /,
   },
   {
+    file: join("fixture", "skills.ts"),
+    declaration:
+      /host: "white",|session: "vogt #1036",|const skillProjections = \[\s*(?:\{[^}]*color: "#[0-9a-f]{6}"[^}]*\},\s*)*\];/g,
+  },
+  {
     file: join("model", "profile.ts"),
     declaration: /export const accents = \[[^\]]*\] as const;/,
   },

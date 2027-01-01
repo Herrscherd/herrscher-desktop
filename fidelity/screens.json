@@ -265,6 +265,14 @@
       "maxPixelsDiffering": 8
     },
     {
+      "name": "ReglagesSkills",
+      "maquette": "design/maquettes/ReglagesSkills.dc.html",
+      "route": "/?fixture=ReglagesSkills",
+      "ready": "skill-weight",
+      "status": "conforme",
+      "maxPixelsDiffering": 21
+    },
+    {
       "name": "ReglagesNotifications",
       "maquette": "design/maquettes/ReglagesNotifications.dc.html",
       "route": "/?fixture=ReglagesNotifications",
@@ -366,7 +374,7 @@
     },
     {
       "name": "ReglagesSkills",
-      "route": "/?fixture=ReglagesSkills",
+      "route": "/?fixture=ReglagesSkillsSansProposition",
       "ready": "skill-meta",
       "inside": [
         {

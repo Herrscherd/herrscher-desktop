@@ -219,8 +219,13 @@ export function shownServer(
   return settling?.name ?? (selfPresent ? selfKey : (registry[0]?.name ?? ""));
 }
 
-export function compactCount(language: Language, count: number, t: Translate): string {
-  return count < exactCountCeiling
+export function compactCount(
+  language: Language,
+  count: number,
+  t: Translate,
+  exactBelow = exactCountCeiling,
+): string {
+  return count < exactBelow
     ? new Intl.NumberFormat(language).format(count)
     : t("mcp.thousands", {
         value: new Intl.NumberFormat(language, {

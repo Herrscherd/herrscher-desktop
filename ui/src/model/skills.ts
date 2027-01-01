@@ -1,11 +1,12 @@
 import type { MessageKey, Translate } from "../i18n";
 import type { ColorToken } from "../lib/ui/token";
 import { family } from "../verbs/declare";
-import { decodeJson, isRow, optionalCount, text, textList } from "./wire";
+import { decodeJson, isRow, optionalCount, type Row, text, textList } from "./wire";
 
-const learnedOrigin = "learned";
+export const learnedOrigin = "learned";
 
 export const skillOrigins = [learnedOrigin, "installed"] as const;
+const namedOrigins = [...skillOrigins, "library"] as const;
 export type SkillOrigin = (typeof skillOrigins)[number];
 
 export type SkillFilter = "all" | SkillOrigin;
@@ -26,7 +27,7 @@ export interface SkillOption {
 }
 
 export function skillOriginText(origin: string, translate: Translate): string {
-  const known = skillOrigins.find((candidate) => candidate === origin);
+  const known = namedOrigins.find((candidate) => candidate === origin);
   return known === undefined ? origin : translate(`skills.origin.${known}`);
 }
 
@@ -37,39 +38,33 @@ function agentOfLearnedKey(key: string): string {
     : "";
 }
 
-export function parseSkillList(json: string): SkillOption[] | null {
-  const decoded = decodeJson(json);
-  if (!Array.isArray(decoded)) {
+export function skillOptionOf(row: Row): SkillOption | null {
+  const name = text(row, "name");
+  if (name === "") {
     return null;
   }
-  const skills: SkillOption[] = [];
-  for (const row of decoded) {
-    if (!isRow(row)) {
-      return null;
-    }
-    const name = text(row, "name");
-    if (name === "") {
-      return null;
-    }
-    const label = text(row, "label");
-    const origin = text(row, "origin");
-    const lastSeen = text(row, "lastSeen");
-    skills.push({
-      name,
-      label: label === "" ? name : label,
-      owner: textList(row, "agents")[0] ?? agentOfLearnedKey(name),
-      origin,
-      description: text(row, "description"),
-      state: text(row, "state"),
-      approved: origin === learnedOrigin ? row.approved === true : null,
-      lastSeen: lastSeen === "" ? null : lastSeen,
-      path: text(row, "path"),
-      scope: text(row, "scope"),
-      offered: row.offered !== false,
-      sessions: optionalCount(row, "sessions"),
-    });
-  }
-  return skills;
+  const origin = text(row, "origin");
+  return {
+    name,
+    label: text(row, "label") || name,
+    owner: textList(row, "agents")[0] ?? agentOfLearnedKey(name),
+    origin,
+    description: text(row, "description"),
+    state: text(row, "state"),
+    approved: origin === learnedOrigin ? row.approved === true : null,
+    lastSeen: text(row, "lastSeen") || null,
+    path: text(row, "path"),
+    scope: text(row, "scope"),
+    offered: row.offered !== false,
+    sessions: optionalCount(row, "sessions"),
+  };
+}
+
+export function parseSkillList(json: string): SkillOption[] | null {
+  const decoded = decodeJson(json);
+  return Array.isArray(decoded) && decoded.every(isRow)
+    ? decoded.map(skillOptionOf).filter((skill) => skill !== null)
+    : null;
 }
 
 const skillStateKeys = new Map<string, MessageKey>([

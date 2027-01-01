@@ -231,13 +231,17 @@ async function settingsPageFits(page: Page, fixture: string, prefix: string, ...
       const root = document.documentElement;
       const scrollsAside = (part: Element) =>
         part.closest("table") !== null || getComputedStyle(part).overflowX === "auto";
+      const shortened = (part: Element) => {
+        const titled = part.closest("[title]");
+        return titled !== null && getComputedStyle(titled).textOverflow === "ellipsis";
+      };
       const cards = [
         ...document.querySelectorAll(selectors.map((root) => `${root}, ${root} *`).join(", ")),
       ];
       return [
         ...(root.scrollWidth > root.clientWidth ? ["la page"] : []),
         ...cards
-          .filter((card) => !scrollsAside(card))
+          .filter((card) => !scrollsAside(card) && !shortened(card))
           .filter((card) => {
             const box = card.getBoundingClientRect();
             const clipped = card.scrollWidth > card.clientWidth + 1 && card.clientWidth > 0;
@@ -2492,6 +2496,214 @@ const journeys: Journey[] = [
   [
     "la page de mémoire tient dans une fenêtre étroite",
     (page) => settingsPageFits(page, "ReglagesMemoire", "memory-"),
+  ],
+  [
+    "la proposition acceptée est celle affichée, son diff se lit comme du texte",
+    async (page) => {
+      await open(page, "ReglagesSkills");
+      await button(page, "Diff complet").click();
+      const diff = page.getByRole("dialog", { name: "Changements proposés pour rust-book" });
+      await diff.getByText(/clippy et tests suivent la même règle/).waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await diff.waitFor({ state: "detached" });
+      await sends(
+        page,
+        () => button(page, "Accepter la v15").click(),
+        "skill accept rust-book 1",
+        "--expect=14",
+      );
+      await page.getByText(/fixture: skill accept/).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "refuser une proposition demande confirmation et porte la raison",
+    async (page) => {
+      const sent = sentCommands(page, "skill refuse");
+      await open(page, "ReglagesSkills");
+      await button(page, "Refuser").click();
+      await page.getByLabel("Raison", { exact: true }).fill("trop large");
+      if (sent.length > 0) {
+        throw new Error("une proposition est refusée sans confirmation");
+      }
+      await sends(
+        page,
+        () => button(page, "Refuser la proposition").click(),
+        "skill refuse rust-book 1",
+        "--reason=trop large",
+      );
+    },
+  ],
+  [
+    "le filtre et la recherche choisissent les skills affichées et leur détail",
+    async (page) => {
+      await open(page, "ReglagesSkills");
+      const title = page.locator('[data-fid="skill-head"]');
+      await page.getByRole("radio", { name: "À moi", exact: true }).click();
+      await title.getByText("pixellab-pro").waitFor({ state: "visible" });
+      await page.getByRole("radio", { name: "Apprises", exact: true }).click();
+      await title.getByText("backfill-sans-notif").waitFor({ state: "visible" });
+      await page.getByLabel("Filtrer les skills", { exact: true }).fill("introuvable");
+      await seen(page, "Aucune skill ne correspond au filtre.");
+      await title.waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "une skill se donne à un agent, se retire et dit ce que l'agent n'hérite plus",
+    async (page) => {
+      await open(page, "ReglagesSkills");
+      const uses = page.locator('[data-fid="skill-uses"]');
+      await sends(
+        page,
+        () => uses.getByRole("switch", { name: /Rin/ }).click(),
+        "skill activate",
+        "--name=rust-book",
+        "--agent=Rin",
+        "--off",
+      );
+      await uses.getByRole("switch", { name: /Companion/ }).click();
+      await page.getByText(/Il a maintenant le sien pour cette skill/).waitFor();
+      await button(page, "4 sur 6, voir tous les agents").click();
+      await uses.getByText("Archiviste", { exact: true }).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "changer de propriétaire demande lequel et confirmation",
+    async (page) => {
+      const sent = sentCommands(page, "skill share");
+      await open(page, "ReglagesSkills");
+      await page.getByRole("radio", { name: "Projet", exact: true }).last().click();
+      await seen(page, "Tous ceux qui travaillent sur le projet choisi recevront cette skill.");
+      if (sent.length > 0) {
+        throw new Error("une skill change de propriétaire sans confirmation");
+      }
+      await sends(
+        page,
+        () => button(page, "Changer de propriétaire").click(),
+        "skill share rust-book",
+        "--owner=project:herrscher",
+      );
+    },
+  ],
+  [
+    "revenir à une version reprend celle choisie",
+    async (page) => {
+      await open(page, "ReglagesSkills");
+      await button(page, "Revenir à une version").click();
+      await sends(
+        page,
+        () => button(page, "Reprendre cette version").click(),
+        "skill revert rust-book",
+        "--to=13",
+      );
+    },
+  ],
+  [
+    "une skill trouvée sur la machine s'importe au nom choisi",
+    async (page) => {
+      await open(page, "ReglagesSkills");
+      await button(page, "Voir et importer").click();
+      await seen(page, "déjà dans la bibliothèque");
+      await sends(
+        page,
+        () => button(page, "Importer ui-polish").click(),
+        "skill import ui-polish",
+        "--from=~/.claude/skills",
+        "--owner=me",
+      );
+    },
+  ],
+  [
+    "un dépôt se montre avant d'être suivi, une adresse secrète ne part pas",
+    async (page) => {
+      const sent = sentCommands(page, "skill repo follow");
+      await open(page, "ReglagesSkills");
+      await button(page, "Brancher un dépôt").click();
+      const origin = page.getByLabel("Adresse du dépôt", { exact: true });
+      await origin.fill("https://jeton@example.com/a/b");
+      await page.getByText(/^Cette adresse contient un identifiant secret/).waitFor();
+      if (
+        (await button(page, "Voir ce qui changerait").isEnabled()) ||
+        (await origin.getAttribute("type")) !== "password"
+      ) {
+        throw new Error("une adresse secrète part ou s'affiche");
+      }
+      await origin.fill("vskstudio/outils");
+      await button(page, "Voir ce qui changerait").click();
+      await seen(page, "Aperçu, rien n’a encore changé");
+      await button(page, "Suivre le dépôt").click();
+      await seen(page, "Appliqué");
+      if (sent.length > 0) {
+        throw new Error("le suivi envoie une commande que le daemon ne connaît pas");
+      }
+    },
+  ],
+  [
+    "une nouvelle skill attend un nom et un contenu",
+    async (page) => {
+      await open(page, "ReglagesSkills");
+      await button(page, "Nouvelle skill").click();
+      await page.getByLabel("Nom", { exact: true }).fill("ma-skill");
+      if (await button(page, "Créer la skill").isEnabled()) {
+        throw new Error("une skill vide se crée");
+      }
+      await page.getByLabel("Contenu de SKILL.md", { exact: true }).fill("# Ma skill");
+      await sends(
+        page,
+        () => button(page, "Créer la skill").click(),
+        "skill create ma-skill",
+        "--owner=me",
+        "# Ma skill",
+      );
+    },
+  ],
+  [
+    "une skill livrée par un plugin ne se modifie pas et le dit",
+    async (page) => {
+      await open(page, "ReglagesSkillsLectureSeule");
+      await page.getByText(/^Cette skill arrive avec un plugin/).waitFor({ state: "visible" });
+      await button(page, "Actions sur la skill").click();
+      await button(page, "Lire la skill").waitFor({ state: "visible" });
+      if (
+        (await button(page, "Modifier").count()) > 0 ||
+        (await button(page, "Revenir à une version").count()) > 0
+      ) {
+        throw new Error("une skill en lecture seule se modifie");
+      }
+    },
+  ],
+  [
+    "une skill illisible, une bibliothèque vide et une lecture refusée se disent",
+    async (page) => {
+      await open(page, "ReglagesSkillsIllisible");
+      await seen(page, "Le daemon n’arrive pas à lire cette skill.");
+      await open(page, "ReglagesSkillsVide");
+      await seen(page, "Aucune skill dans la bibliothèque.");
+      await open(page, "ReglagesSkillsRefuse");
+      await page.getByText(/^fixture: skill list/).waitFor({ state: "visible" });
+      if (await button(page, "Importer").isEnabled()) {
+        throw new Error("une bibliothèque jamais lue s'importe");
+      }
+    },
+  ],
+  [
+    "une coupure du daemon fige la bibliothèque et garde la dernière lecture",
+    async (page) => {
+      await open(page, "ReglagesSkillsHorsLigne");
+      const accept = button(page, "Accepter la v15");
+      await accept.waitFor({ state: "visible" });
+      await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+      await seen(
+        page,
+        "Le daemon est hors ligne. La liste ci-dessous date de la dernière lecture.",
+      );
+      if ((await accept.isEnabled()) || (await button(page, "Nouvelle skill").isEnabled())) {
+        throw new Error("la bibliothèque se règle encore hors ligne");
+      }
+    },
+  ],
+  [
+    "la page des skills tient dans une fenêtre étroite",
+    (page) => settingsPageFits(page, "ReglagesSkills", "skill-"),
   ],
   [
     "la page des hôtes tient dans une fenêtre étroite",
