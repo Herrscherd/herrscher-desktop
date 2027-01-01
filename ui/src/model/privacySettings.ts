@@ -142,6 +142,7 @@ export function distinctRecipients(items: readonly SharedItem[]): number {
 export interface AccessEvent {
   time: number | null;
   person: string;
+  targetKind: "person" | "team";
   event: string;
   subject: string;
   minutes: number | null;
@@ -154,6 +155,7 @@ function parseAccessEvent(row: Row): AccessEvent | null {
     : {
         time: instant(row, "time"),
         person: text(row, "person"),
+        targetKind: text(row, "kind") === "team" ? "team" : "person",
         event,
         subject: text(row, "subject"),
         minutes: optionalCount(row, "minutes"),
@@ -171,6 +173,7 @@ export function accessEventFromCall(call: ConnectionCall): AccessEvent {
   return {
     time: call.time,
     person: call.person,
+    targetKind: "person",
     event: "connection_used",
     subject: call.connection,
     minutes: null,

@@ -3428,10 +3428,11 @@
   "privacy.shares.kind.project": "project",
   "privacy.shares.kind.connection": "connection",
   "privacy.shares.kind.team": "team",
-  "privacy.journal.sessionOpened": "{person} opened the session “{subject}”",
-  "privacy.journal.pcGranted": "{person} asked for access to my PC, granted for {minutes} min",
-  "privacy.journal.pcGrantedOpen": "{person} asked for access to my PC, granted",
-  "privacy.journal.projectRead": "{person} read the project “{subject}”",
-  "privacy.journal.connectionUsed": "{person} used {subject}",
+  "privacy.journal.sessionOpened": "{who} opened the session “{subject}”",
+  "privacy.journal.pcGranted": "{who} asked for access to my PC, granted for {minutes} min",
+  "privacy.journal.pcGrantedOpen": "{who} asked for access to my PC, granted",
+  "privacy.journal.projectRead": "{who} read the project {subject}",
+  "privacy.journal.connectionUsed": "{who} used {subject}",
+  "privacy.journal.team": "the team {name}",
   "privacy.journal.unknown": "Unknown event"
 }

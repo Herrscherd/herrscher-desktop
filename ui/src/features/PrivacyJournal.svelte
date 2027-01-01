@@ -19,9 +19,14 @@ const columns = $derived<DataColumn[]>([
   { key: "event", label: t("privacy.journal.col.event"), width: "84%" },
 ]);
 
+function who(event: AccessEvent): string {
+  const name = event.person === "" ? t("privacy.journal.someone") : event.person;
+  return event.targetKind === "team" ? t("privacy.journal.team", { name }) : name;
+}
+
 function sentence(event: AccessEvent): string {
   return t(accessEventKey(event), {
-    person: event.person === "" ? t("privacy.journal.someone") : event.person,
+    who: who(event),
     subject: event.subject,
     minutes: event.minutes ?? 0,
   });
