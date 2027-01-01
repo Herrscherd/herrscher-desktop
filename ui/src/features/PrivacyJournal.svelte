@@ -35,7 +35,7 @@ function sentence(event: AccessEvent): string {
 
 {#snippet journalCell(event: AccessEvent, key: string)}
   {#if key === "when"}
-    <Text size="md" tone="di" numeric truncate>{event.time === null ? "" : dayClock(event.time, Date.now(), language, t)}</Text>
+    <Text size="md" tone="di" truncate>{event.time === null ? "" : dayClock(event.time, Date.now(), language, t)}</Text>
   {:else}
     <Text size="md" tone="fg" truncate title={sentence(event)}>{sentence(event)}</Text>
   {/if}

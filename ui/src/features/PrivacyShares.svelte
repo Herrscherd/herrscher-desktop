@@ -86,7 +86,7 @@ function confirm(item: SharedItem) {
       {/if}
     </Stack>
   {:else if key === "since"}
-    <Text size="md" tone="di" numeric truncate title={item.since === null ? undefined : formatDateTime(language, item.since)}>{item.since === null ? "" : dayClock(item.since, Date.now(), language, t)}</Text>
+    <Text size="md" tone="di" truncate title={item.since === null ? undefined : formatDateTime(language, item.since)}>{item.since === null ? "" : dayClock(item.since, Date.now(), language, t)}</Text>
   {:else if confirming === item.id}
     <Stack direction="column" gap={1} align="end">
       <Button variant="danger" size="sm" label={t("privacy.shares.confirmNamed", { name: item.name, person: item.target.name })} disabled={removing !== null} onclick={() => confirm(item)}>{t("privacy.shares.confirm")}</Button>

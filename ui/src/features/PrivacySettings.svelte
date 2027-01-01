@@ -108,11 +108,5 @@ function openRoute(section: string) {
 
   <PrivacyRequests requests={requests.value ?? []} />
 
-  <Text size="sm" tone="di">
-    {t("privacy.footer.lead")}
-    <Button variant="ghost" size="sm" label={t("settings.nav.approvals")} onclick={() => openRoute("approvals")}>{t("settings.nav.approvals")}</Button>
-    {t("privacy.footer.middle")}
-    <Button variant="ghost" size="sm" label={t("settings.nav.connections")} onclick={() => openRoute("connections")}>{t("settings.nav.connections")}</Button>
-    {t("privacy.footer.end")}
-  </Text>
+  <Text size="sm" tone="di">{t("privacy.footer.lead")}<Button variant="plain" size="sm" label={t("settings.nav.approvals")} onclick={() => openRoute("approvals")}>{t("settings.nav.approvals")}</Button>{t("privacy.footer.middle")}<Button variant="plain" size="sm" label={t("settings.nav.connections")} onclick={() => openRoute("connections")}>{t("settings.nav.connections")}</Button>{t("privacy.footer.end")}</Text>
 </SettingsPage>

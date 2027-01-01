@@ -2781,7 +2781,10 @@ function privacySettingsScreen({
       ...pageReplies({ ...pageBasis, replies: shellReplies }),
       "health --json": healthReply(pageBasis, settingsGateways),
       "commands --json": JSON.stringify(daemonVerbs),
-      "ui contributions --json": JSON.stringify(fleetBrands),
+      "ui contributions --json": JSON.stringify([
+        ...fleetBrands,
+        brandBundle("github", githubMark),
+      ]),
       "privacy show --json": JSON.stringify(maquettePrivacySettings),
       "privacy shares --json": JSON.stringify(shares),
       "privacy journal --json": JSON.stringify(journal),
