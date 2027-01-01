@@ -199,6 +199,7 @@ export { default as GitPullRequestClosed } from "./GitPullRequestClosedGlyph.sve
 export { default as LinkGlyph } from "./LinkGlyph.svelte";
 export { default as MessageBubble } from "./MessageBubbleGlyph.svelte";
 export { default as PhoneGlyph } from "./PhoneGlyph.svelte";
+export { default as SquarePlug } from "./SquarePlugGlyph.svelte";
 export { default as Zap } from "./ZapGlyph.svelte";
 
 export const nativeIcons: Record<NativeIconName, IconGlyph> = {

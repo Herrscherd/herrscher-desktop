@@ -31,7 +31,7 @@ import { appSessionDraft, type SessionForm } from "../model/newSession";
 import type { PaletteChoice } from "../model/palette";
 import { paletteShortcutStep } from "../model/paletteShortcut";
 import { railSignals } from "../model/railSignals";
-import { nativeRoute, reviewRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
+import { agentTabOf, nativeRoute, reviewRoute, reviewScopeOf, reviewTabOf, sessionsRoute, settingsRoute, subagentsModeOf, subagentsRoute } from "../model/registry";
 import type { Registry } from "../model/registry.svelte";
 import { ScreenActions } from "../model/screenActions.svelte";
 import { SessionSurfacesState } from "../model/sessionSurfacesState.svelte";
@@ -537,6 +537,8 @@ onMount(() => {
   {:else if agentsOpen}
     <AgentsView
       {workspace}
+      opened={registry.route.params.agent ?? null}
+      openedTab={agentTabOf(registry.route)}
       onopen={(name) => {
         workspace.select(name);
         registry.open(sessionsRoute);

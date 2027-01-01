@@ -11,6 +11,7 @@ import { validateSessionRow } from "../protocol/validators";
 import { sessions } from "../verbs/families";
 import { type FollowPlace, followPlacesOf } from "./followPlace";
 import { type ChecksState, type ChecksTone, checksTone, type PullRequestState } from "./pr";
+import { type SessionMCP, sessionMCPOf } from "./sessionMcp";
 import { type SessionSurfaces, sessionSurfacesOf } from "./sessionSurfaces";
 import { decodeJson, isRow, positiveNumber, type Row, text } from "./wire";
 
@@ -94,6 +95,7 @@ export interface Session {
   previousAgentsTotal?: number;
   follows?: FollowPlace[];
   surfaces?: SessionSurfaces;
+  mcp?: SessionMCP;
 }
 
 type AnnouncedFields = Pick<
@@ -105,6 +107,7 @@ type AnnouncedFields = Pick<
   | "previousAgentsTotal"
   | "follows"
   | "surfaces"
+  | "mcp"
 >;
 
 function instant(value: string | undefined): number | null {
@@ -179,6 +182,7 @@ function announcedOf(row: Row): AnnouncedFields {
   const previousAgentsTotal = positiveNumber(row, "previousAgentsTotal");
   const follows = followPlacesOf(row);
   const surfaces = sessionSurfacesOf(row);
+  const mcp = sessionMCPOf(row);
   return {
     ...(openPullRequests === 0 ? {} : { openPullRequests }),
     ...(row.role === "review" ? { role: "review" } : {}),
@@ -187,6 +191,7 @@ function announcedOf(row: Row): AnnouncedFields {
     ...(previousAgentsTotal === 0 ? {} : { previousAgentsTotal }),
     ...(follows.length === 0 ? {} : { follows }),
     ...(surfaces === null ? {} : { surfaces }),
+    ...(mcp === null ? {} : { mcp }),
   };
 }
 

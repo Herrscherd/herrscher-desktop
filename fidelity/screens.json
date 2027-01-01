@@ -109,6 +109,15 @@
       "maxPixelsDiffering": 7
     },
     {
+      "name": "MCPSession",
+      "maquette": "design/maquettes/MCPSession.dc.html",
+      "route": "/?fixture=MCPSession",
+      "ready": "session-tools-roblox-studio",
+      "maquetteReady": "div.pop[aria-label=\"Outils MCP de la session\"]",
+      "status": "conforme",
+      "maxPixelsDiffering": 7
+    },
+    {
       "name": "MainPanneaux",
       "maquette": "design/maquettes/MainPanneaux.dc.html",
       "route": "/?fixture=MainPanneaux",
@@ -237,7 +246,7 @@
       "route": "/?fixture=ReglagesMCP",
       "ready": "mcp-detail",
       "status": "conforme",
-      "maxPixelsDiffering": 14
+      "maxPixelsDiffering": 8
     },
     {
       "name": "ReglagesNotifications",

@@ -1,14 +1,23 @@
 import { type CommandOutcome, type Failure, outcomeFailure } from "../daemon";
 import type { Language } from "../i18n";
 import { callFailure, callOf, sendCall, type VerbCall } from "../verbs/call";
-import { mcpAdd, mcpConnect, mcpDisable, mcpEnable, mcpImport, mcpRule } from "../verbs/catalog";
+import {
+  mcpAdd,
+  mcpConnect,
+  mcpDisable,
+  mcpEnable,
+  mcpImport,
+  mcpRestart,
+  mcpRule,
+} from "../verbs/catalog";
 import { type Notice, parseNotice } from "./health";
 import { loadMCPRegistry, type MCPRuleWord } from "./mcp";
 
-export interface MCPScope {
-  agent: string;
-  defaults: boolean;
-}
+export type MCPScope =
+  | { kind: "everywhere" }
+  | { kind: "defaults" }
+  | { kind: "agent"; agent: string }
+  | { kind: "session"; session: string };
 
 export interface MCPStdioDraft {
   name: string;
@@ -34,10 +43,12 @@ export function addRemoteCall(draft: MCPRemoteDraft): VerbCall {
 }
 
 export function toggleCall(name: string, disabled: boolean, scope: MCPScope): VerbCall {
-  const input =
-    scope.agent !== ""
-      ? { name, agent: scope.agent }
-      : { name, default: scope.defaults || undefined };
+  const input = {
+    name,
+    agent: scope.kind === "agent" ? scope.agent : undefined,
+    session: scope.kind === "session" ? scope.session : undefined,
+    default: scope.kind === "defaults" || undefined,
+  };
   return disabled ? callOf(mcpDisable, input) : callOf(mcpEnable, input);
 }
 
@@ -46,7 +57,7 @@ export function setDisabled(
   disabled: boolean,
   language: Language,
 ): Promise<Failure | null> {
-  return callFailure(toggleCall(name, disabled, { agent: "", defaults: false }), language);
+  return callFailure(toggleCall(name, disabled, { kind: "everywhere" }), language);
 }
 
 export function addStdioServer(draft: MCPStdioDraft, language: Language): Promise<Failure | null> {
@@ -109,6 +120,14 @@ export function connectServer(name: string, language: Language): Promise<Failure
   return callFailure(connectCall(name), language);
 }
 
+export function restartCall(name: string): VerbCall {
+  return callOf(mcpRestart, { name });
+}
+
+export function restartServer(name: string, language: Language): Promise<Failure | null> {
+  return callFailure(restartCall(name), language);
+}
+
 export function ruleCall(name: string, tool: string, rule: MCPRuleWord): VerbCall {
   return callOf(mcpRule, { name, tool, rule });
 }
@@ -123,11 +142,11 @@ export function setToolRule(
 }
 
 export function agentUseCall(name: string, available: boolean, agent: string): VerbCall {
-  return toggleCall(name, !available, { agent, defaults: false });
+  return toggleCall(name, !available, { kind: "agent", agent });
 }
 
 export function defaultUseCall(name: string, available: boolean): VerbCall {
-  return toggleCall(name, !available, { agent: "", defaults: true });
+  return toggleCall(name, !available, { kind: "defaults" });
 }
 
 export function setAgentUse(
@@ -145,4 +164,17 @@ export function setDefaultUse(
   language: Language,
 ): Promise<Failure | null> {
   return callFailure(defaultUseCall(name, available), language);
+}
+
+export function sessionUseCall(name: string, available: boolean, session: string): VerbCall {
+  return toggleCall(name, !available, { kind: "session", session });
+}
+
+export function setSessionUse(
+  name: string,
+  session: string,
+  available: boolean,
+  language: Language,
+): Promise<Failure | null> {
+  return callFailure(sessionUseCall(name, available, session), language);
 }

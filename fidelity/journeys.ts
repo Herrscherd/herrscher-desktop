@@ -1983,6 +1983,137 @@ const journeys: Journey[] = [
     },
   ],
   [
+    "la pastille MCP ouvre et ferme les outils de la session, le clavier aussi",
+    async (page) => {
+      await open(page, "MCPSession");
+      const tools = page.getByRole("dialog", { name: "Outils MCP de la session" });
+      const chip = button(page, "5 MCP, 1 à connecter");
+      await tools.waitFor({ state: "visible" });
+      await chip.click();
+      await tools.waitFor({ state: "detached" });
+      await chip.click();
+      await tools.waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await tools.waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "chaque réglage de la fenêtre des outils vaut pour cette session et part au daemon",
+    async (page) => {
+      await open(page, "MCPSessionSansDetail");
+      const github = page.getByRole("switch", { name: "GitHub", exact: true });
+      await github.click();
+      await seen(page, "coupé pour cette session");
+      await button(page, "4 MCP, 1 à connecter").waitFor({ state: "visible" });
+      await github.click();
+      await button(page, "5 MCP, 1 à connecter").waitFor({ state: "visible" });
+      await sends(
+        page,
+        () => button(page, "Se connecter à Google Agenda").click(),
+        "mcp connect --name=google-calendar",
+      );
+      await sends(
+        page,
+        () => button(page, "Relancer Playwright").click(),
+        "mcp restart --name=playwright",
+      );
+    },
+  ],
+  [
+    "une coupure refusée laisse le serveur allumé dans les outils de la session",
+    async (page) => {
+      await open(page, "MCPSession");
+      const github = page.getByRole("switch", { name: "GitHub", exact: true });
+      await sends(page, () => github.click(), "mcp disable --name=github --session=hr-286");
+      await page.getByText(/fixture: mcp disable/).waitFor({ state: "visible" });
+      if (!(await github.isChecked())) {
+        throw new Error("une coupure refusée est montrée comme faite");
+      }
+    },
+  ],
+  [
+    "le bandeau des outils lance la connexion du serveur voulu par l'agent",
+    async (page) => {
+      await open(page, "MCPSession");
+      await seen(
+        page,
+        "Claude a voulu lire ton agenda. Connecte Google Agenda, le tour reprend tout seul.",
+      );
+      await sends(
+        page,
+        () => button(page, "Se connecter").click(),
+        "mcp connect --name=google-calendar",
+      );
+    },
+  ],
+  [
+    "les outils de herrscher ne se coupent pas pour une session, et la fenêtre le dit",
+    async (page) => {
+      const sent = sentCommands(page, "mcp disable");
+      await open(page, "MCPSession");
+      const own = page.getByRole("switch", { name: "herrscher", exact: true });
+      await own.click();
+      await page.getByText(/commande pour couper ses propres outils/).waitFor();
+      if (!(await own.isChecked()) || sent.length > 0) {
+        throw new Error(`une coupure impossible est annoncée ou envoyée : ${sent.join(", ")}`);
+      }
+    },
+  ],
+  [
+    "les liens de la fenêtre des outils mènent au réglage d'où viennent les serveurs",
+    async (page) => {
+      const list = page.locator(mcpListArea);
+      for (const link of ["Gérer les serveurs", "changer les serveurs prévus"]) {
+        await open(page, "MCPSession");
+        await button(page, link).click();
+        await list.waitFor({ state: "visible" });
+      }
+      await open(page, "MCPSessionAgent");
+      await seen(page, "Companion : les serveurs choisis pour cet agent");
+      await button(page, "changer les serveurs prévus").click();
+      await page.getByRole("heading", { name: "Companion" }).first().waitFor({ state: "visible" });
+      await page.getByRole("tab", { name: /Outils/, selected: true }).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "hors ligne, les outils de la session restent lisibles et ne se règlent plus",
+    async (page) => {
+      await open(page, "MCPSessionHorsLigne");
+      const github = page.getByRole("switch", { name: "GitHub", exact: true });
+      await github.waitFor({ state: "visible" });
+      await page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+      await page.getByText(/Ce qui suit date de la dernière lecture/).waitFor({ state: "visible" });
+      if ((await github.isEnabled()) || (await button(page, "Se connecter").isEnabled())) {
+        throw new Error("un outil de la session se règle encore hors ligne");
+      }
+    },
+  ],
+  [
+    "la fenêtre des outils et la barre de contexte tiennent dans une fenêtre étroite",
+    async (page) => {
+      for (const [width, height] of [
+        [360, 800],
+        [720, 800],
+        [1440, 480],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await open(page, "MCPSession");
+        const box = await page.locator('[data-fid="session-tools"]').boundingBox();
+        const gauge = await page.getByText("contexte 41 %", { exact: true }).boundingBox();
+        if (box === null || gauge === null) {
+          throw new Error(`la fenêtre ou la jauge manque à ${width} px`);
+        }
+        const right = Math.max(box.x + box.width, gauge.x + gauge.width);
+        if (box.y < 0 || box.x < 0 || right > width) {
+          throw new Error(`la fenêtre ou la jauge déborde à ${width} x ${height} px`);
+        }
+        const manage = button(page, "Gérer les serveurs");
+        await manage.scrollIntoViewIfNeeded();
+        await manage.click({ trial: true });
+      }
+    },
+  ],
+  [
     "la relance, les heures calmes et le son se règlent depuis la page Notifications",
     async (page) => {
       await open(page, "ReglagesNotifications");

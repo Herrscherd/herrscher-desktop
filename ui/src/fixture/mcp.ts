@@ -141,6 +141,13 @@ export const mcpRegistry = [
   },
 ];
 
+const agentlessServers = new Set(["github", "google-calendar", "playwright", "roblox-studio"]);
+
+export const agentlessRegistry = mcpRegistry.map((server) => ({
+  ...server,
+  default_use: agentlessServers.has(server.name),
+}));
+
 const agentServers: Record<string, readonly string[]> = {
   Companion: ["github", "google-calendar", "google-drive"],
   Rin: ["github", "google-drive"],

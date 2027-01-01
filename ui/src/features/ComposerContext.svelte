@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import { useLocale } from "../i18n/context";
 import { Bot, Icon, Progress, Spacer, Stack, Text } from "../lib/ui";
 import { isLive, type ThreadRow } from "../model/threads";
@@ -8,9 +9,10 @@ interface Props {
   rows: ThreadRow[];
   contextRatio: number | null;
   asThreads?: boolean;
+  tools?: Snippet | undefined;
 }
 
-let { rows, contextRatio, asThreads = false }: Props = $props();
+let { rows, contextRatio, asThreads = false, tools = undefined }: Props = $props();
 
 const { t } = useLocale();
 const live = $derived(rows.filter((row) => isLive(row.state)));
@@ -33,8 +35,8 @@ const summary = $derived(
 );
 </script>
 
-{#if live.length > 0 || contextRatio !== null}
-  <Stack direction="row" align="center" gap={2} height="var(--space-30)" paddingCss="0 var(--space-4) var(--space-6)">
+{#if live.length > 0 || contextRatio !== null || tools !== undefined}
+  <Stack direction="row" align="center" gap={2} narrowWrap={tools !== undefined} minHeight="var(--space-30)" paddingCss="0 var(--space-4) var(--space-6)">
     {#if live.length > 0}
       <Stack direction="row" align="center" gapCss="var(--space-4)" minWidthCss="max-content">
         <Icon glyph={Bot} size={13} tone="agent-soft" />
@@ -44,6 +46,7 @@ const summary = $derived(
     {:else}
       <Spacer />
     {/if}
+    {@render tools?.()}
     {#if contextRatio !== null}
       <Text size="sm" tone="di" numeric wrap="nowrap">{contextLabel}</Text>
       <Progress value={contextRatio} label={contextLabel} fill="info" decorative />

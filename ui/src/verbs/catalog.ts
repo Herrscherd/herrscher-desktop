@@ -138,14 +138,15 @@ export const mcpImport = mcp.act("import", {
   params: { from: text(true), "trust-tracked": flag() },
 });
 export const mcpConnect = mcp.act("connect", { params: { name: text() } });
+export const mcpRestart = mcp.act("restart", { params: { name: text() } });
 export const mcpRule = mcp.act("rule", {
   params: { name: text(), tool: text(), rule: text() },
 });
 export const mcpEnable = mcp.act("enable", {
-  params: { name: text(), agent: text(), default: flag() },
+  params: { name: text(), agent: text(), session: text(), default: flag() },
 });
 export const mcpDisable = mcp.act("disable", {
-  params: { name: text(), agent: text(), default: flag() },
+  params: { name: text(), agent: text(), session: text(), default: flag() },
 });
 
 export const sessionCreate = sessions.act("create", {
