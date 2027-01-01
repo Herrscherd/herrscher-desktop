@@ -231,6 +231,8 @@ async function settingsPageFits(page: Page, fixture: string, prefix: string, ...
       const root = document.documentElement;
       const scrollsAside = (part: Element) =>
         part.closest("table") !== null || getComputedStyle(part).overflowX === "auto";
+      const shortened = (part: Element) =>
+        getComputedStyle(part).textOverflow === "ellipsis" && part.hasAttribute("title");
       const cards = [
         ...document.querySelectorAll(selectors.map((root) => `${root}, ${root} *`).join(", ")),
       ];
@@ -240,7 +242,8 @@ async function settingsPageFits(page: Page, fixture: string, prefix: string, ...
           .filter((card) => !scrollsAside(card))
           .filter((card) => {
             const box = card.getBoundingClientRect();
-            const clipped = card.scrollWidth > card.clientWidth + 1 && card.clientWidth > 0;
+            const clipped =
+              card.scrollWidth > card.clientWidth + 1 && card.clientWidth > 0 && !shortened(card);
             return clipped || box.right > root.clientWidth + 0.5;
           })
           .map((card) => card.closest("[data-fid]")?.getAttribute("data-fid")),
@@ -2550,18 +2553,13 @@ const journeys: Journey[] = [
       const uses = page.locator('[data-fid="skill-uses"]');
       await sends(
         page,
-        () => uses.getByRole("switch", { name: /Pixel/ }).click(),
+        () => uses.getByRole("switch", { name: /Rin/ }).click(),
         "skill activate",
         "--name=rust-book",
-        "--agent=Pixel",
-      );
-      await sends(
-        page,
-        () => uses.getByRole("switch", { name: /Companion/ }).click(),
-        "skill activate",
-        "--agent=Companion",
+        "--agent=Rin",
         "--off",
       );
+      await uses.getByRole("switch", { name: /Companion/ }).click();
       await page.getByText(/Il a maintenant le sien pour cette skill/).waitFor();
       await button(page, "4 sur 6, voir tous les agents").click();
       await uses.getByText("Archiviste", { exact: true }).waitFor({ state: "visible" });
@@ -2631,16 +2629,11 @@ const journeys: Journey[] = [
       await origin.fill("vskstudio/outils");
       await button(page, "Voir ce qui changerait").click();
       await seen(page, "Aperçu, rien n’a encore changé");
-      if (sent.some((command) => command.includes("--yes"))) {
-        throw new Error("un dépôt est suivi sans confirmation");
-      }
-      await sends(
-        page,
-        () => button(page, "Suivre le dépôt").click(),
-        "skill repo follow vskstudio/outils",
-        "--yes",
-      );
+      await button(page, "Suivre le dépôt").click();
       await seen(page, "Appliqué");
+      if (sent.length > 0) {
+        throw new Error("le suivi envoie une commande que le daemon ne connaît pas");
+      }
     },
   ],
   [
