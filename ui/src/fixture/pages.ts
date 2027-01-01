@@ -418,12 +418,6 @@ const connectionIds = [
   { id: "github", type: "github", owner: "owner", source: "connector", default: true },
 ];
 
-const memoryHits = [
-  "projects/protocole-client\t[project]\tLe protocole client reste neutre",
-  "agents/Rin/schema\t[agent]\tColonnes nullables à surveiller dans le protocole",
-  "decisions/verbes\t[decision]\tUn verbe du protocole a un seul propriétaire",
-].join("\n");
-
 const dashboardApp = {
   revision: "r1",
   app: {
@@ -539,7 +533,6 @@ export function pageReplies(basis: PageBasis): Replies {
     "config get --key=stablePrefix.enabled": "false",
     "config get --key=outboundFileMaxMB": "25",
     "env get --key=TERMINAL_LEARN": "TERMINAL_LEARN=true",
-    "memory search --text=protocole": memoryHits,
     "ui apps list --json": JSON.stringify([
       { id: "suivi-des-ventes", revision: "r4", served: false },
       { id: "tableau-de-bord", revision: "r1", served: true },
@@ -582,7 +575,6 @@ const settingsPages = {
   ReglagesModeles: "models",
   ReglagesSkills: "skills",
   ReglagesMcp: "mcp",
-  ReglagesMemoire: "memory",
   ReglagesComposants: "components",
   ReglagesSurfaces: "surfaces",
   ReglagesPlanification: "schedules",

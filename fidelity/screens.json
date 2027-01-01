@@ -249,6 +249,14 @@
       "maxPixelsDiffering": 13
     },
     {
+      "name": "ReglagesMemoire",
+      "maquette": "design/maquettes/ReglagesMemoire.dc.html",
+      "route": "/?fixture=ReglagesMemoire",
+      "ready": "memory-skills",
+      "status": "conforme",
+      "maxPixelsDiffering": 6
+    },
+    {
       "name": "ReglagesMCP",
       "maquette": "design/maquettes/ReglagesMCP.dc.html",
       "route": "/?fixture=ReglagesMCP",
@@ -347,6 +355,14 @@
       ],
       "untruncated": ["hosts-table"],
       "oneLine": ["hosts-table"]
+    },
+    {
+      "name": "ReglagesMemoire",
+      "route": "/?fixture=ReglagesMemoire",
+      "ready": "memory-table",
+      "inside": [],
+      "untruncated": ["memory-recall"],
+      "oneLine": []
     },
     {
       "name": "ReglagesSkills",

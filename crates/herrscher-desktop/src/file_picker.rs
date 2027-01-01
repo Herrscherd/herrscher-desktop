@@ -18,6 +18,7 @@ struct Filter {
 pub(crate) struct FilePicker {
     title: Option<String>,
     filter: Option<Filter>,
+    file_name: Option<String>,
 }
 
 impl FilePicker {
@@ -36,6 +37,21 @@ impl FilePicker {
             }),
             ..self
         }
+    }
+
+    pub(crate) fn named(self, file_name: &str) -> Self {
+        Self {
+            file_name: Some(file_name.to_owned()),
+            ..self
+        }
+    }
+
+    pub(crate) async fn pick_destination(
+        self,
+        parent: &Window,
+    ) -> Result<Option<PathBuf>, PickerGone> {
+        let picked = self.open(parent, AsyncFileDialog::save_file).await?;
+        Ok(picked.map(PathBuf::from))
     }
 
     pub(crate) async fn pick_one(self, parent: &Window) -> Result<Option<PathBuf>, PickerGone> {
@@ -78,6 +94,9 @@ impl FilePicker {
         }
         if let Some(filter) = self.filter {
             dialog = dialog.add_filter(filter.name, &filter.patterns);
+        }
+        if let Some(file_name) = self.file_name {
+            dialog = dialog.set_file_name(file_name);
         }
         dialog
     }

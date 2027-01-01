@@ -10,7 +10,7 @@ interface Props extends Fidable {
   placeholder: string;
   width?: number;
   height?: string;
-  iconSize?: 13 | 14;
+  iconSize?: 12 | 13 | 14;
   bare?: boolean;
   hint?: Snippet;
   ref?: HTMLInputElement | null;

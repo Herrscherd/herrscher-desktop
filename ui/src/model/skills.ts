@@ -1,7 +1,7 @@
 import type { MessageKey, Translate } from "../i18n";
 import type { ColorToken } from "../lib/ui/token";
 import { family } from "../verbs/declare";
-import { decodeJson, isRow, text, textList } from "./wire";
+import { decodeJson, isRow, optionalCount, text, textList } from "./wire";
 
 const learnedOrigin = "learned";
 
@@ -22,6 +22,7 @@ export interface SkillOption {
   path: string;
   scope: string;
   offered: boolean;
+  sessions: number | null;
 }
 
 export function skillOriginText(origin: string, translate: Translate): string {
@@ -65,6 +66,7 @@ export function parseSkillList(json: string): SkillOption[] | null {
       path: text(row, "path"),
       scope: text(row, "scope"),
       offered: row.offered !== false,
+      sessions: optionalCount(row, "sessions"),
     });
   }
   return skills;

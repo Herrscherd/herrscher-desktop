@@ -4,6 +4,7 @@ import type {
   Failure as BridgeFailure,
   FailureCode as BridgeFailureCode,
   CommandReply,
+  TextExportCode,
 } from "./bridge/commands";
 import { commands, tauriEvents } from "./bridge/commands";
 import { fixtureRequested, loadFixture } from "./fixture/gate";
@@ -30,7 +31,8 @@ type InterfaceFailureCode =
   | "command_refused"
   | "bridge_rejected"
   | "session_row_dropped"
-  | AvatarFileCode;
+  | AvatarFileCode
+  | TextExportCode;
 
 export type FailureCode = BridgeFailureCode | InterfaceFailureCode;
 

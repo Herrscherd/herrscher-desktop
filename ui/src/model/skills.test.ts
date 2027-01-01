@@ -26,6 +26,7 @@ const library: SkillOption[] = [
     lastSeen: null,
     path: "",
     offered: true,
+    sessions: null,
   },
   {
     name: "ui-polish",
@@ -39,6 +40,7 @@ const library: SkillOption[] = [
     lastSeen: null,
     path: "/skills/ui-polish",
     offered: true,
+    sessions: null,
   },
 ];
 
@@ -57,6 +59,7 @@ describe("parseSkillList", () => {
           lastSeen: "2026-12-01T10:00:00Z",
           path: "/s",
           offered: true,
+          sessions: null,
         },
       ]),
     );
@@ -73,6 +76,7 @@ describe("parseSkillList", () => {
         lastSeen: "2026-12-01T10:00:00Z",
         path: "/s",
         offered: true,
+        sessions: null,
       },
     ]);
   });
@@ -142,6 +146,7 @@ describe("parseSkillList", () => {
         lastSeen: "2026-12-01",
         path: "",
         offered: true,
+        sessions: null,
       },
       {
         name: "worktree-pr",
@@ -155,6 +160,7 @@ describe("parseSkillList", () => {
         lastSeen: null,
         path: "",
         offered: true,
+        sessions: null,
       },
     ]);
   });
@@ -185,6 +191,7 @@ describe("parseSkillList", () => {
         lastSeen: null,
         path: "",
         offered: true,
+        sessions: null,
       },
     ]);
     expect(parseSkillList('[{"origin":"learned"}]')).toBeNull();
@@ -275,6 +282,7 @@ function learnedSkill(name: string, approved: boolean): SkillOption {
     lastSeen: null,
     path: "",
     offered: true,
+    sessions: null,
   };
 }
 
