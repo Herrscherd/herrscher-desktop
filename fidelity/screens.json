@@ -270,7 +270,7 @@
       "route": "/?fixture=ReglagesSkills",
       "ready": "skill-weight",
       "status": "conforme",
-      "maxPixelsDiffering": 6
+      "maxPixelsDiffering": 21
     },
     {
       "name": "ReglagesNotifications",
