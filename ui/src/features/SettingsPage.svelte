@@ -25,7 +25,7 @@ let { title, description = undefined, actions = undefined, introFid = undefined,
       {/if}
     </Stack>
     {#if actions}
-      <Stack direction="row" align="center" gapCss={tight ? "var(--space-16)" : "var(--space-8)"} minWidthCss="max-content">{@render actions()}</Stack>
+      <Stack direction="row" align="center" gapCss={tight ? "var(--space-16)" : "var(--space-8)"} wrap>{@render actions()}</Stack>
     {/if}
   </Stack>
   {@render children()}
