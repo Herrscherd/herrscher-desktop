@@ -83,8 +83,8 @@ async function leave(repo: SkillRepo) {
       <Notice lead={t("skills.repo.failed", { reason: failureText(board.repos.failure, t) })} />
     {:else if board.repos.value.length > 0}
       <Stack direction="column">
-        {#each board.repos.value as repo (repo.id || repo.origin)}
-          <Stack direction="column" gap={2} paddingCss="var(--space-8) 0" divided fid="skill-repo-row">
+        {#each board.repos.value as repo, index (repo.id || repo.origin)}
+          <Stack direction="column" gap={2} paddingCss="var(--space-8) 0" divided={index > 0} fid="skill-repo-row">
             <Stack direction="row" gap={2} align="center" wrap>
               <Stack direction="column" grow basisCss="var(--size-200)">
                 <Text size="md" tone="fg" truncate title={shownOrigin(repo.origin)}>{shownOrigin(repo.origin)}</Text>
