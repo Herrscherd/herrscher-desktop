@@ -42,7 +42,7 @@ function remove(domain: string) {
     {#each domains as domain (domain)}
       <Popover open={openMenu === domain} label={t("surfaces.domains.menu", { domain })} width={180} align="end" onclose={() => { openMenu = null; }}>
         {#snippet trigger()}
-          <Button variant="plain" size="sm" disabled={disabled || adding} onclick={() => { openMenu = openMenu === domain ? null : domain; }}>
+          <Button variant="ghost" size="sm" disabled={disabled || adding} onclick={() => { openMenu = openMenu === domain ? null : domain; }}>
             <Text size="xs" mono tone="mu">{domain}</Text>
           </Button>
         {/snippet}
