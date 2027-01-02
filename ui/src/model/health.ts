@@ -55,6 +55,10 @@ export interface BackendFacts {
   enabled?: boolean;
   signedOut?: true;
   waitingSession?: string;
+  address?: string;
+  keyVariable?: string;
+  subscriptions?: string[];
+  loginSite?: string;
 }
 
 export interface HealthCheck extends BackendFacts {
@@ -171,6 +175,10 @@ function backendFactsOf(value: Row): BackendFacts {
   const backend = isRow(value.backend) ? value.backend : {};
   const cli = cliOf(backend.cli);
   const waitingSession = text(backend, "waiting_session");
+  const address = text(backend, "address");
+  const keyVariable = text(backend, "key_env");
+  const subscriptions = textList(backend, "subscriptions");
+  const loginSite = text(backend, "login_site");
   return {
     ...(maker === "" ? {} : { maker }),
     ...(access === null ? {} : { access }),
@@ -178,6 +186,10 @@ function backendFactsOf(value: Row): BackendFacts {
     ...(typeof backend.enabled === "boolean" ? { enabled: backend.enabled } : {}),
     ...(text(backend, "login") === signedOutLogin ? { signedOut: true } : {}),
     ...(waitingSession === "" ? {} : { waitingSession }),
+    ...(address === "" ? {} : { address }),
+    ...(keyVariable === "" ? {} : { keyVariable }),
+    ...(subscriptions.length === 0 ? {} : { subscriptions }),
+    ...(loginSite === "" ? {} : { loginSite }),
   };
 }
 

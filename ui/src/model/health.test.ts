@@ -214,9 +214,31 @@ describe("what the daemon knows of a provider's command line tool", () => {
     });
   });
 
+  it("reads how a provider is reached and which accounts it takes", () => {
+    expect(
+      factsOf(
+        '{"address":"localhost:11434","key_env":"TOOL_KEY","subscriptions":["Pro","Max"],"login_site":"tool.example"}',
+      ),
+    ).toMatchObject({
+      address: "localhost:11434",
+      keyVariable: "TOOL_KEY",
+      subscriptions: ["Pro", "Max"],
+      loginSite: "tool.example",
+    });
+  });
+
   it("says nothing of what the daemon left out", () => {
     const check = factsOf('{"login":"connected"}');
-    for (const fact of ["cli", "enabled", "signedOut", "waitingSession"]) {
+    for (const fact of [
+      "cli",
+      "enabled",
+      "signedOut",
+      "waitingSession",
+      "address",
+      "keyVariable",
+      "subscriptions",
+      "loginSite",
+    ]) {
       expect(check).not.toHaveProperty(fact);
     }
   });

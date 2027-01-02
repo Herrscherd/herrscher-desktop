@@ -1,13 +1,16 @@
+import type { MessageKey, Translate } from "../i18n";
 import type { FlagStorage } from "./focus";
 import { checkReady, type HealthCheck, type HealthGroup, type HealthSnapshot } from "./health";
 import { vendorHealthGroup } from "./vendors";
 
-export const firstRunSteps = ["daemon", "providers", "project"] as const;
+export const firstRunSteps = ["daemon", "providers", "gateways", "forge", "project"] as const;
 export type FirstRunStep = (typeof firstRunSteps)[number];
 
-const stepGroups: Partial<Record<FirstRunStep, readonly HealthGroup[]>> = {
-  providers: [vendorHealthGroup],
-};
+const connectionGroups = {
+  providers: vendorHealthGroup,
+  gateways: "gateways",
+  forge: "forge",
+} as const satisfies Partial<Record<FirstRunStep, HealthGroup>>;
 
 const daemonGroup: HealthGroup = "core";
 const daemonName = "daemon";
@@ -49,12 +52,58 @@ export function neighbourStep(step: FirstRunStep, delta: -1 | 1): FirstRunStep {
   return firstRunSteps[next] ?? step;
 }
 
-export function checksForStep(snapshot: HealthSnapshot, step: FirstRunStep): HealthCheck[] {
-  const groups = stepGroups[step];
-  if (groups === undefined) {
-    return [];
+export function forgeChecks(snapshot: HealthSnapshot): HealthCheck[] {
+  return snapshot.checks.filter((check) => check.group === connectionGroups.forge);
+}
+
+function stepDone(
+  step: FirstRunStep,
+  snapshot: HealthSnapshot | null,
+  projectCount: number,
+): boolean {
+  if (step === "project") {
+    return projectCount > 0;
   }
-  return snapshot.checks.filter((check) => groups.includes(check.group));
+  if (step === "daemon") {
+    return snapshot !== null;
+  }
+  const group = connectionGroups[step];
+  return (
+    snapshot?.checks.some((check) => check.group === group && checkReady(check.state)) ?? false
+  );
+}
+
+export type StepState = "done" | "current" | "todo";
+
+export function stepState(
+  step: FirstRunStep,
+  current: FirstRunStep,
+  snapshot: HealthSnapshot | null,
+  projectCount: number,
+): StepState {
+  if (step === current) {
+    return "current";
+  }
+  return stepDone(step, snapshot, projectCount) ? "done" : "todo";
+}
+
+const stepHintKeys: Record<FirstRunStep, MessageKey> = {
+  daemon: "firstRun.hints.daemon",
+  providers: "firstRun.hints.providers",
+  gateways: "firstRun.hints.gateways",
+  forge: "firstRun.hints.forge",
+  project: "firstRun.hints.project",
+};
+
+export function stepHint(
+  step: FirstRunStep,
+  snapshot: HealthSnapshot | null,
+  t: Translate,
+): string {
+  const version = snapshot?.daemon.version ?? "";
+  return step === "daemon" && version !== ""
+    ? t("firstRun.hints.daemon.running", { version })
+    : t(stepHintKeys[step]);
 }
 
 export function interfaceChecks(snapshot: HealthSnapshot): HealthCheck[] {
@@ -66,12 +115,6 @@ export function daemonCheck(snapshot: HealthSnapshot): HealthCheck | null {
     snapshot.checks.find((check) => check.group === daemonGroup && check.name === daemonName) ??
     null
   );
-}
-
-export interface StateCounts {
-  detected: number;
-  pending: number;
-  off: number;
 }
 
 const interactiveTags = new Set(["BUTTON", "INPUT", "SELECT", "TEXTAREA", "A"]);
@@ -91,12 +134,4 @@ export function continuesOnEnter(focus: FocusProbe | null): boolean {
     return false;
   }
   return focus.closest(interactiveRoles) === null;
-}
-
-export function stateCounts(checks: readonly HealthCheck[]): StateCounts {
-  return {
-    detected: checks.filter((check) => checkReady(check.state)).length,
-    pending: checks.filter((check) => check.state === "degraded" || check.state === "down").length,
-    off: checks.filter((check) => check.state === "off").length,
-  };
 }
