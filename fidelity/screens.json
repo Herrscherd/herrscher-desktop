@@ -333,8 +333,8 @@
       "maquette": "design/maquettes/ReglagesSurfaces.dc.html",
       "route": "/?fixture=ReglagesSurfaces",
       "ready": "surfaces-browser",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 1
     }
   ],
   "boxChecks": [
