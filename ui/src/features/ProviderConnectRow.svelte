@@ -52,8 +52,8 @@ function journalOf(install: ProviderInstall): JournalLine[] {
 }
 </script>
 
-<Stack {divided} fid={`connect-${card.name}`}>
-  <Stack direction="row" align="center" gapCss="var(--space-12)" paddingCss="var(--space-10) var(--space-14)" narrowWrap>
+<Stack {divided}>
+  <Stack direction="row" align="center" gapCss="var(--space-12)" paddingCss="var(--space-10) var(--space-14)" narrowWrap fid={`connect-${card.name}`}>
     <LogoTile size={30}><BrandMark name={card.name} size="sm" /></LogoTile>
     <Stack grow basisCss="0" minWidthCss="var(--space-120)">
       <Text weight={500} tone="fg">{name}</Text>

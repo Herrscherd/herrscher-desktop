@@ -104,7 +104,7 @@ function closeDialog() {
   <DashedNote>{t("firstRun.none.providers")}</DashedNote>
 {:else}
   <Card bare clip label={t("firstRun.steps.providers")} fid="firstrun-providers">
-    <Stack direction="row" align="center" gapCss="var(--space-8)" height="var(--size-34)" paddingCss="0 var(--space-14)" fid="connect-head">
+    <Stack direction="row" align="center" height="var(--size-34)" paddingCss="0 var(--space-14)">
       <Stack grow minWidthCss="0">
         <Text size="xs" weight={500} tone="di" role="status" truncate>{countsText(connectionCounts(rows), t)}</Text>
       </Stack>

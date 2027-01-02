@@ -5,12 +5,13 @@ import { Check } from "./icons";
 interface Props {
   state: "done" | "current" | "todo";
   number: number;
+  fid?: string;
 }
 
-let { state, number }: Props = $props();
+let { state, number, fid = undefined }: Props = $props();
 </script>
 
-<span class="mark" data-state={state}>
+<span class="mark" data-state={state} data-fid={fid}>
   {#if state === "done"}
     <Icon glyph={Check} size={12} strokeWidth={2.5} />
   {:else}
@@ -29,14 +30,14 @@ let { state, number }: Props = $props();
     justify-content: center;
     font-size: var(--fs-11);
     font-weight: 600;
-    line-height: 1;
+    line-height: 1.45;
     color: var(--di);
     box-shadow: inset 0 0 0 1px var(--line2);
   }
 
   .mark[data-state="done"] {
     color: var(--sage);
-    background: color-mix(in srgb, var(--sage) 14%, transparent);
+    background: var(--sage-tint);
     box-shadow: none;
   }
 

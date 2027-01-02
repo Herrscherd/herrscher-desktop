@@ -16,7 +16,7 @@ let { step, snapshot, projectCount, onpick }: Props = $props();
 const { t } = useLocale();
 </script>
 
-<Sidebar label={t("firstRun.label")} headPadding="0 var(--space-14)" fill fid="firstrun-side">
+<Sidebar label={t("firstRun.label")} headPadding="0 var(--space-14)" fill>
   {#snippet header()}
     <Text fontSize="var(--fs-13-5)" weight={600} tone="fg">{t("firstRun.brand")}</Text>
     {#if snapshot !== null}
@@ -29,8 +29,8 @@ const { t } = useLocale();
     {#each firstRunSteps as item, index (item)}
       {@const state = stepState(item, step, snapshot, projectCount)}
       <ListItem active={item === step} flush roomy onclick={() => onpick(item)}>
-        <Stack direction="row" gapCss="var(--space-12)" align="center" fid={`firstrun-step-${item}`}>
-          <StepMark {state} number={index + 1} />
+        <Stack direction="row" gapCss="var(--space-12)" align="center">
+          <StepMark {state} number={index + 1} fid={`firstrun-step-${item}`} />
           <Stack grow minWidthCss="0">
             <Text size="md" weight={500} tone={state === "todo" ? "mu" : "fg"}>{t(`firstRun.steps.${item}`)}</Text>
             <Text size="caption" tone="di">{stepHint(item, snapshot, t)}</Text>
@@ -40,7 +40,7 @@ const { t } = useLocale();
     {/each}
   </Stack>
   <Stack paddingCss="0 var(--space-10) var(--space-12)">
-    <Card column paddingCss="var(--space-10) var(--space-12)" gapCss="var(--space-4)" fid="firstrun-private">
+    <Card column paddingCss="var(--space-10) var(--space-12)" gapCss="var(--space-4)">
       <Stack direction="row" align="center" gapCss="var(--space-8)">
         <Icon glyph={Lock} size={13} strokeTone="mu" />
         <Text size="sm" weight={500} tone="fg">{t("firstRun.private.title")}</Text>

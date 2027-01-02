@@ -335,6 +335,14 @@
       "ready": "surfaces-browser",
       "status": "conforme",
       "maxPixelsDiffering": 1
+    },
+    {
+      "name": "Connexion",
+      "maquette": "design/maquettes/Connexion.dc.html",
+      "route": "/?fixture=Connexion",
+      "ready": "firstrun-providers",
+      "status": "conforme",
+      "maxPixelsDiffering": 12
     }
   ],
   "boxChecks": [

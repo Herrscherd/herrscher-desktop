@@ -74,8 +74,8 @@ function onWindowKeydown(event: KeyboardEvent) {
 {/if}
 
 <Pane label={t("firstRun.label")}>
-  <Stage width={680} top={44} gap={18} fid="firstrun-stage">
-    <Stack gapCss="var(--space-4)" fid="firstrun-head">
+  <Stage width={680} top={44} gap={18}>
+    <Stack gapCss="var(--space-4)">
       <Text size="sm" tone="di">{t("firstRun.stepOf", { step: stepNumber, total: firstRunSteps.length })}</Text>
       <Text as="h1" size="title" weight={600} tone="fg">{t(`firstRun.titles.${wording}`)}</Text>
       <Text as="p" size="md" tone="mu">{t(`firstRun.leads.${wording}`)}</Text>
