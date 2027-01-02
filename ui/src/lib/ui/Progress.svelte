@@ -1,6 +1,6 @@
 <script lang="ts">
 interface Props {
-  value: number;
+  value: number | null;
   label: string;
   width?: number;
   fill?: "auto" | "quiet" | "info" | "mu";
@@ -19,16 +19,20 @@ let {
   fluid = false,
 }: Props = $props();
 
-const clamped = $derived(Math.min(1, Math.max(0, value)));
+const clamped = $derived(Math.min(1, Math.max(0, value ?? 0)));
 const pressure = $derived(clamped >= 0.9 ? "err" : clamped >= 0.7 ? "warn" : null);
 const percent = $derived(Math.round(clamped * 100));
 const restTones = { auto: "pri", quiet: "mu" } as const;
 const tone = $derived(fill === "auto" || fill === "quiet" ? (pressure ?? restTones[fill]) : fill);
 </script>
 
+{#snippet bar()}
+  <span class="fill" class:unmeasured={value === null} data-variant={tone} style:width={value === null ? undefined : `${percent}%`}></span>
+{/snippet}
+
 {#if decorative}
   <span class="progress" class:grow class:fluid aria-hidden="true" style:width={grow ? undefined : `${width}px`}>
-    <span class="fill" data-variant={tone} style:width="{percent}%"></span>
+    {@render bar()}
   </span>
 {:else}
   <span
@@ -39,10 +43,10 @@ const tone = $derived(fill === "auto" || fill === "quiet" ? (pressure ?? restTon
     aria-label={label}
     aria-valuemin={0}
     aria-valuemax={100}
-    aria-valuenow={percent}
+    aria-valuenow={value === null ? undefined : percent}
     style:width={grow ? undefined : `${width}px`}
   >
-    <span class="fill" data-variant={tone} style:width="{percent}%"></span>
+    {@render bar()}
   </span>
 {/if}
 
@@ -73,6 +77,25 @@ const tone = $derived(fill === "auto" || fill === "quiet" ? (pressure ?? restTon
     height: 100%;
     border-radius: 2px;
     background: var(--pri);
+  }
+
+  .fill.unmeasured {
+    width: 30%;
+    animation: sweep 1.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes sweep {
+    to {
+      transform: translateX(233%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fill.unmeasured {
+      width: 100%;
+      opacity: 0.45;
+      animation: none;
+    }
   }
 
   .fill[data-variant="warn"] {

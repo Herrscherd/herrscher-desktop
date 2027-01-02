@@ -1,6 +1,7 @@
 import { getContext, setContext } from "svelte";
 import type { AgentValues } from "./agentFields";
 import type { AgentTab } from "./agentTabs";
+import type { FirstRunStep } from "./firstRun";
 import type { Place } from "./navigation.svelte";
 import type { SessionForm } from "./newSession";
 import type { PanelSurface } from "./surfaceLayout";
@@ -18,6 +19,7 @@ export interface AgentFormSeed {
 }
 
 export interface FixtureOverlay {
+  firstRunStep?: FirstRunStep;
   newSession?: boolean;
   palette?: { query: string };
   branch?: boolean;

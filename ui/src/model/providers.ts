@@ -217,6 +217,7 @@ export interface ProviderSources {
 
 function backendFactsOf(check: HealthCheck): BackendFacts {
   const { maker, access, cli, enabled, signedOut, waitingSession } = check;
+  const { address, keyVariable, subscriptions, loginSite } = check;
   return {
     ...(maker === undefined ? {} : { maker }),
     ...(access === undefined ? {} : { access }),
@@ -224,6 +225,10 @@ function backendFactsOf(check: HealthCheck): BackendFacts {
     ...(enabled === undefined ? {} : { enabled }),
     ...(signedOut === undefined ? {} : { signedOut }),
     ...(waitingSession === undefined ? {} : { waitingSession }),
+    ...(address === undefined ? {} : { address }),
+    ...(keyVariable === undefined ? {} : { keyVariable }),
+    ...(subscriptions === undefined ? {} : { subscriptions }),
+    ...(loginSite === undefined ? {} : { loginSite }),
   };
 }
 

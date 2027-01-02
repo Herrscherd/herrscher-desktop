@@ -9,10 +9,11 @@ import type { ProviderDialogState } from "./providerDialog";
 interface Props {
   card: ProviderCard;
   urgent?: boolean;
+  disabled?: boolean;
   onopen: (dialog: ProviderDialogState) => void;
 }
 
-let { card, urgent = false, onopen }: Props = $props();
+let { card, urgent = false, disabled = false, onopen }: Props = $props();
 
 const { t } = useLocale();
 const setup = $derived(providerSetup(card));
@@ -26,6 +27,7 @@ const icons = { install: Download, key: KeyRound, login: undefined } as const;
     size="sm"
     icon={icons[setup.kind]}
     iconSize={13}
+    {disabled}
     label={`${label}, ${identityLabel(card)}`}
     onclick={() => onopen({ kind: "setup", card, setup })}
   >{label}</Button>

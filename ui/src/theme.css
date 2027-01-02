@@ -113,6 +113,7 @@
   --pri-wash: light-dark(rgba(59, 82, 217, 0.08), rgba(77, 101, 242, 0.1));
   --pri-line: light-dark(rgba(59, 82, 217, 0.25), rgba(77, 101, 242, 0.25));
   --sage: light-dark(#03684c, #34d399);
+  --sage-tint: light-dark(rgba(3, 104, 76, 0.14), rgba(52, 211, 153, 0.14));
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
   --popover-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
   --scrim: light-dark(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.55));
@@ -120,6 +121,8 @@
   --font: Inter, system-ui, sans-serif;
   --choice-fill: light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.03));
   --choice-edge: light-dark(rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.4));
+  --pick-fill: light-dark(rgba(59, 82, 217, 0.06), rgba(77, 101, 242, 0.07));
+  --pick-edge: light-dark(rgba(59, 82, 217, 0.6), rgba(77, 101, 242, 0.6));
   --swatch-ink: #0a0a0a;
   --swatch-font: 600 9px / 1 var(--font);
   --swatch-size: 22px;
@@ -226,6 +229,7 @@
   --lh-16-25: 16.25px;
   --lh-16-675: 16.675px;
   --lh-17-4: 17.4px;
+  --lh-17-6: 17.6px;
   --lh-18: 18px;
   --lh-18-125: 18.125px;
   --lh-19: 19px;

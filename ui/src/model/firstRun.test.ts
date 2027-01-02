@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
 import {
-  checksForStep,
+  continuesOnEnter,
   daemonCheck,
+  type FirstRunStep,
   firstRunSteps,
+  forgeChecks,
   hasSeenFirstRun,
   interfaceChecks,
   markFirstRunSeen,
   neighbourStep,
-  searchChecks,
   shouldOpenFirstRun,
-  stateCounts,
+  stepHint,
+  stepState,
 } from "./firstRun";
 import type { FlagStorage } from "./focus";
 import type { HealthCheck, HealthSnapshot } from "./health";
@@ -91,41 +94,54 @@ describe("first-run flag", () => {
 });
 
 describe("steps", () => {
-  it("lists the three steps in order", () => {
-    expect(firstRunSteps).toEqual(["daemon", "providers", "project"]);
-  });
-
   it("moves to a neighbour step and stops at both ends", () => {
     expect(neighbourStep("daemon", -1)).toBe("daemon");
     expect(neighbourStep("daemon", 1)).toBe("providers");
+    expect(neighbourStep("providers", 1)).toBe("gateways");
     expect(neighbourStep("project", 1)).toBe("project");
-    expect(neighbourStep("project", -1)).toBe("providers");
+    expect(neighbourStep("project", -1)).toBe("forge");
   });
 
-  it("shows only backends on the providers step", () => {
-    expect(checksForStep(snapshot, "providers").map((item) => item.name)).toEqual([
-      "claude",
-      "codex",
-      "grok",
-      "gemini",
-    ]);
+  function statesOn(current: FirstRunStep, read: HealthSnapshot | null, projectCount = 0) {
+    return firstRunSteps.map((step) => stepState(step, current, read, projectCount));
+  }
+
+  const connected: HealthSnapshot = {
+    ...snapshot,
+    checks: [
+      check({ name: "claude" }),
+      check({ group: "gateways", name: "discord" }),
+      check({ group: "forge", name: "github" }),
+    ],
+  };
+
+  it("checks a step once its connection works, wherever the reader stands", () => {
+    expect(statesOn("daemon", connected, 1)).toEqual(["current", "done", "done", "done", "done"]);
+    expect(statesOn("project", connected, 1)).toEqual(["done", "done", "done", "done", "current"]);
   });
 
-  it("keeps the plugin checks off the providers step", () => {
-    const withPlugin: HealthSnapshot = {
+  it("leaves a skipped step without a check", () => {
+    const signedOut: HealthSnapshot = {
       ...snapshot,
-      checks: [...snapshot.checks, check({ group: "plugins", name: "discord" })],
+      checks: connected.checks.map((known) => ({ ...known, state: "off" as const })),
     };
-    expect(checksForStep(withPlugin, "providers").map((item) => item.name)).toEqual([
-      "claude",
-      "codex",
-      "grok",
-      "gemini",
-    ]);
+    expect(statesOn("project", signedOut)).toEqual(["done", "todo", "todo", "todo", "current"]);
   });
 
-  it("shows no check on the project step", () => {
-    expect(checksForStep(snapshot, "project")).toEqual([]);
+  it("checks nothing while the daemon has not answered", () => {
+    expect(statesOn("providers", null)).toEqual(["todo", "current", "todo", "todo", "todo"]);
+  });
+
+  it("names the running daemon and its version, and no version it does not know", () => {
+    const t = translator("fr");
+    const unversioned = { ...snapshot, daemon: { ...snapshot.daemon, version: "" } };
+    expect(stepHint("daemon", snapshot, t)).toBe("herrscherd v1 en route, local");
+    expect(stepHint("daemon", unversioned, t)).toBe("Le processus local et son socket");
+    expect(stepHint("daemon", null, t)).toBe("Le processus local et son socket");
+  });
+
+  it("keeps the forge checks for the forge step", () => {
+    expect(forgeChecks(connected).map((known) => known.name)).toEqual(["github"]);
   });
 
   it("finds the daemon check of the core group", () => {
@@ -155,17 +171,36 @@ describe("steps", () => {
   });
 });
 
-describe("search and counts", () => {
-  it("matches a name or an account, without case or accent", () => {
-    expect(searchChecks(snapshot.checks, "WORK").map((item) => item.name)).toEqual(["claude"]);
-    expect(searchChecks(snapshot.checks, "  codex ").map((item) => item.name)).toEqual(["codex"]);
+describe("enter key", () => {
+  function focus(tagName: string, role: string | null = null, editable = false) {
+    return {
+      tagName,
+      isContentEditable: editable,
+      closest: (selector: string) => (role !== null && selector.includes(`"${role}"`) ? {} : null),
+    };
+  }
+
+  it("continues when nothing is focused", () => {
+    expect(continuesOnEnter(null)).toBe(true);
   });
 
-  it("keeps every row for an empty query", () => {
-    expect(searchChecks(snapshot.checks, "   ")).toHaveLength(snapshot.checks.length);
+  it("continues from a plain element", () => {
+    expect(continuesOnEnter(focus("DIV"))).toBe(true);
   });
 
-  it("counts the rows by the state they show", () => {
-    expect(stateCounts(snapshot.checks)).toEqual({ detected: 2, pending: 2, off: 1 });
+  it("leaves Enter to a field, a button or a link", () => {
+    expect(continuesOnEnter(focus("INPUT"))).toBe(false);
+    expect(continuesOnEnter(focus("BUTTON"))).toBe(false);
+    expect(continuesOnEnter(focus("A"))).toBe(false);
+  });
+
+  it("leaves Enter to an open dialog, menu or switch", () => {
+    expect(continuesOnEnter(focus("DIV", "dialog"))).toBe(false);
+    expect(continuesOnEnter(focus("DIV", "menu"))).toBe(false);
+    expect(continuesOnEnter(focus("SPAN", "switch"))).toBe(false);
+  });
+
+  it("leaves Enter to an editable area", () => {
+    expect(continuesOnEnter(focus("DIV", null, true))).toBe(false);
   });
 });

@@ -83,6 +83,7 @@ let pinned = $state<ReadonlySet<string>>(readNames(nameSetStorage(), pinnedStora
 let viewportWidth = $state(window.innerWidth);
 const platform = globalThis.navigator?.platform ?? "";
 const firstRunOpen = $derived(registry.isRouteActive(nativeRoute("firstRun")));
+const firstRunShown = $derived(firstRunOpen && workspace.everOnline);
 const fleetOpen = $derived(registry.isRouteActive(nativeRoute("fleet")));
 const agentsOpen = $derived(registry.isRouteActive(nativeRoute("agents")));
 const reviewOpen = $derived(registry.isRouteActive(nativeRoute("review")));
@@ -233,6 +234,11 @@ function openNewSession() {
 function openNewSessionFromFirstRun() {
   markFirstRunSeen(firstRunStorage());
   openNewSession();
+}
+
+function openSettingsFromFirstRun(section: "passerelles" | "forges") {
+  markFirstRunSeen(firstRunStorage());
+  registry.open(settingsRoute(section));
 }
 
 async function createAppSession() {
@@ -485,7 +491,7 @@ onMount(() => {
 <ShellColumn>
 {#snippet children()}
 <Frame>
-  {#if !settingsOpen}
+  {#if !settingsOpen && !firstRunShown}
     <AppRail {registry} {signals} firstRunEnabled={workspace.online} {picker} oncreateapp={createAppSession} />
   {/if}
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
@@ -504,7 +510,12 @@ onMount(() => {
       <Connecting starting={workspace.connection.state === "starting"} />
     </Pane>
   {:else if firstRunOpen}
-    <FirstRun {workspace} onclose={closeFirstRun} onnewsession={openNewSessionFromFirstRun} />
+    <FirstRun
+      {workspace}
+      onclose={closeFirstRun}
+      onnewsession={openNewSessionFromFirstRun}
+      onsettings={openSettingsFromFirstRun}
+    />
   {:else if fleetOpen}
     {@render sessionsPane()}
     <FleetView

@@ -367,4 +367,9 @@ describe("learnedSkillsAwaitingApproval", () => {
     const installedFlagged: SkillOption = { ...learnedSkill("x", false), origin: "installed" };
     expect(learnedSkillsAwaitingApproval([installedFlagged])).toEqual([]);
   });
+
+  it("never lists an archived learned skill, even one not approved", () => {
+    const archived: SkillOption = { ...learnedSkill("x", false), state: "archived" };
+    expect(learnedSkillsAwaitingApproval([archived])).toEqual([]);
+  });
 });
