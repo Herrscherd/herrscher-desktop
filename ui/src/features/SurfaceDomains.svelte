@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, IconButton, Plus, Popover, Stack, Text, TextField } from "../lib/ui";
+import { Button, Chip, IconButton, Plus, Popover, Stack, Text, TextField } from "../lib/ui";
 import { patternRefusal } from "../model/surfaceSettings";
 
 interface Props {
@@ -42,8 +42,8 @@ function remove(domain: string) {
     {#each domains as domain (domain)}
       <Popover open={openMenu === domain} label={t("surfaces.domains.menu", { domain })} width={180} align="end" onclose={() => { openMenu = null; }}>
         {#snippet trigger()}
-          <Button variant="ghost" size="sm" disabled={disabled || adding} onclick={() => { openMenu = openMenu === domain ? null : domain; }}>
-            <Text size="xs" mono tone="mu">{domain}</Text>
+          <Button variant="plain" size="sm" disabled={disabled || adding} onclick={() => { openMenu = openMenu === domain ? null : domain; }}>
+            <Chip mono>{domain}</Chip>
           </Button>
         {/snippet}
         <Stack direction="column" paddingCss="var(--space-8)">

@@ -1,22 +1,29 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Card, Globe, Icon, Segmented, Select, SettingRow, Switch, Terminal } from "../lib/ui";
-import { loadSurfaceSettings } from "../model/creation";
+import { Card, Globe, Icon, PhoneGlyph, Segmented, Select, SettingRow, Switch, Terminal } from "../lib/ui";
+import { loadSurfaceDevices, loadSurfaceSettings } from "../model/creation";
 import { daemonResource } from "../model/daemonResource.svelte";
+import { formatDuration } from "../model/duration";
 import { failureText } from "../model/failure";
 import { SettingsWrite } from "../model/settingsWrite.svelte";
 import {
+  type BrowserSurface,
+  backgroundChoices,
   type DriveMode,
+  deviceAddCall,
   domainAddCall,
   domainRemoveCall,
+  engineChoices,
   type SurfaceChange,
-  type SurfaceSettings,
+  shellChoices,
   surfaceSetCall,
+  type TerminalSurface,
 } from "../model/surfaceSettings";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 import SettingsPage from "./SettingsPage.svelte";
 import SettingsSection from "./SettingsSection.svelte";
+import SurfaceDevices from "./SurfaceDevices.svelte";
 import SurfaceDomains from "./SurfaceDomains.svelte";
 import type { SettingsPageProps } from "./settingsPageProps";
 
@@ -29,14 +36,15 @@ let { daemonOnline }: Props = $props();
 const { language, t } = useLocale();
 const online = { online: () => daemonOnline };
 const settings = daemonResource(() => loadSurfaceSettings(language), online);
+const devices = daemonResource(() => loadSurfaceDevices(language), online);
 
 const write = new SettingsWrite(() => settings.reload());
+const deviceWrite = new SettingsWrite(() => devices.reload());
 let refused = $state<{ field: SurfaceChange["field"]; text: string } | null>(null);
 let revision = $state(0);
 let domainProblem = $state<string | null>(null);
+let deviceProblem = $state<{ id: string; text: string } | null>(null);
 const busy = $derived(write.busy !== null);
-
-const backgroundOptions = [0, 60, 120, 300, 600];
 
 function problemOf(field: SurfaceChange["field"]): string | undefined {
   return refused?.field === field ? refused.text : undefined;
@@ -69,6 +77,19 @@ async function removeDomain(pattern: string) {
   }
 }
 
+function busyDeviceId(): string | null {
+  const key = deviceWrite.busy;
+  return key?.startsWith("device:") ? key.slice("device:".length) : null;
+}
+
+async function addDevice(id: string) {
+  deviceProblem = null;
+  const added = await deviceWrite.run(`device:${id}`, () => callFailure(deviceAddCall(id), language));
+  if (!added && deviceWrite.failure !== null) {
+    deviceProblem = { id, text: failureText(deviceWrite.failure, t) };
+  }
+}
+
 function driveOptions() {
   const modes: DriveMode[] = ["ask", "always", "never"];
   const labels: Record<DriveMode, string> = {
@@ -80,28 +101,35 @@ function driveOptions() {
 }
 
 function backgroundLabel(seconds: number): string {
-  return seconds === 0 ? t("surfaces.background.never") : t("surfaces.background.after", { minutes: seconds / 60 });
+  return seconds === 0
+    ? t("surfaces.background.never")
+    : t("surfaces.background.after", { duration: formatDuration(seconds, language, t) });
 }
 
 function groupsOf(options: { value: string; label: string }[]) {
   return [{ label: null, options }];
 }
 
-function engineGroups(current: SurfaceSettings) {
-  return groupsOf(current.browser.engines.map((engine) => ({ value: engine.id, label: engine.name })));
+function engineGroups(browser: BrowserSurface) {
+  return groupsOf(engineChoices(browser).map((engine) => ({ value: engine.id, label: engine.name })));
 }
 
-function shellGroups(current: SurfaceSettings) {
-  return groupsOf(current.terminal.shells.map((shell) => ({ value: shell, label: shell })));
+function shellGroups(terminal: TerminalSurface) {
+  return groupsOf(shellChoices(terminal).map((shell) => ({ value: shell, label: shell })));
 }
 
-function backgroundGroups() {
-  return groupsOf(backgroundOptions.map((seconds) => ({ value: String(seconds), label: backgroundLabel(seconds) })));
+function backgroundGroups(terminal: TerminalSurface) {
+  return groupsOf(
+    backgroundChoices(terminal.backgroundAfterSeconds).map((seconds) => ({
+      value: String(seconds),
+      label: backgroundLabel(seconds),
+    })),
+  );
 }
 </script>
 
 <SettingsPage title={t("settings.nav.surfaces")} description={t("surfaces.description")}>
-  <DaemonSection resource={settings} loadingKey="surfaces.unknown" offlineKey="surfaces.unknown">
+  <DaemonSection resource={settings} loadingKey="surfaces.settings.loading" offlineKey="surfaces.settings.unknown">
     {#snippet content(current)}
       {#key revision}
         <SettingsSection title={t("surfaces.browser.title")}>
@@ -112,7 +140,7 @@ function backgroundGroups() {
             {#if current.browser.engine !== null}
               <SettingRow wrap title={t("surfaces.engine.title")} description={t("surfaces.engine.description")} problem={problemOf("engine")} problemId="surface-engine-problem">
                 {#snippet control()}
-                  <Select label={t("surfaces.engine.title")} width="var(--size-230)" groups={engineGroups(current)} disabled={!daemonOnline || busy} bind:value={() => current.browser.engine ?? "", (value: string) => void change({ field: "engine", value })} />
+                  <Select framed label={t("surfaces.engine.title")} width="var(--size-240)" groups={engineGroups(current.browser)} disabled={!daemonOnline || busy} bind:value={() => current.browser.engine ?? "", (value: string) => void change({ field: "engine", value })} />
                 {/snippet}
               </SettingRow>
             {/if}
@@ -146,7 +174,7 @@ function backgroundGroups() {
             {#if current.terminal.shell !== null}
               <SettingRow wrap title={t("surfaces.shell.title")} description={t("surfaces.shell.description")} problem={problemOf("shell")} problemId="surface-shell-problem">
                 {#snippet control()}
-                  <Select label={t("surfaces.shell.title")} mono width="var(--size-140)" groups={shellGroups(current)} disabled={!daemonOnline || busy} bind:value={() => current.terminal.shell ?? "", (value: string) => void change({ field: "shell", value })} />
+                  <Select framed label={t("surfaces.shell.title")} mono width="var(--size-140)" groups={shellGroups(current.terminal)} disabled={!daemonOnline || busy} bind:value={() => current.terminal.shell ?? "", (value: string) => void change({ field: "shell", value })} />
                 {/snippet}
               </SettingRow>
             {/if}
@@ -160,13 +188,26 @@ function backgroundGroups() {
             {#if current.terminal.backgroundAfterSeconds !== null}
               <SettingRow wrap divided title={t("surfaces.background.title")} description={t("surfaces.background.description")} problem={problemOf("backgroundAfter")} problemId="surface-background-problem">
                 {#snippet control()}
-                  <Select label={t("surfaces.background.title")} width="var(--size-210)" groups={backgroundGroups()} disabled={!daemonOnline || busy} bind:value={() => String(current.terminal.backgroundAfterSeconds ?? 0), (value: string) => void change({ field: "backgroundAfter", value: Number(value) })} />
+                  <Select framed label={t("surfaces.background.title")} width="var(--size-210)" groups={backgroundGroups(current.terminal)} disabled={!daemonOnline || busy} bind:value={() => String(current.terminal.backgroundAfterSeconds ?? 0), (value: string) => void change({ field: "backgroundAfter", value: Number(value) })} />
                 {/snippet}
               </SettingRow>
             {/if}
           </Card>
         </SettingsSection>
       {/key}
+    {/snippet}
+  </DaemonSection>
+
+  <DaemonSection resource={devices} loadingKey="surfaces.devices.loading" offlineKey="surfaces.devices.unknown">
+    {#snippet content(list)}
+      <SettingsSection title={t("surfaces.devices.title")}>
+        {#snippet mark()}
+          <Icon glyph={PhoneGlyph} size={13} tone="mu" />
+        {/snippet}
+        <Card fid="surfaces-devices" bare clip>
+          <SurfaceDevices devices={list} busyId={busyDeviceId()} disabled={!daemonOnline} problemOf={(id) => (deviceProblem?.id === id ? deviceProblem.text : undefined)} onadd={(id) => void addDevice(id)} />
+        </Card>
+      </SettingsSection>
     {/snippet}
   </DaemonSection>
 </SettingsPage>
