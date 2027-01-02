@@ -324,5 +324,7 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
 
 export function isTurnRunning(transcript: Transcript): boolean {
   const last = transcript.entries.at(-1);
-  return last !== undefined && !(last.kind === "assistant" && last.done);
+  return (
+    transcript.pausedAt === null && last !== undefined && !(last.kind === "assistant" && last.done)
+  );
 }

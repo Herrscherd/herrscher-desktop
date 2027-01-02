@@ -169,7 +169,7 @@ function dateTimeText(instant: number): string {
               {#if usage.costCap > 0}
                 <Stack direction="row" align="center">
                   <Text size="sm" tone={costCapped ? "err-soft" : "tx"} numeric width="100%">
-                    {t("panel.costOf", { cost: formatDollars(usage.cost), cap: formatDollars(usage.costCap) })}
+                    {t("panel.costOf", { cost: formatDollars(usage.cost, { cents: costCapped }), cap: formatDollars(usage.costCap) })}
                   </Text>
                   <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill={costCapped ? "ci-failed" : "mu"} />
                 </Stack>

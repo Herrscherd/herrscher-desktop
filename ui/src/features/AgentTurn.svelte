@@ -227,8 +227,7 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
             onclick={() => toggleRun(run.key)}
           >
             {#if folded.look.placesKey !== undefined && places.length > 0}
-              {t(folded.look.placesKey, { count: folded.count })}
-              <ToolPlaces paths={places} />
+              <ToolPlaces lead={t(folded.look.placesKey, { count: folded.count })} paths={places} />
             {:else}
               {t(foldedKey(folded, threadCountAfter(item.key)), { count: folded.count })}
               {#if folded.look.names}

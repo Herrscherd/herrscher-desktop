@@ -398,6 +398,12 @@ describe("a turn stopped by the daemon", () => {
     expect(fold([prompt, paused]).pausedAt).toBe(7000);
   });
 
+  it("no longer counts as running until it is resumed", () => {
+    expect(isTurnRunning(fold([prompt]))).toBe(true);
+    expect(isTurnRunning(fold([prompt, paused]))).toBe(false);
+    expect(isTurnRunning(fold([prompt, paused, { ...prompt, seq: 3 }]))).toBe(true);
+  });
+
   it.each([
     ["a new prompt", { ...prompt, seq: 3 }],
     ["a new step", { t: "status", text: "Read a.go", seq: 3 }],

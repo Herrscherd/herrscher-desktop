@@ -52,7 +52,7 @@ const textInset = "calc(var(--space-44) + var(--space-11))";
 const { language, t } = useLocale();
 const engineName = shortVendorNames();
 const amounts = $derived(
-  spend === null ? null : { cost: formatDollars(spend.cost), cap: formatDollars(spend.cap) },
+  spend === null ? null : { cost: formatDollars(spend.cost, { cents: true }), cap: formatDollars(spend.cap) },
 );
 const body = $derived(
   [

@@ -107,6 +107,14 @@
       "maxPixelsDiffering": 4
     },
     {
+      "name": "EtatErreur",
+      "maquette": "design/maquettes/EtatErreur.dc.html",
+      "route": "/?fixture=EtatErreur",
+      "ready": "session-memory",
+      "status": "conforme",
+      "maxPixelsDiffering": 0
+    },
+    {
       "name": "MainHote",
       "maquette": "design/maquettes/MainHote.dc.html",
       "route": "/?fixture=MainHote",

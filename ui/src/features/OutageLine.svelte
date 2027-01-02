@@ -29,7 +29,7 @@ const sentence = $derived(
 </script>
 
 <Stack direction="row" align="center" gap={2} minHeight="var(--size-26)" paddingCss="0 var(--space-2)">
-  <Icon glyph={Timer} size={13} tone="mu" />
+  <Icon glyph={Timer} size={13} tone="di" />
   <Text size="sm" tone="di" truncate grow>
     <NamedSentence parts={sentence}>
       {#snippet named(suffix)}<Superscript>{suffix}</Superscript>{/snippet}

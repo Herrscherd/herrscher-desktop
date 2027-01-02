@@ -29,6 +29,7 @@ let { size = "md", tone = undefined, truncate = false, title = undefined, childr
   }
 
   .code.truncate {
+    line-height: normal;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

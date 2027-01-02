@@ -1157,7 +1157,9 @@ describe("Workspace during a running turn", () => {
       }
     };
     await openCappedSession();
-    workspace.waiting.messages = [{ id: "m1", text: "Et le test" }];
+    workspace.waiting.messages = [
+      { id: "m1", text: "Et le test", preview: "Et le test", attachments: 0 },
+    ];
     await workspace.raiseCostCap();
     expect(commandCalls("set-budget")).toHaveLength(1);
     expect(sentTexts()).toEqual([]);
