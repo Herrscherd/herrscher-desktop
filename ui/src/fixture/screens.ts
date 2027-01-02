@@ -2890,6 +2890,24 @@ const maquetteSurfaceSettings = {
   },
 };
 
+const maquetteSurfaceDevices = [
+  {
+    id: "pixel9",
+    name: "Pixel 9",
+    kind: "phone",
+    state: "paired",
+    transport: "adb",
+    capabilities: ["captures", "input"],
+  },
+  {
+    id: "android-emulator",
+    name: "Émulateur Android",
+    kind: "emulator",
+    state: "available",
+    host: "build1",
+  },
+];
+
 function surfacesSettingsScreen(): FixtureScreen {
   return {
     kind: "section",
@@ -2899,6 +2917,7 @@ function surfacesSettingsScreen(): FixtureScreen {
       "health --json": healthReply(pageBasis, settingsGateways),
       "commands --json": JSON.stringify(daemonVerbs),
       "surface settings --json": JSON.stringify(maquetteSurfaceSettings),
+      "surface device list --json": JSON.stringify(maquetteSurfaceDevices),
     },
   };
 }

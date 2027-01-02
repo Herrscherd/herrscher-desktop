@@ -31,6 +31,21 @@ export interface SurfaceSettings {
   terminal: TerminalSurface;
 }
 
+export const deviceKinds = ["phone", "emulator"] as const;
+export const deviceStates = ["paired", "available", "offline"] as const;
+export type DeviceKind = (typeof deviceKinds)[number];
+export type DeviceState = (typeof deviceStates)[number];
+
+export interface SurfaceDevice {
+  id: string;
+  name: string;
+  kind: DeviceKind;
+  state: DeviceState;
+  transport: string | null;
+  host: string | null;
+  capabilities: string[];
+}
+
 export type SurfaceChange =
   | { field: "engine"; value: string }
   | { field: "drive"; value: DriveMode }
@@ -96,12 +111,51 @@ export function parseSurfaceSettings(json: string): SurfaceSettings | null {
   };
 }
 
+function parseDevice(item: unknown): SurfaceDevice[] {
+  if (!isRow(item)) {
+    return [];
+  }
+  const id = text(item, "id");
+  const kind = oneOf(text(item, "kind"), deviceKinds);
+  const state = oneOf(text(item, "state"), deviceStates);
+  if (id === "" || kind === null || state === null) {
+    return [];
+  }
+  return [
+    {
+      id,
+      name: text(item, "name") || id,
+      kind,
+      state,
+      transport: optionalText(item, "transport"),
+      host: optionalText(item, "host"),
+      capabilities: textList(item, "capabilities"),
+    },
+  ];
+}
+
+export function parseSurfaceDevices(json: string): SurfaceDevice[] | null {
+  const decoded = decodeJson(json);
+  return Array.isArray(decoded) ? decoded.flatMap(parseDevice) : null;
+}
+
 const surfaceFamily = family("surface");
 const domainFamily = family("surface domain");
+const deviceFamily = family("surface device");
 
 export const surfaceSettingsVerb = surfaceFamily.read("settings", parseSurfaceSettings, {
   json: true,
 });
+
+export const surfaceDevicesVerb = deviceFamily.read("list", parseSurfaceDevices, {
+  json: true,
+});
+
+const deviceAddVerb = deviceFamily.act("add", { params: { id: textParam(true) } });
+
+export function deviceAddCall(id: string): VerbCall {
+  return callOf(deviceAddVerb, { id });
+}
 
 const surfaceSetVerb = surfaceFamily.act("set", {
   params: {
@@ -150,4 +204,29 @@ export function patternRefusal(pattern: string, domains: readonly string[]): Pat
     return "empty";
   }
   return domains.includes(trimmed) ? "known" : null;
+}
+
+export const defaultBackgroundSeconds = [0, 60, 120, 300, 600];
+
+export function engineChoices(browser: BrowserSurface): BrowserEngine[] {
+  const current = browser.engine;
+  if (current === null || browser.engines.some((engine) => engine.id === current)) {
+    return browser.engines;
+  }
+  return [...browser.engines, { id: current, name: current }];
+}
+
+export function shellChoices(terminal: TerminalSurface): string[] {
+  const current = terminal.shell;
+  if (current === null || terminal.shells.includes(current)) {
+    return terminal.shells;
+  }
+  return [...terminal.shells, current];
+}
+
+export function backgroundChoices(current: number | null): number[] {
+  if (current === null || defaultBackgroundSeconds.includes(current)) {
+    return defaultBackgroundSeconds;
+  }
+  return [...defaultBackgroundSeconds, current].sort((first, second) => first - second);
 }

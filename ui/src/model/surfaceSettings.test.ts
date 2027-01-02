@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { argvOfCall } from "../verbs/call";
 import {
+  backgroundChoices,
+  deviceAddCall,
   domainAddCall,
   domainRemoveCall,
+  engineChoices,
+  parseSurfaceDevices,
   parseSurfaceSettings,
   patternRefusal,
+  shellChoices,
   surfaceSetCall,
 } from "./surfaceSettings";
 
@@ -110,5 +115,96 @@ describe("domaines", () => {
     expect(patternRefusal("   ", ["localhost"])).toBe("empty");
     expect(patternRefusal(" localhost ", ["localhost"])).toBe("known");
     expect(patternRefusal("exemple.fr", ["localhost"])).toBeNull();
+  });
+});
+
+describe("appareils", () => {
+  it("lit chaque appareil valide et écarte ceux sans identifiant ou sans état connu", () => {
+    const devices = parseSurfaceDevices(
+      JSON.stringify([
+        {
+          id: "pixel9",
+          name: "Pixel 9",
+          kind: "phone",
+          state: "paired",
+          transport: "adb",
+          capabilities: ["captures", "input"],
+        },
+        {
+          id: "android-emulator",
+          name: "Émulateur Android",
+          kind: "emulator",
+          state: "available",
+          host: "build1",
+        },
+        { id: "sans-etat", name: "Sans état", kind: "phone", state: "unknown" },
+        { name: "Sans identifiant", kind: "phone", state: "paired" },
+      ]),
+    );
+    expect(devices).toEqual([
+      {
+        id: "pixel9",
+        name: "Pixel 9",
+        kind: "phone",
+        state: "paired",
+        transport: "adb",
+        host: null,
+        capabilities: ["captures", "input"],
+      },
+      {
+        id: "android-emulator",
+        name: "Émulateur Android",
+        kind: "emulator",
+        state: "available",
+        transport: null,
+        host: "build1",
+        capabilities: [],
+      },
+    ]);
+  });
+
+  it("refuse une réponse qui n'est pas une liste", () => {
+    expect(parseSurfaceDevices('{"devices":[]}')).toBeNull();
+    expect(parseSurfaceDevices("pas du json")).toBeNull();
+  });
+
+  it("ajoute un appareil par son identifiant", () => {
+    expect(argvOfCall(deviceAddCall("android-emulator"))).toEqual([
+      "surface",
+      "device",
+      "add",
+      "--id=android-emulator",
+    ]);
+  });
+});
+
+describe("choix conservés quand le démon ne les liste pas", () => {
+  it("garde le moteur courant même absent de la liste", () => {
+    const browser = {
+      engine: "firefox",
+      engines: [{ id: "chromium", name: "Chromium" }],
+      drive: null,
+      domains: [],
+      captures: null,
+    };
+    expect(engineChoices(browser).map((engine) => engine.id)).toEqual(["chromium", "firefox"]);
+    expect(engineChoices({ ...browser, engine: "chromium" })).toEqual(browser.engines);
+  });
+
+  it("garde le shell courant même absent de la liste", () => {
+    const terminal = {
+      shell: "fish",
+      shells: ["zsh", "bash"],
+      agentTabs: null,
+      backgroundAfterSeconds: null,
+    };
+    expect(shellChoices(terminal)).toEqual(["zsh", "bash", "fish"]);
+    expect(shellChoices({ ...terminal, shell: null })).toEqual(["zsh", "bash"]);
+  });
+
+  it("insère une commande longue de 90 secondes entre les choix usuels", () => {
+    expect(backgroundChoices(90)).toEqual([0, 60, 90, 120, 300, 600]);
+    expect(backgroundChoices(120)).toEqual([0, 60, 120, 300, 600]);
+    expect(backgroundChoices(null)).toEqual([0, 60, 120, 300, 600]);
   });
 });

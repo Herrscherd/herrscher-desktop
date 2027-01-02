@@ -63,7 +63,12 @@ import { type ProjectRow, projectListVerb } from "./projects";
 import { type AccountLimits, usageLimitsVerb } from "./providers";
 import { isOpen, type SessionListing, sessionListVerb } from "./sessions";
 import { type SkillOption, skillListVerb } from "./skills";
-import { type SurfaceSettings, surfaceSettingsVerb } from "./surfaceSettings";
+import {
+  type SurfaceDevice,
+  type SurfaceSettings,
+  surfaceDevicesVerb,
+  surfaceSettingsVerb,
+} from "./surfaceSettings";
 import { type WorktreeRules, worktreeRulesVerb } from "./worktreeRules";
 import {
   type BranchList,
@@ -298,6 +303,10 @@ export function loadEditorSettings(language: Language): Promise<Reading<EditorSe
 
 export function loadSurfaceSettings(language: Language): Promise<Reading<SurfaceSettings>> {
   return read(surfaceSettingsVerb, {}, language);
+}
+
+export function loadSurfaceDevices(language: Language): Promise<Reading<SurfaceDevice[]>> {
+  return read(surfaceDevicesVerb, {}, language);
 }
 
 export function loadPrivacySettings(language: Language): Promise<Reading<PrivacySettings>> {
