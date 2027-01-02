@@ -92,6 +92,7 @@ export interface Session {
   role?: SessionRole;
   activity?: string;
   taskDone?: boolean;
+  turnStartedAt?: number;
   previousAgentsTotal?: number;
   follows?: FollowPlace[];
   surfaces?: SessionSurfaces;
@@ -104,6 +105,7 @@ type AnnouncedFields = Pick<
   | "role"
   | "activity"
   | "taskDone"
+  | "turnStartedAt"
   | "previousAgentsTotal"
   | "follows"
   | "surfaces"
@@ -179,6 +181,7 @@ function issueOf(issue: WireSessionIssue): SessionIssue {
 function announcedOf(row: Row): AnnouncedFields {
   const openPullRequests = positiveNumber(row, "openPullRequests");
   const activity = text(row, "activity");
+  const turnStartedAt = instant(text(row, "turnStartedAt"));
   const previousAgentsTotal = positiveNumber(row, "previousAgentsTotal");
   const follows = followPlacesOf(row);
   const surfaces = sessionSurfacesOf(row);
@@ -188,6 +191,7 @@ function announcedOf(row: Row): AnnouncedFields {
     ...(row.role === "review" ? { role: "review" } : {}),
     ...(activity === "" ? {} : { activity }),
     ...(row.taskDone === true ? { taskDone: true } : {}),
+    ...(turnStartedAt === null ? {} : { turnStartedAt }),
     ...(previousAgentsTotal === 0 ? {} : { previousAgentsTotal }),
     ...(follows.length === 0 ? {} : { follows }),
     ...(surfaces === null ? {} : { surfaces }),

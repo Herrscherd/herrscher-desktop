@@ -45,7 +45,7 @@ interface Props {
   session: Session;
   hosts: HostRow[];
   sessionHosts: readonly string[];
-  disabled?: boolean;
+  blocked?: string | undefined;
   align?: "lane" | "end";
   chevron?: boolean;
   initiallyOpen?: boolean;
@@ -58,7 +58,7 @@ let {
   session,
   hosts,
   sessionHosts,
-  disabled = false,
+  blocked = undefined,
   align = "end",
   chevron = false,
   initiallyOpen = false,
@@ -178,7 +178,7 @@ async function move(close: () => void) {
   flush
   snapped={false}
   {align}
-  {disabled}
+  {blocked}
 >
   {#snippet content()}
     {@render triggerContent({ open })}
@@ -242,7 +242,8 @@ async function move(close: () => void) {
             icon={ArrowRightLeft}
             iconSize={13}
             iconStrokeWidth={2}
-            disabled={disabled || busy || forecast?.possible !== true}
+            {blocked}
+            disabled={busy || forecast?.possible !== true}
             onclick={() => void move(close)}
           >
             {t("move.confirm")}

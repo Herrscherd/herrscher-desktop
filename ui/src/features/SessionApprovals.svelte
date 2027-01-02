@@ -6,10 +6,11 @@ import ChoicePicker from "./ChoicePicker.svelte";
 
 interface Props {
   mode: SessionMode;
+  blocked?: string | undefined;
   onchange: (mode: SessionMode) => void;
 }
 
-let { mode, onchange }: Props = $props();
+let { mode, blocked = undefined, onchange }: Props = $props();
 
 const { t } = useLocale();
 const options = $derived(modeOptions(offeredModes(mode), t));
@@ -22,4 +23,4 @@ function choose(word: string) {
 }
 </script>
 
-<ChoicePicker bind:value={() => mode, choose} label={t("newSession.approvals")} {options} icon={Pencil} />
+<ChoicePicker bind:value={() => mode, choose} label={t("newSession.approvals")} {options} icon={Pencil} {blocked} />

@@ -5,6 +5,7 @@ import type { Fidable } from "./fid";
 interface Props extends Fidable {
   label: string;
   header?: Snippet;
+  strip?: Snippet | undefined;
   footer?: Snippet | undefined;
   dock?: Snippet | undefined;
   children: Snippet;
@@ -14,7 +15,7 @@ interface Props extends Fidable {
   gapCss?: string | undefined;
 }
 
-let { fid = undefined, label, header, footer, dock, children, overlay = false, stacked = false, flush = false, gapCss = undefined }: Props = $props();
+let { fid = undefined, label, header, strip, footer, dock, children, overlay = false, stacked = false, flush = false, gapCss = undefined }: Props = $props();
 const whole = $derived(!header && !footer && !dock);
 </script>
 
@@ -25,6 +26,7 @@ const whole = $derived(!header && !footer && !dock);
     {#if header}
       <div class="head">{@render header()}</div>
     {/if}
+    {@render strip?.()}
     <div class="body" class:flush>{@render children()}</div>
     {#if footer}
       <div class="foot">{@render footer()}</div>

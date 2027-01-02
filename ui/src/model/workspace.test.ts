@@ -442,12 +442,12 @@ describe("Workspace while the daemon is away", () => {
   it("sends a message written while offline once the daemon is back", async () => {
     await openSessionThenLoseDaemon();
     await workspace.send("hello");
-    expect(workspace.queued).toEqual({ session: sessionName, text: "hello", attached: [] });
+    expect(workspace.held).toEqual([{ session: sessionName, text: "hello", attached: [] }]);
     expect(sentTexts()).toEqual([]);
     up = true;
     await advanceTo(2000);
     expect(sentTexts()).toEqual(["--text=hello"]);
-    expect(workspace.queued).toBeNull();
+    expect(workspace.held).toEqual([]);
     expect(workspace.draft).toBe("");
   });
 
@@ -457,7 +457,7 @@ describe("Workspace while the daemon is away", () => {
     sendOutcome = { ok: true, reply: { kind: "refused", reason: "turn running", notice: null } };
     up = true;
     await advanceTo(2000);
-    expect(workspace.queued).toBeNull();
+    expect(workspace.held).toEqual([]);
     expect(workspace.draft).toBe("hello");
     expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
@@ -480,7 +480,9 @@ describe("Workspace while the daemon is away", () => {
     await openSessionThenLoseDaemon();
     workspace.attachments.add([journal]);
     await workspace.send("read this");
-    workspace.unqueue();
+    for (const message of workspace.heldFor(sessionName)) {
+      workspace.unhold(message);
+    }
     expect(workspace.attachments.files).toEqual([journal]);
     await workspace.send("read this");
     sendOutcome = { ok: true, reply: { kind: "refused", reason: "turn running", notice: null } };
@@ -533,7 +535,7 @@ describe("Workspace while the daemon is away", () => {
     scriptedReplies.send = new Promise((resolve) => (answer = resolve));
     up = true;
     await advanceTo(2000);
-    expect(workspace.queued).toBeNull();
+    expect(workspace.held).toEqual([]);
     workspace.select("other");
     workspace.draft = "for the other";
     answer(refusedWith("turn running"));
@@ -545,15 +547,99 @@ describe("Workspace while the daemon is away", () => {
     expect(workspace.attachments.files).toEqual([journal]);
   });
 
-  it("gives the message already waiting back to the draft when another takes its place", async () => {
+  it("sends every message written offline once, in the order written", async () => {
     await openSessionThenLoseDaemon();
-    workspace.draft = "first";
     await workspace.send("first");
-    expect(workspace.draft).toBe("");
-    workspace.draft = "second";
     await workspace.send("second");
-    expect(workspace.queued).toEqual({ session: sessionName, text: "second", attached: [] });
+    expect(workspace.heldFor(sessionName).map((message) => message.text)).toEqual([
+      "first",
+      "second",
+    ]);
+    up = true;
+    await advanceTo(2000);
+    expect(sentTexts()).toEqual(["--text=first", "--text=second"]);
+    up = false;
+    await workspace.refresh();
+    up = true;
+    await advanceTo(10000);
+    expect(sentTexts()).toHaveLength(2);
+  });
+
+  it("takes back only the message removed", async () => {
+    await openSessionThenLoseDaemon();
+    await workspace.send("first");
+    await workspace.send("second");
+    const [first] = workspace.heldFor(sessionName);
+    if (first !== undefined) {
+      workspace.unhold(first);
+      workspace.unhold(first);
+    }
     expect(workspace.draft).toBe("first");
+    up = true;
+    await advanceTo(2000);
+    expect(sentTexts()).toEqual(["--text=second"]);
+  });
+
+  it("gives back a held message whose send has no answer and everything written after it, unsent", async () => {
+    await openSessionThenLoseDaemon();
+    await workspace.send("first");
+    await workspace.send("second");
+    sendOutcome = unreachable;
+    up = true;
+    await advanceTo(2000);
+    sendOutcome = accepted;
+    await advanceTo(60000);
+    expect(sentTexts()).toEqual(["--text=first"]);
+    expect(workspace.held).toEqual([]);
+    expect(workspace.draft).toBe("first\nsecond");
+  });
+
+  it("still sends what other sessions hold when one of them refuses", async () => {
+    listed = [row, otherRow];
+    await openSessionThenLoseDaemon();
+    await workspace.send("refused");
+    workspace.held = [...workspace.held, { session: "other", text: "kept", attached: [] }];
+    scriptedReplies.send = refusedWith("turn running");
+    scriptedReplies["send@other"] = accepted;
+    up = true;
+    await advanceTo(2000);
+    expect(sentTexts()).toEqual(["--text=refused", "--text=kept"]);
+    expect(workspace.held).toEqual([]);
+  });
+
+  it("drops what was held for a session gone when the link comes back", async () => {
+    listed = [row, otherRow];
+    await openSessionThenLoseDaemon();
+    await workspace.send("hello");
+    listed = [otherRow];
+    up = true;
+    await advanceTo(2000);
+    expect(sentTexts()).toEqual([]);
+    expect(workspace.held).toEqual([]);
+  });
+
+  it("knows its state as of the last thing heard, not as of the cut", async () => {
+    await workspace.refresh();
+    expect(workspace.knownAt).toBeNull();
+    const heardAt = Date.now();
+    await vi.advanceTimersByTimeAsync(700);
+    up = false;
+    await workspace.refresh();
+    expect(workspace.knownAt).toBe(heardAt);
+    await workspace.reconnect();
+    expect(workspace.knownAt).toBe(heardAt);
+  });
+
+  it("counts a received event as the last thing heard", async () => {
+    await workspace.refresh();
+    workspace.select(sessionName);
+    await vi.advanceTimersByTimeAsync(500);
+    const heardAt = Date.now();
+    follows[0]?.emit({ t: "human", who: "alice", text: "one", seq: 1 });
+    await vi.advanceTimersByTimeAsync(700);
+    up = false;
+    await workspace.refresh();
+    expect(workspace.knownAt).toBe(heardAt);
   });
 
   it("keeps what is typed while a message is on its way, whether it is taken or refused", async () => {
@@ -1099,7 +1185,7 @@ describe("Workspace during a running turn", () => {
     await workspace.interrupt();
     expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
-      interrupt: true,
+      about: "interrupt",
       kind: "refused",
       reason: "no turn",
     });

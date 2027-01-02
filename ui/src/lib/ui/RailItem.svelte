@@ -16,6 +16,7 @@ interface Props {
   own?: boolean;
   dim?: boolean;
   disabled?: boolean;
+  blocked?: string | undefined;
   onclick?: () => void;
   oncontextmenu?: (event: MouseEvent) => void;
 }
@@ -34,6 +35,7 @@ let {
   own = false,
   dim = false,
   disabled = false,
+  blocked = undefined,
   onclick,
   oncontextmenu,
 }: Props = $props();
@@ -44,14 +46,15 @@ let {
   class="rail-item"
   class:active
   class:dim
+  class:blocked={blocked !== undefined}
   type="button"
   aria-label={label}
   aria-current={active && !popup ? "page" : undefined}
   aria-haspopup={popup ? "dialog" : undefined}
   aria-expanded={expanded}
   aria-controls={controls}
-  title={label}
-  {disabled}
+  title={blocked ?? label}
+  disabled={disabled || blocked !== undefined}
   {onclick}
   {oncontextmenu}
 >
@@ -95,6 +98,10 @@ let {
   .rail-item:disabled {
     opacity: 0.35;
     cursor: default;
+  }
+
+  .rail-item.blocked {
+    opacity: 1;
   }
 
   .rail-item:hover:enabled {

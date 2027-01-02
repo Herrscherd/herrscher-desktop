@@ -7,7 +7,7 @@ import {
 } from "../daemon";
 import { type Language, type Translate, translator } from "../i18n";
 import { type NoticeSound, playNoticeSound } from "../lib/noticeSound";
-import { callOf, read, reply, sendCall, type VerbCall } from "../verbs/call";
+import { callOf, type DaemonCall, read, reply, sendCall, type VerbCall } from "../verbs/call";
 import {
   sessionArchive,
   sessionInterrupt,
@@ -62,6 +62,7 @@ import {
 import { failureDetail } from "./failure";
 import { type FollowMode, followCall, type GatewayRow } from "./follow";
 import type { GatewayCheck } from "./gateways";
+import { GrantRules } from "./grantRules.svelte";
 import type { BadgeKind, SessionSignals } from "./groups";
 import { HealthSource } from "./health.svelte";
 import { type HostRow, hostRowsVerb, parseHostRows } from "./hosts";
@@ -121,7 +122,7 @@ import { approveListVerb } from "./privacy";
 import { AgentDrafts } from "./profileDraft.svelte";
 import { type ProjectRow, parseProjectList, projectListVerb } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
-import { type HeldMessage, type QueuedMessage, settleQueued } from "./queue";
+import { type HeldMessage, type QueuedMessage, queuedTexts, settleQueued } from "./queue";
 import { QuietSource } from "./quietHours.svelte";
 import {
   followRetryDelay,
@@ -139,6 +140,8 @@ import { readSignal, type SignalFault, type SignalName, type SignalReading } fro
 import { type DailySpend, dailySpendVerb, parseDailySpend, spendOfLocalDay } from "./spend";
 import { attachmentsParam, type StagedFile } from "./stagedCopies";
 import { parentChain } from "./subagents";
+import { sendNowCall, type WaitingLine, waitingLines } from "./waiting";
+import { WaitingMessages } from "./waitingMessages.svelte";
 
 export type { HeldMessage, QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
@@ -162,7 +165,9 @@ export type CreateOutcome =
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure };
 
-export type SendNotice = { session: string; interrupt?: true } & (
+export type RefusedAction = "interrupt" | "editWaiting" | "sendWaitingNow" | "revoke";
+
+export type SendNotice = { session: string; about?: RefusedAction } & (
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure }
 );
@@ -215,7 +220,7 @@ export class Workspace {
   now = $state(Date.now());
 
   get daemonNow(): number | null {
-    return this.daemonClock.at(this.now);
+    return this.daemonClock.at(this.knownAt ?? this.now);
   }
   sessions = $state<Session[]>([]);
   sessionsSkipped = $state(0);
@@ -226,7 +231,9 @@ export class Workspace {
   windowFocused = $state(false);
   turnsOnlyWhenAway = $state(true);
   noticeSound = $state<NoticeSound>("none");
-  queued = $state<HeldMessage | null>(null);
+  held = $state.raw<readonly HeldMessage[]>([]);
+  #deliveringHeld = false;
+  #heardAt = $state<number | null>(null);
   pending = $state<QueuedMessage[]>([]);
   #delivering = $state.raw<readonly HeldMessage[]>([]);
   #interrupting = $state.raw<ReadonlySet<string>>(new Set());
@@ -246,6 +253,8 @@ export class Workspace {
   readonly health = new HealthSource();
   readonly quiet = new QuietSource();
   readonly agentDrafts = new AgentDrafts();
+  readonly grants: GrantRules;
+  readonly waiting: WaitingMessages;
   get gatewayChecks(): GatewayCheck[] {
     return this.health.gatewayChecks;
   }
@@ -317,6 +326,8 @@ export class Workspace {
 
   readonly online = $derived(this.connection.state === "online");
 
+  readonly knownAt = $derived(this.online ? null : this.#heardAt);
+
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
 
   readonly notifications = $derived(
@@ -382,6 +393,12 @@ export class Workspace {
   constructor(language: Language, random: () => number = Math.random) {
     this.#language = language;
     this.#random = random;
+    this.grants = new GrantRules(language, (name, outcome) =>
+      this.#applied(name, outcome, "revoke"),
+    );
+    this.waiting = new WaitingMessages(language, (name, outcome, about) =>
+      this.#applied(name, outcome, about),
+    );
   }
 
   async refresh() {
@@ -457,7 +474,7 @@ export class Workspace {
       this.approvalsReadAt,
       this.approvalDetails[approval.id],
       this.now,
-      this.daemonNow,
+      this.daemonClock.at(this.now),
     );
   }
 
@@ -643,6 +660,8 @@ export class Workspace {
     this.selectedName = null;
     this.transcript = emptyTranscript();
     this.followFailure = null;
+    this.grants.clear();
+    this.waiting.close();
     this.pending = [];
     this.unknownEventTypes = [];
     this.malformedEvent = false;
@@ -672,6 +691,56 @@ export class Workspace {
     await this.#submit({ session: name, text, attached });
   }
 
+  async sendNow(text: string) {
+    const name = this.selectedName;
+    if (name === null || !this.online || !this.turnRunning || !this.waiting.sendsNow) {
+      await this.send(text);
+      return;
+    }
+    if (this.sending) {
+      return;
+    }
+    const { attached } = this.#draftOf(name).take();
+    await this.#deliver({ session: name, text, attached }, sendNowCall(name, text, attached));
+  }
+
+  get waitingLines(): WaitingLine[] {
+    const name = this.selectedName;
+    return name === null
+      ? []
+      : waitingLines(this.waiting.messages, queuedTexts(this.pending, name));
+  }
+
+  async editWaiting({ id, text, editable }: WaitingLine) {
+    const name = this.selectedName;
+    if (name === null || id === null || text === null || !editable || !this.online) {
+      return;
+    }
+    this.#clearSendNotice(name);
+    if (await this.waiting.drop(id)) {
+      this.pending = settleQueued(this.pending, name, text);
+      this.#draftOf(name).giveBack({ text, attached: [] });
+    }
+  }
+
+  async sendWaitingNow({ id }: WaitingLine) {
+    const name = this.selectedName;
+    if (name === null || id === null || !this.online) {
+      return;
+    }
+    this.#clearSendNotice(name);
+    await this.waiting.sendNow(id);
+  }
+
+  async revokeGrant(subject: string) {
+    const name = this.selectedName;
+    if (name === null || !this.online) {
+      return;
+    }
+    this.#clearSendNotice(name);
+    await this.grants.revoke(subject);
+  }
+
   isInterrupting(name: string): boolean {
     return this.#interrupting.has(name);
   }
@@ -685,7 +754,7 @@ export class Workspace {
     this.#clearSendNotice(name);
     try {
       const outcome = await reply(sessionInterrupt, { name }, this.#language);
-      this.#applied(name, outcome, { interrupt: true });
+      this.#applied(name, outcome, "interrupt");
     } finally {
       this.#interrupting = toggleName(this.#interrupting, name);
     }
@@ -709,17 +778,14 @@ export class Workspace {
     }
   }
 
-  #applied(
-    name: string,
-    outcome: CommandOutcome,
-    about: Pick<SendNotice, "interrupt"> = {},
-  ): boolean {
+  #applied(name: string, outcome: CommandOutcome, about?: RefusedAction): boolean {
+    const notice = { session: name, ...(about === undefined ? {} : { about }) };
     if (!outcome.ok) {
-      this.#notify({ session: name, ...about, kind: "failed", failure: outcome.failure });
+      this.#notify({ ...notice, kind: "failed", failure: outcome.failure });
       return false;
     }
     if (outcome.reply.kind === "refused") {
-      this.#notify({ session: name, ...about, kind: "refused", reason: outcome.reply.reason });
+      this.#notify({ ...notice, kind: "refused", reason: outcome.reply.reason });
       return false;
     }
     return true;
@@ -852,13 +918,16 @@ export class Workspace {
     return { kind: "created", name };
   }
 
-  unqueue() {
-    const queued = this.queued;
-    if (queued === null) {
+  heldFor(name: string): readonly HeldMessage[] {
+    return this.held.filter((message) => message.session === name);
+  }
+
+  unhold(message: HeldMessage) {
+    if (!this.held.includes(message)) {
       return;
     }
-    this.queued = null;
-    this.#draftOf(queued.session).giveBack(queued);
+    this.held = this.held.filter((kept) => kept !== message);
+    this.#draftOf(message.session).giveBack(message);
   }
 
   channelDraft(parent: string, thread = ""): ChannelDraft {
@@ -932,9 +1001,8 @@ export class Workspace {
 
   async #submit(message: HeldMessage) {
     const { session, text } = message;
-    if (!this.online) {
-      this.unqueue();
-      this.queued = message;
+    if (!this.online || this.heldFor(session).length > 0) {
+      this.held = [...this.held, message];
       return;
     }
     if (session === this.selectedName && this.followFailure !== null) {
@@ -959,23 +1027,57 @@ export class Workspace {
     this.sendNotices = rest;
   }
 
-  async #deliver(message: HeldMessage): Promise<boolean> {
-    const { session, text, attached } = message;
+  async #deliver(message: HeldMessage, call?: DaemonCall): Promise<boolean> {
+    const delivered = await this.#transmit(message, call);
+    if (!delivered) {
+      this.#draftOf(message.session).giveBack(message);
+    }
+    return delivered;
+  }
+
+  async #deliverHeld() {
+    if (this.#deliveringHeld) {
+      return;
+    }
+    this.#deliveringHeld = true;
+    try {
+      for (let next = this.held[0]; next !== undefined && this.online; next = this.held[0]) {
+        const message = next;
+        this.held = this.held.filter((kept) => kept !== message);
+        if (!(await this.#transmit(message))) {
+          this.#giveBackHeld(message);
+          await this.refresh();
+        }
+      }
+    } finally {
+      this.#deliveringHeld = false;
+    }
+  }
+
+  #giveBackHeld(refused: HeldMessage) {
+    const { session } = refused;
+    const unsent = [refused, ...this.heldFor(session)];
+    this.held = this.held.filter((kept) => kept.session !== session);
+    for (const message of unsent.reverse()) {
+      this.#draftOf(session).giveBack(message);
+    }
+  }
+
+  async #transmit(
+    message: HeldMessage,
+    call: DaemonCall = sendMessageCall(message),
+  ): Promise<boolean> {
+    const { session } = message;
     this.#delivering = [...this.#delivering, message];
     this.#clearSendNotice(session);
     this.#sentCopies.expect(message);
-    const outcome = await reply(
-      sessionSend,
-      { name: session, text, attachments: attachmentsParam(attached) },
-      this.#language,
-    );
+    const outcome = await sendCall(call, this.#language);
     this.#delivering = this.#delivering.filter((delivery) => delivery !== message);
     if (this.#applied(session, outcome)) {
       this.#sentCopies.accept(message);
       return true;
     }
     this.#sentCopies.forget(message);
-    this.#draftOf(session).giveBack(message);
     return false;
   }
 
@@ -1428,6 +1530,7 @@ export class Workspace {
       this.#goOffline(fetched.failure);
       return;
     }
+    this.#heardAt = Date.now();
     this.sessions = withTitles(fetched.listing.sessions, (name) => this.#titleOfName(name));
     this.sessionsSkipped = fetched.listing.skipped;
     this.#forgetVanishedPullRequests();
@@ -1446,6 +1549,9 @@ export class Workspace {
 
   #forgetVanishedMessages() {
     const listed = new Set(this.sessions.map((session) => session.name));
+    for (const message of this.held.filter((kept) => !listed.has(kept.session))) {
+      this.unhold(message);
+    }
     for (const [name, draft] of [...this.#drafts]) {
       if (!listed.has(name)) {
         this.#drafts.delete(name);
@@ -1525,11 +1631,7 @@ export class Workspace {
     if (name !== null && (this.#follow === null || this.followFailure !== null)) {
       this.#relaunchSessionFollow(name);
     }
-    const queued = this.queued;
-    if (queued !== null) {
-      this.queued = null;
-      void this.#deliver(queued);
-    }
+    void this.#deliverHeld();
   }
 
   #relaunchSessionFollow(name: string) {
@@ -1542,6 +1644,8 @@ export class Workspace {
     const flow = { live: false };
     this.#flow = flow;
     this.daemonClock.reset();
+    void this.grants.load(name);
+    this.waiting.open(name);
     const follow = followEvents({ session: name, since }, (line) =>
       this.#receive(name, line, flow),
     );
@@ -1663,6 +1767,7 @@ export class Workspace {
       flow.live = true;
     }
     const observedAt = Date.now();
+    this.#heardAt = observedAt;
     this.daemonClock.observe(observedAt, daemonInstantOf(frame), flow.live);
     if (!foldEvent(this.transcript, frame, this.daemonClock.at(observedAt))) {
       return;
@@ -1673,12 +1778,28 @@ export class Workspace {
     if (frame.t === "paused") {
       this.pending = [];
     }
+    if (frame.t === "queue") {
+      this.#hearQueue(name, frame);
+    }
+    if (answered && flow.live) {
+      void this.grants.load(name);
+    }
     if (frame.t === "approval" || answered) {
       this.#requestEventRefresh();
     }
     if (frame.t === "reply" && frame.done) {
       this.#requestEventRefresh();
     }
+  }
+
+  #hearQueue(name: string, frame: Extract<EventFrame, { t: "queue" }>) {
+    if (frame.op === "dropped" || frame.op === "edited") {
+      const line = this.waitingLines.find(({ id }) => id !== null && id === frame.value);
+      if (line?.text) {
+        this.pending = settleQueued(this.pending, name, line.text);
+      }
+    }
+    this.waiting.hear(frame);
   }
 
   #noteDecoded(decoded: DecodedEvent) {
@@ -1689,6 +1810,10 @@ export class Workspace {
       this.malformedEvent = true;
     }
   }
+}
+
+function sendMessageCall({ session, text, attached }: HeldMessage): DaemonCall {
+  return callOf(sessionSend, { name: session, text, attachments: attachmentsParam(attached) });
 }
 
 function refusalReason<T>(read: Reading<T>, translate: Translate): string | null {

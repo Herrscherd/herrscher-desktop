@@ -42,9 +42,11 @@ import { dayMs, daysAgo, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./
 import { verb, verbParam } from "./daemonVerbs";
 import {
   type FixtureFrame,
+  interruptedTurns,
   mainSession,
   mainTurns,
   notifiedTurns,
+  runningTurns,
   salonTurns,
   threadTurns,
 } from "./events";
@@ -118,6 +120,11 @@ import {
 } from "./skills";
 import { worktreeSessions, worktreesReplies } from "./worktrees";
 
+export interface FixtureOutage {
+  lostAtMs: number;
+  nowMs: number;
+}
+
 interface FixtureScreenBase {
   replies: Record<string, string>;
   repliesOnceReleased?: Record<string, string>;
@@ -126,6 +133,8 @@ interface FixtureScreenBase {
   events?: Record<string, FixtureFrame[]>;
   overlay?: FixtureOverlay;
   nowMs?: number;
+  cuttable?: boolean;
+  outage?: FixtureOutage;
   pinned?: readonly string[];
 }
 
@@ -565,6 +574,7 @@ const quietDaemon = {
   "mcp list --json": "[]",
   "host list --json": "[]",
   "schedule list --json": "[]",
+  "commands --json": "[]",
   "approve list --json": "[]",
   "approve granted --json": JSON.stringify({ granted: 0 }),
   "approve defaults --json": JSON.stringify(executionDefaults),
@@ -575,15 +585,19 @@ const quietDaemon = {
   "ui apps list --json": "[]",
 };
 
-function sessionModeReplies(sessions: readonly { name: string }[]): Record<string, string> {
+function openedSessionReplies(sessions: readonly { name: string }[]): Record<string, string> {
   return Object.fromEntries(
-    sessions.map(({ name }) => [`session get-mode --name=${name}`, "accept-edits\n"]),
+    sessions.flatMap(({ name }) => [
+      [`session get-mode --name=${name}`, "accept-edits\n"],
+      [`queue list --name=${name} --json`, "[]"],
+      [`approve rules --session=${name} --json`, "[]"],
+    ]),
   );
 }
 
 function sessionListReplies(rows: readonly SessionRow[]): Record<string, string> {
   return {
-    ...sessionModeReplies(rows),
+    ...openedSessionReplies(rows),
     "session list --json": JSON.stringify(rows),
     "session overview": JSON.stringify(rows.map(overviewOf)),
     "session info": JSON.stringify(rows.map(infoOf)),
@@ -1445,6 +1459,7 @@ interface AnnouncedSurfaces {
 }
 
 interface AnnouncedRow {
+  turnStartedAt?: string;
   mcp?: object;
   taskDone?: boolean;
   role?: "review";
@@ -1755,7 +1770,7 @@ const newSessionOverlay = {
 
 function fleetReplies(sessions: readonly FleetSession[]): Record<string, string> {
   return {
-    ...sessionModeReplies(sessions),
+    ...openedSessionReplies(sessions),
     "session list --json": JSON.stringify(sessions.map(fleetRow)),
     "session overview": JSON.stringify(sessions.map(fleetReading)),
     "session info": JSON.stringify(sessions.map(fleetInfo)),
@@ -2342,6 +2357,71 @@ const mainReplies: Record<string, string> = {
   ...fleetReplies(withDetails(mainDetails)),
   ...protocolGitReplies(mainSession),
   ...pendingPullRequestReplies,
+};
+
+const runningDetails: Record<string, Partial<FleetSession>> = {
+  ...mainDetails,
+  [mainSession]: {
+    ...mainDetails[mainSession],
+    state: "working",
+    announced: { turnStartedAt: secondsAgo(192) },
+  },
+};
+
+const sendNowParam = verbParam("now", "Send before the waiting messages", false);
+
+const runningVerbs = [
+  ...daemonVerbs,
+  verb(["session", "send"], "Send a message to a session", [
+    verbParam("name", "Session", true),
+    verbParam("text", "Message", true),
+    sendNowParam,
+  ]),
+  verb(["queue", "now"], "Send a waiting message right away", [
+    verbParam("name", "Session", true),
+    verbParam("id", "Waiting message", true),
+  ]),
+];
+
+const waitingText = "Ajoute aussi un test qui casse si un client relit legacy.status_v1";
+
+const waitingId = "attente-1";
+const runningQueue = `queue list --name=${mainSession} --json`;
+const runningRules = `approve rules --session=${mainSession} --json`;
+const runningRule = "allow Bash(go test ./core/contracts/... -run Schema)";
+
+const runningAnswers: Record<string, string> = {
+  [`queue drop --name=${mainSession} --id=${waitingId}`]: "",
+  [`queue now --name=${mainSession} --id=${waitingId}`]: "",
+  [`approve rule --rm=${runningRule} --session=${mainSession}`]: "",
+};
+
+const runningReplies: Record<string, string> = {
+  ...mainReplies,
+  ...fleetReplies(withDetails(runningDetails)),
+  "approve list --json": JSON.stringify(
+    threadApprovals.filter(({ session }) => session !== mainSession),
+  ),
+  [runningRules]: JSON.stringify([
+    {
+      rule: runningRule,
+      origin: "session",
+      date: secondsAgo(38),
+    },
+  ]),
+  [runningQueue]: JSON.stringify([
+    {
+      id: waitingId,
+      author: "Shan",
+      origin: "desktop",
+      since: secondsAgo(20),
+      preview: waitingText,
+      text: waitingText,
+      attachments: 0,
+      kept: true,
+    },
+  ]),
+  "commands --json": JSON.stringify(runningVerbs),
 };
 
 const movableHostDetails: Record<string, object> = {
@@ -3190,13 +3270,52 @@ const connectionScreen = {
   replies: connectionReplies,
 } as const satisfies FixtureScreen;
 
+const runningScreen = {
+  kind: "session",
+  session: mainSession,
+  pinned: protocolPins,
+  overlay: { visited: [fleetPlace] },
+  events: runningTurns,
+  replies: runningReplies,
+} satisfies FixtureScreen;
+
+const lastStateMs = Date.parse("2026-12-16T14:09:00Z");
+const lostAtMs = lastStateMs + 5000;
+const heldText = "Garde approval.request tel quel, change seulement le nom du champ";
+
+const openedBeforeCut = {
+  ...runningScreen,
+  events: interruptedTurns,
+  replies: { ...runningReplies, [runningRules]: "[]", [runningQueue]: "[]" },
+} satisfies FixtureScreen;
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
-  EtatEnCours: {
-    kind: "session",
-    session: mainSession,
-    pinned: protocolPins,
-    events: mainTurns,
-    replies: mainReplies,
+  EtatHorsLigne: {
+    ...openedBeforeCut,
+    nowMs: lastStateMs,
+    overlay: {
+      visited: [fleetPlace],
+      held: [{ session: mainSession, text: heldText, attached: [] }],
+    },
+    outage: { lostAtMs, nowMs: lostAtMs + 38_000 },
+  },
+  EtatHorsLigneCoupure: {
+    ...openedBeforeCut,
+    cuttable: true,
+    replies: {
+      ...openedBeforeCut.replies,
+      [`session send --name=${mainSession} --text=${heldText}`]: "",
+    },
+  },
+  EtatEnCours: runningScreen,
+  EtatEnCoursAccepte: {
+    ...runningScreen,
+    replies: { ...runningReplies, ...runningAnswers },
+    repliesOnceReleased: { [runningQueue]: "[]", [runningRules]: "[]" },
+  },
+  EtatEnCoursSansCommande: {
+    ...runningScreen,
+    replies: { ...runningReplies, "commands --json": JSON.stringify(daemonVerbs) },
   },
   SessionSuivre: {
     kind: "session",
@@ -3356,9 +3475,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       ...pageReplies({ ...pageBasis, replies: shellReplies }),
       "health --json": healthReply(pageBasis, settingsGateways),
       "approve rules --json": JSON.stringify(executionRules),
-      "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
       ...sessionListReplies([executionSession]),
+      "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
     },
   },
   ReglagesBots: botSettingsScreen(settingsBots),

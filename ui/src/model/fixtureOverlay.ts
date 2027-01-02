@@ -4,6 +4,7 @@ import type { AgentTab } from "./agentTabs";
 import type { FirstRunStep } from "./firstRun";
 import type { Place } from "./navigation.svelte";
 import type { SessionForm } from "./newSession";
+import type { HeldMessage } from "./queue";
 import type { PanelSurface } from "./surfaceLayout";
 
 export type SessionFormSeed = SessionForm & { branchQuery?: string };
@@ -33,6 +34,7 @@ export interface FixtureOverlay {
   surfaceMenu?: boolean;
   surfacePanel?: { session: string; opened: readonly PanelSurface[] };
   mention?: string;
+  held?: readonly HeldMessage[];
   agent?: string;
   newAgent?: AgentFormSeed;
   agentTab?: AgentTab;

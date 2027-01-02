@@ -595,6 +595,13 @@ describe("the optional facts of a row", () => {
     expect(factsOf(facts)).toMatchObject(facts);
   });
 
+  it("dates the running turn, and forgets a start that is not an instant", () => {
+    expect(factsOf({ turnStartedAt: "2026-12-16T14:02:00Z" })?.turnStartedAt).toBe(
+      Date.parse("2026-12-16T14:02:00Z"),
+    );
+    expect(factsOf({ turnStartedAt: "bientôt" })).not.toHaveProperty("turnStartedAt");
+  });
+
   it("disent où la session est suivie, sans les places illisibles", () => {
     const follows = [
       {

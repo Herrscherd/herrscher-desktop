@@ -3,10 +3,11 @@ interface Props {
   checked: boolean;
   label: string;
   disabled?: boolean;
+  blocked?: string | undefined;
   onchange?: (checked: boolean) => void;
 }
 
-let { checked = $bindable(false), label, disabled = false, onchange }: Props = $props();
+let { checked = $bindable(false), label, disabled = false, blocked = undefined, onchange }: Props = $props();
 
 function toggle() {
   checked = !checked;
@@ -20,7 +21,8 @@ function toggle() {
   role="switch"
   aria-label={label}
   aria-checked={checked}
-  {disabled}
+  disabled={disabled || blocked !== undefined}
+  title={blocked}
   onclick={toggle}
 ></button>
 

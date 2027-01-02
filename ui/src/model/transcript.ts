@@ -2,6 +2,7 @@ import type { Entry } from "./events";
 
 export type ToolEntry = Extract<Entry, { kind: "tool" }>;
 export type ReplyEntry = Extract<Entry, { kind: "assistant" }>;
+export type GrantEntry = Extract<Entry, { kind: "grant" }>;
 export type UserEntry = Extract<Entry, { kind: "user" }>;
 
 export interface StepsItem {
@@ -10,7 +11,10 @@ export interface StepsItem {
   entries: ToolEntry[];
 }
 
-export type TurnItem = StepsItem | { kind: "reply"; key: string; entry: ReplyEntry };
+export type TurnItem =
+  | StepsItem
+  | { kind: "reply"; key: string; entry: ReplyEntry }
+  | { kind: "grant"; key: string; entry: GrantEntry };
 
 export type Block =
   | { kind: "user"; key: string; entry: UserEntry }
@@ -39,6 +43,10 @@ function pushTool(items: TurnItem[], entry: ToolEntry) {
   items.push({ kind: "steps", key: entry.key, entries: [entry] });
 }
 
+function saysNothing({ done, text, tables, cost, outcome }: ReplyEntry): boolean {
+  return done && text.trim() === "" && tables.length === 0 && cost === 0 && outcome === "completed";
+}
+
 export function groupTranscript(entries: Entry[]): Block[] {
   const blocks: Block[] = [];
   for (const entry of entries) {
@@ -46,7 +54,9 @@ export function groupTranscript(entries: Entry[]): Block[] {
       blocks.push({ kind: "user", key: entry.key, entry });
     } else if (entry.kind === "tool") {
       pushTool(agentItems(blocks, entry.key), entry);
-    } else {
+    } else if (entry.kind === "grant") {
+      agentItems(blocks, entry.key).push({ kind: "grant", key: entry.key, entry });
+    } else if (blocks.at(-1)?.kind === "agent" || !saysNothing(entry)) {
       agentItems(blocks, entry.key).push({ kind: "reply", key: entry.key, entry });
     }
   }

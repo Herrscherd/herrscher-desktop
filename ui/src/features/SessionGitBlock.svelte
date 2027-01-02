@@ -45,7 +45,6 @@ const git = $derived(gitRead.value);
 const commits = $derived(commitsRead.value);
 const changes = $derived(changesRead.value);
 const readFailure = $derived(gitRead.failure ?? commitsRead.failure ?? changesRead.failure);
-const stale = $derived(reads.some((read) => read.stale));
 const shownFailure = $derived(failure ?? readFailure);
 const pushed = $derived(git?.pushed === true && git.ahead === 0);
 const nothingToCommit = $derived(changes === null || changes.totals.files === 0);
@@ -153,9 +152,6 @@ async function confirmReady(): Promise<void> {
     <Button variant="primary" size="sm" disabled={busy || message.trim() === ""} onclick={() => void commit()}>
       {t("review.git.commit")}
     </Button>
-  {/if}
-  {#if stale}
-    <Notice lead={t("daemon.stale")} />
   {/if}
   {#if shownFailure !== null}
     <Notice lead={failureLead(shownFailure, t)} detail={failureDetail(shownFailure, t)} />

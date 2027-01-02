@@ -12,6 +12,7 @@ interface Props extends Fidable {
   color?: string | undefined;
   branch?: { depth: number; last: boolean } | undefined;
   trailing?: Snippet | undefined;
+  blocked?: string | undefined;
   onclick?: (() => void) | undefined;
 }
 
@@ -22,6 +23,7 @@ let {
   color = undefined,
   branch = undefined,
   trailing = undefined,
+  blocked = undefined,
   onclick = undefined,
   fid = undefined,
 }: Props = $props();
@@ -39,6 +41,8 @@ let {
   aria-current={active ? "true" : undefined}
   data-fid={fid}
   style:--thread-indent={branch === undefined ? undefined : `${indentPixels(branch.depth)}px`}
+  disabled={onclick !== undefined && blocked !== undefined ? true : undefined}
+  title={blocked}
   {onclick}
 >
   <span class="glyph" style:color>
@@ -74,11 +78,13 @@ let {
     background: var(--hover);
   }
 
-  .thread.still {
+  .thread.still,
+  .thread:disabled {
     cursor: default;
   }
 
-  .thread.still:hover {
+  .thread.still:hover,
+  .thread:disabled:hover {
     background: none;
   }
 
@@ -89,6 +95,10 @@ let {
 
   .thread.active:hover {
     background: var(--active-hover);
+  }
+
+  .thread.active:disabled:hover {
+    background: var(--active);
   }
 
   .thread.branch {

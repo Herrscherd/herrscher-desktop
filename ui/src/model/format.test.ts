@@ -115,9 +115,9 @@ describe("formatSeconds", () => {
   });
 
   it("keeps seconds and minutes apart when both are asked in turn", () => {
-    expect(formatSeconds("fr", 5000)).toBe("5\u202fs");
+    expect(formatSeconds("fr", 5000)).toBe("5\u00a0s");
     expect(formatSeconds("fr", 120000)).toBe("2\u00a0min");
-    expect(formatSeconds("fr", 5000)).toBe("5\u202fs");
+    expect(formatSeconds("fr", 5000)).toBe("5\u00a0s");
   });
 });
 

@@ -7,13 +7,14 @@ interface Props extends Fidable {
   label: string;
   header?: Snippet;
   children: Snippet;
+  band?: Snippet;
   side?: Snippet | undefined;
   fluidHeader?: boolean;
   focusable?: boolean;
   element?: HTMLElement | undefined;
 }
 
-let { label, header, children, side, fluidHeader = false, focusable = false, element = $bindable(), fid = undefined }: Props = $props();
+let { label, header, children, band, side, fluidHeader = false, focusable = false, element = $bindable(), fid = undefined }: Props = $props();
 
 const focus = $derived(focusable ? { tabindex: -1 } : {});
 </script>
@@ -22,6 +23,7 @@ const focus = $derived(focusable ? { tabindex: -1 } : {});
   {#if header}
     <header class="top" class:fluid={fluidHeader} data-fid={fid} use:fitHeader>{@render header()}</header>
   {/if}
+  {@render band?.()}
   {#if side}
     <div class="body">
       <div class="content" data-popover-column>{@render children()}</div>

@@ -8,11 +8,12 @@ import { shortThreadWords } from "./status";
 interface Props {
   rows: ThreadRow[];
   contextRatio: number | null;
+  unknownSince?: string | null;
   asThreads?: boolean;
   tools?: Snippet | undefined;
 }
 
-let { rows, contextRatio, asThreads = false, tools = undefined }: Props = $props();
+let { rows, contextRatio, unknownSince = null, asThreads = false, tools = undefined }: Props = $props();
 
 const { t } = useLocale();
 const live = $derived(rows.filter((row) => isLive(row.state)));
@@ -42,7 +43,7 @@ const summary = $derived(
         <Icon glyph={Bot} size={13} tone="agent-soft" />
         <Text size="sm" tone="agent-soft" wrap="nowrap">{countLabel}</Text>
       </Stack>
-      <Text size="sm" tone="di" truncate grow>{summary}</Text>
+      <Text size="sm" tone="di" truncate grow>{unknownSince === null ? summary : t("composer.stateUnknown", { time: unknownSince })}</Text>
     {:else}
       <Spacer />
     {/if}

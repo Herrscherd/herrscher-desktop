@@ -4,7 +4,7 @@
   .cursor {
     display: inline-block;
     width: 7px;
-    height: 1em;
+    height: var(--size-15);
     margin-left: var(--space-2);
     vertical-align: -2px;
     border-radius: 1px;

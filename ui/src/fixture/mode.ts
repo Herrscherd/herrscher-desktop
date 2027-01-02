@@ -1,9 +1,10 @@
 import type { CommandOutcome } from "../daemon";
 import type { ZoomLevel } from "../model/zoom";
+import { holdTimers, runClock, stopClock } from "./clock";
 import { interleavedLines } from "./events";
 import { fixtureRequested } from "./gate";
 import { isListed, replyFor } from "./keys";
-import { type FixtureScreen, fixtureScreens } from "./screens";
+import { type FixtureOutage, type FixtureScreen, fixtureScreens } from "./screens";
 
 export { stopClock } from "./clock";
 
@@ -23,7 +24,16 @@ export function currentFixture(): FixtureScreen | null {
 }
 
 export function fixtureDelivery(): Array<[string, string]> {
-  const turns = currentFixture()?.events;
+  const fixture = currentFixture();
+  if (fixture?.cuttable) {
+    watchLink();
+  }
+  if (fixture?.outage !== undefined) {
+    setTimeout(() => {
+      linkCut = true;
+    }, settledMs);
+  }
+  const turns = fixture?.events;
   return turns === undefined ? [] : interleavedLines(turns);
 }
 
@@ -32,6 +42,46 @@ export function acceptZoom(level: ZoomLevel): Promise<boolean> {
 }
 
 export const releaseEvent = "fixture-release";
+export const cutEvent = "fixture-cut";
+export const restoreEvent = "fixture-restore";
+
+const sessionList = "session list --json";
+const settledMs = 1500;
+const heldTimerMs = 1000;
+const unreachable: CommandOutcome = {
+  ok: false,
+  failure: { code: "daemon_unreachable", detail: "connect ECONNREFUSED 127.0.0.1:7717" },
+};
+
+let linkCut = false;
+let linkWatched = false;
+let missedReadings = 0;
+
+function watchLink() {
+  if (linkWatched) {
+    return;
+  }
+  linkWatched = true;
+  globalThis.addEventListener(cutEvent, () => {
+    runClock();
+    linkCut = true;
+  });
+  globalThis.addEventListener(restoreEvent, () => {
+    linkCut = false;
+  });
+}
+
+function missedReading(outage: FixtureOutage | undefined) {
+  missedReadings += 1;
+  if (outage === undefined) {
+    return;
+  }
+  stopClock(missedReadings === 1 ? outage.lostAtMs : outage.nowMs);
+  if (missedReadings > 1) {
+    holdTimers(heldTimerMs);
+  }
+}
+
 let release: Promise<void> | undefined;
 let isReleased = false;
 
@@ -58,6 +108,12 @@ export function fixtureCommand(argv: string[]): CommandOutcome | Promise<Command
   const fixture = currentFixture();
   if (fixture === null) {
     return null;
+  }
+  if (linkCut) {
+    if (isListed([sessionList], argv)) {
+      missedReading(fixture.outage);
+    }
+    return unreachable;
   }
   const outcome = fixtureOutcome(fixture, argv);
   return isHeld(argv) ? released().then(() => outcome) : outcome;

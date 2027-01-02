@@ -23,6 +23,7 @@ interface Props {
   chevronTone?: Tone;
   variant?: "secondary" | "ghost" | "outline";
   disabled?: boolean;
+  blocked?: string | undefined;
   triggerGap?: 4 | 5 | 6 | undefined;
   popoverGap?: number | undefined;
   popoverShift?: number | undefined;
@@ -50,6 +51,7 @@ let {
   chevronTone = "di",
   variant = "secondary",
   disabled = false,
+  blocked = undefined,
   triggerGap = undefined,
   popoverGap = undefined,
   popoverShift = undefined,
@@ -128,7 +130,7 @@ function onwindowkeydown(event: KeyboardEvent) {
   {@render header?.({ close })}
 {/snippet}
 
-<div class="picker" data-keyboard={keyboardMode || undefined} bind:this={root}>
+<div class="picker" class:blocked={blocked !== undefined} data-keyboard={keyboardMode || undefined} bind:this={root}>
   <Popover
     {label}
     {fid}
@@ -149,11 +151,12 @@ function onwindowkeydown(event: KeyboardEvent) {
   >
     {#snippet trigger()}
       {#if glyph !== undefined}
-        <IconButton {glyph} label={triggerLabel} size="sm" {disabled} expanded={open} popup="dialog" onclick={toggle} />
+        <IconButton {glyph} label={triggerLabel} size="sm" {disabled} {blocked} expanded={open} popup="dialog" onclick={toggle} />
       {:else}
         <Button
           {variant}
           {disabled}
+          {blocked}
           size="sm"
           label={triggerLabel}
           expanded={open}
@@ -177,5 +180,9 @@ function onwindowkeydown(event: KeyboardEvent) {
 <style>
   .picker {
     display: contents;
+  }
+
+  .picker.blocked {
+    --disabled-opacity: 1;
   }
 </style>

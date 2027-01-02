@@ -9,13 +9,14 @@ interface Props {
   glyph: IconGlyph;
   tone?: Tone;
   spin?: boolean;
+  active?: boolean;
   aside?: Snippet;
   expanded?: boolean | undefined;
   onclick?: (() => void) | undefined;
   children: Snippet;
 }
 
-let { glyph, tone = "di", spin = false, aside, expanded = undefined, onclick = undefined, children }: Props = $props();
+let { glyph, tone = "di", spin = false, active = false, aside, expanded = undefined, onclick = undefined, children }: Props = $props();
 </script>
 
 {#snippet content()}
@@ -30,7 +31,7 @@ let { glyph, tone = "di", spin = false, aside, expanded = undefined, onclick = u
 {/snippet}
 
 {#if onclick === undefined}
-  <div class="step">{@render content()}</div>
+  <div class="step" class:active>{@render content()}</div>
 {:else}
   <button type="button" class="step" aria-expanded={expanded} {onclick}>{@render content()}</button>
 {/if}
@@ -79,6 +80,10 @@ let { glyph, tone = "di", spin = false, aside, expanded = undefined, onclick = u
     color: var(--mu);
   }
 
+  .active .label {
+    color: var(--queued);
+  }
+
   button.step:hover .label {
     color: var(--tx);
   }
@@ -101,5 +106,9 @@ let { glyph, tone = "di", spin = false, aside, expanded = undefined, onclick = u
     font-size: var(--fs-11);
     color: var(--di);
     font-variant-numeric: tabular-nums;
+  }
+
+  .active .aside {
+    color: var(--info-soft);
   }
 </style>

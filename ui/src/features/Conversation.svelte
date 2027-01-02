@@ -19,9 +19,11 @@ import {
   Shield,
   Spacer,
   Square,
+  Stack,
   Text,
   ToggleChip,
   UsersGlyph,
+  WifiOff,
 } from "../lib/ui";
 import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { effortText } from "../model/efforts";
@@ -39,6 +41,7 @@ import type { SessionSurfacesState } from "../model/sessionSurfacesState.svelte"
 import { titleOf } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
 import type { SurfaceId } from "../model/surfaceMenu";
+import { runningForText } from "../model/turnClock";
 import type { Workspace } from "../model/workspace.svelte";
 import AwaitingChip from "./AwaitingChip.svelte";
 import HomeWidgets from "./HomeWidgets.svelte";
@@ -98,7 +101,8 @@ const project = $derived(session ? (session.project === "" ? t("session.noProjec
 const taskTitle = $derived(session === null ? "" : titleOf(session));
 const hasAgents = $derived(session !== null && subagentsOf(workspace.sessions, session.name).length > 0);
 const offline = $derived(!workspace.online);
-const awaiting = $derived(session !== null && workspace.awaitingApproval(session.name));
+const awaitingLink = $derived(offline ? t("daemon.awaitingLink") : undefined);
+const awaiting = $derived(session !== null && workspace.signalsOf(session.name).awaiting);
 const headerSignals = $derived({
   turnRunning: running,
   awaiting,
@@ -127,12 +131,13 @@ const menuEntries = $derived.by<MenuAction[]>(() => {
     entries.push({
       label: t("approval.allowSession"),
       glyph: Shield,
-      disabled: offline || workspace.answeringApproval !== null,
+      disabled: workspace.answeringApproval !== null,
+      blocked: awaitingLink,
       onselect: () => void workspace.answerApproval(pendingApproval, "session"),
     });
   }
   if (running) {
-    entries.push({ label: t("composer.stop"), glyph: Square, disabled: offline, onselect: () => void workspace.interrupt() });
+    entries.push({ label: t("composer.stop"), glyph: Square, blocked: awaitingLink, onselect: () => void workspace.interrupt() });
   }
   return entries;
 });
@@ -150,18 +155,22 @@ const menuEntries = $derived.by<MenuAction[]>(() => {
         title={taskTitle}
       />
       {#if offline}
-        <Chip>{t("daemon.offlineChip")}</Chip>
+        <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content">
+          <Chip icon={WifiOff} iconSize={11}>{t("daemon.offlineChip")}</Chip>
+        </Stack>
       {:else if awaiting}
         <AwaitingChip />
       {:else}
         {@const look = sessionLook(session, headerSignals)}
-        {@const chipText = t(look.short ?? look.label)}
+        {@const chipText = (look.spin ? runningForText(session, workspace.daemonNow, t) : null) ?? t(look.short ?? look.label)}
         {@const chipTitle = look.short === undefined ? undefined : t(look.label)}
-        {#if look.spin}
-          <Chip tone={look.tone} icon={look.glyph} spin title={chipTitle}>{chipText}</Chip>
-        {:else}
-          <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
-        {/if}
+        <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content">
+          {#if look.spin}
+            <Chip tone={look.tone} icon={look.glyph} iconSize={11} spin title={chipTitle}>{chipText}</Chip>
+          {:else}
+            <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
+          {/if}
+        </Stack>
       {/if}
       <Spacer />
       <SessionActions
@@ -199,7 +208,9 @@ const menuEntries = $derived.by<MenuAction[]>(() => {
       </SessionActions>
     {/if}
   {/snippet}
-  <LinkBanner {workspace} />
+  {#snippet band()}
+    <LinkBanner {workspace} />
+  {/snippet}
   {#if session}
     {#snippet notices()}
       {#if actionFailure !== ""}

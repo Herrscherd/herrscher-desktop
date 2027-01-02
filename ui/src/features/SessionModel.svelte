@@ -13,10 +13,11 @@ interface Props {
   account: string;
   contextPercent: number | null;
   accounts: AccountLimits[];
+  blocked?: string | undefined;
   onaccount: (account: string) => void;
 }
 
-let { agent, brand, model, effort, account, contextPercent, accounts, onaccount }: Props = $props();
+let { agent, brand, model, effort, account, contextPercent, accounts, blocked = undefined, onaccount }: Props = $props();
 
 const { t } = useLocale();
 const vendorName = vendorNames();
@@ -68,6 +69,9 @@ const facts = $derived(
       {#if owned.length > 0}
         <Stack gap={1}>
           <SectionLabel>{t("composer.model.accounts")}</SectionLabel>
+          {#if blocked !== undefined}
+            <Text tone="di" size="caption">{blocked}</Text>
+          {/if}
           <Listbox id={listId} label={t("composer.model.accounts")} tabbable>
             {#each owned as entry, index (entry.account)}
               <ListboxOption
@@ -75,6 +79,7 @@ const facts = $derived(
                 {index}
                 selected={entry.account === account}
                 roomy
+                disabled={blocked !== undefined}
                 onchoose={() => {
                   if (entry.account !== account) {
                     onaccount(entry.account);

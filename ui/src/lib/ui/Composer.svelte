@@ -21,6 +21,7 @@ interface Props {
   stopLabel?: string;
   onstop?: () => void;
   onsubmit: (text: string) => void;
+  onsubmitnow?: (text: string) => void;
   onempty: () => void;
   toolbar?: Snippet;
   status?: Snippet;
@@ -44,6 +45,7 @@ let {
   stopLabel = "",
   onstop,
   onsubmit,
+  onsubmitnow = onsubmit,
   onempty,
   toolbar,
   status,
@@ -71,13 +73,13 @@ const mirroredSelection = $derived({
 });
 const stoppable = $derived(running && onstop !== undefined);
 
-function submit() {
+function submit(deliver = onsubmit) {
   const text = value.trim();
   if (text === "") {
     field?.focus();
     onempty();
   } else if (!blocked) {
-    onsubmit(text);
+    deliver(text);
   }
 }
 
@@ -184,7 +186,7 @@ function onkeydown(event: KeyboardEvent) {
   if (action === "stop") {
     onstop?.();
   } else {
-    submit();
+    submit(action === "submitNow" ? onsubmitnow : onsubmit);
   }
 }
 </script>
@@ -323,6 +325,7 @@ function onkeydown(event: KeyboardEvent) {
   .bar {
     padding: var(--space-6) var(--space-8) var(--space-8);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }
@@ -332,11 +335,8 @@ function onkeydown(event: KeyboardEvent) {
   }
 
   .hint {
-    margin-right: var(--space-6);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-6);
-    font-size: var(--fs-11-5);
+    margin-right: var(--space-4);
+    font-size: var(--fs-11);
     color: var(--di);
     white-space: nowrap;
   }

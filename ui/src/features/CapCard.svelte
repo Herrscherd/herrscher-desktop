@@ -30,6 +30,7 @@ const body = $derived(
 const raisedLabel = $derived(spend === null ? "" : formatDollars(raisedCostCap(spend.cap)));
 const raiseLabel = $derived(hasDraft ? t("cap.raise", { cap: raisedLabel }) : t("cap.raiseOnly", { cap: raisedLabel }));
 const locked = $derived(capActionsLocked({ raising, stopping, offline }));
+const blocked = $derived(offline ? t("daemon.awaitingLink") : undefined);
 </script>
 
 <Card tone="warn">
@@ -50,8 +51,8 @@ const locked = $derived(capActionsLocked({ raising, stopping, offline }));
   {/if}
   <Stack direction="row" gap={2}>
     {#if spend !== null}
-      <Button variant="primary" size="sm" disabled={locked} onclick={onraise}>{raiseLabel}</Button>
+      <Button variant="primary" size="sm" disabled={locked} {blocked} onclick={onraise}>{raiseLabel}</Button>
     {/if}
-    <Button variant="ghost" size="sm" disabled={locked} onclick={onstop}>{t("cap.stop")}</Button>
+    <Button variant="ghost" size="sm" disabled={locked} {blocked} onclick={onstop}>{t("cap.stop")}</Button>
   </Stack>
 </Card>

@@ -113,6 +113,8 @@
   --pri-wash: light-dark(rgba(59, 82, 217, 0.08), rgba(77, 101, 242, 0.1));
   --pri-line: light-dark(rgba(59, 82, 217, 0.25), rgba(77, 101, 242, 0.25));
   --sage: light-dark(#03684c, #34d399);
+  --sage-wash: light-dark(rgba(3, 104, 76, 0.05), rgba(52, 211, 153, 0.04));
+  --sage-edge: light-dark(rgba(3, 104, 76, 0.22), rgba(52, 211, 153, 0.18));
   --sage-tint: light-dark(rgba(3, 104, 76, 0.14), rgba(52, 211, 153, 0.14));
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
   --popover-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
@@ -170,7 +172,7 @@
   --frame-ring: rgba(77, 101, 242, 0.12);
   --field-fill: light-dark(#ffffff, rgba(255, 255, 255, 0.02));
   --field-tint: rgba(255, 255, 255, 0.02);
-  --warn-line: light-dark(rgba(180, 83, 9, 0.22), rgba(251, 191, 36, 0.2));
+  --warn-line: light-dark(rgba(180, 83, 9, 0.22), rgba(251, 191, 36, 0.22));
   --info-line: light-dark(rgba(29, 111, 209, 0.2), rgba(96, 165, 250, 0.2));
   --info-wash: light-dark(rgba(29, 111, 209, 0.06), rgba(96, 165, 250, 0.06));
   --info-faint: light-dark(rgba(29, 111, 209, 0.04), rgba(96, 165, 250, 0.04));

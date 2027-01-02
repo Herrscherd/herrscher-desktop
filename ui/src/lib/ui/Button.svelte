@@ -25,6 +25,7 @@ interface Props extends Fidable {
   width?: number | undefined;
   disabled?: boolean;
   locked?: boolean;
+  blocked?: string | undefined;
   block?: boolean;
   type?: "button" | "submit";
   onclick?: () => void;
@@ -60,6 +61,7 @@ let {
   width,
   disabled = false,
   locked = false,
+  blocked = undefined,
   block = false,
   type = "button",
   onclick,
@@ -96,17 +98,17 @@ const descriptionId = `${uid}-description`;
   style:width={width === undefined ? undefined : `${width}px`}
   style:gap={gap === undefined ? undefined : `${gap}px`}
   {type}
-  {disabled}
+  disabled={disabled || blocked !== undefined}
   onclick={locked ? undefined : onclick}
   aria-disabled={locked || undefined}
   aria-label={label}
-  {title}
+  title={blocked ?? title}
   aria-expanded={expanded}
   aria-controls={controls}
   aria-haspopup={popup}
   aria-pressed={pressed}
   aria-keyshortcuts={keyshortcuts}
-  aria-describedby={description === undefined ? undefined : descriptionId}
+  aria-describedby={description === undefined || blocked !== undefined ? undefined : descriptionId}
   data-pressed-fill={pressedFill}
   data-fid={fid}
 >
@@ -217,7 +219,7 @@ const descriptionId = `${uid}-description`;
   }
 
   .button:disabled {
-    opacity: 0.45;
+    opacity: var(--disabled-opacity, 0.45);
     cursor: default;
   }
 

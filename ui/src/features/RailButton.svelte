@@ -11,11 +11,12 @@ interface Props {
   active: boolean;
   signal?: RailSignal | undefined;
   disabled: boolean;
+  blocked?: string | undefined;
   onclick: () => void;
   oncontextmenu: (event: MouseEvent) => void;
 }
 
-let { entry, active, signal = quietSignal, disabled, onclick, oncontextmenu }: Props = $props();
+let { entry, active, signal = quietSignal, disabled, blocked, onclick, oncontextmenu }: Props = $props();
 
 const { t, label, language } = useLocale();
 let badge = $state(0);
@@ -51,6 +52,7 @@ $effect(() => {
   count={signal.count + badge}
   dot={signal.waiting}
   {disabled}
+  {blocked}
   {onclick}
   {oncontextmenu}
 />

@@ -15,9 +15,10 @@ interface Props {
   options: Option[];
   icon: IconGlyph;
   showLabel?: boolean;
+  blocked?: string | undefined;
 }
 
-let { value = $bindable(""), label, options, icon, showLabel = false }: Props = $props();
+let { value = $bindable(""), label, options, icon, showLabel = false, blocked = undefined }: Props = $props();
 
 const { t } = useLocale();
 const uid = $props.id();
@@ -44,6 +45,7 @@ function choose(option: Option, close: () => void) {
   chevron={false}
   triggerGap={showLabel ? 5 : 4}
   align="start"
+  {blocked}
 >
   {#snippet content()}
     <Icon glyph={icon} size={13} />

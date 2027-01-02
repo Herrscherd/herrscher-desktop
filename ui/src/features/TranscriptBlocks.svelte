@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { GatewayCheck } from "../model/gateways";
-import type { Block } from "../model/transcript";
+import type { Block, GrantEntry } from "../model/transcript";
 import AgentTurn from "./AgentTurn.svelte";
 import UserTurn from "./UserTurn.svelte";
 
@@ -12,10 +12,13 @@ interface Props {
   model: string;
   effort: string;
   liveActivity: string | null;
+  runningFor?: string | null;
+  lastKnown?: string | null;
   daemonNow: number | null;
   gatewayChecks?: GatewayCheck[];
   afterSteps?: Snippet<[string]> | undefined;
   threadCountAfter?: (stepsKey: string) => number;
+  grantRow?: Snippet<[GrantEntry]> | undefined;
 }
 
 let {
@@ -25,10 +28,13 @@ let {
   model,
   effort,
   liveActivity,
+  runningFor = null,
+  lastKnown = null,
   daemonNow,
   gatewayChecks = [],
   afterSteps = undefined,
   threadCountAfter = () => 0,
+  grantRow = undefined,
 }: Props = $props();
 </script>
 
@@ -43,9 +49,12 @@ let {
       {effort}
       items={block.items}
       live={index === blocks.length - 1 ? liveActivity : null}
+      {runningFor}
+      lastKnown={index === blocks.length - 1 ? lastKnown : null}
       {daemonNow}
       {afterSteps}
       {threadCountAfter}
+      {grantRow}
     />
   {/if}
 {/each}

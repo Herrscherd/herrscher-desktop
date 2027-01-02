@@ -1,4 +1,5 @@
 import type {
+  ApprovalAnswer,
   EventFrame,
   InjectedBlock,
   QuotedReply,
@@ -46,6 +47,15 @@ export type Entry =
       outcome: TurnOutcome;
       tables: PlacedTable[];
       quote: QuotedReply | null;
+    }
+  | {
+      kind: "grant";
+      key: string;
+      id: string;
+      subject: string;
+      who: string | null;
+      origin: string | null;
+      at: number | null;
     };
 
 export interface Transcript {
@@ -54,10 +64,11 @@ export interface Transcript {
   lastSeq: number;
   todos: TodoItem[];
   memoryItems: number | null;
+  askedSubjects: Record<string, string>;
 }
 
 export function emptyTranscript(): Transcript {
-  return { entries: [], activity: "", lastSeq: 0, todos: [], memoryItems: null };
+  return { entries: [], activity: "", lastSeq: 0, todos: [], memoryItems: null, askedSubjects: {} };
 }
 
 function memoryItemsOf(injected: InjectedBlock[]): number | null {
@@ -187,6 +198,32 @@ function dropOpenAnswer(transcript: Transcript) {
   }
 }
 
+const grantingAnswers: readonly (ApprovalAnswer | null)[] = ["allow", "once", "always"];
+
+function recordGrant(
+  transcript: Transcript,
+  frame: Extract<EventFrame, { t: "approval_answered" }>,
+) {
+  const id = frame.value;
+  const subject = id === null ? undefined : transcript.askedSubjects[id];
+  if (id === null || subject === undefined) {
+    return;
+  }
+  delete transcript.askedSubjects[id];
+  if (!grantingAnswers.includes(frame.answer)) {
+    return;
+  }
+  transcript.entries.push({
+    kind: "grant",
+    key: keyOf(frame.seq, transcript),
+    id,
+    subject,
+    who: frame.who,
+    origin: frame.origin,
+    at: frame.atMs,
+  });
+}
+
 export function foldEvent(
   transcript: Transcript,
   frame: EventFrame,
@@ -248,6 +285,14 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
       break;
     case "todos":
       transcript.todos = frame.todos;
+      break;
+    case "approval_subject":
+      if (frame.value !== null && frame.text !== "") {
+        transcript.askedSubjects[frame.value] = frame.text;
+      }
+      break;
+    case "approval_answered":
+      recordGrant(transcript, frame);
       break;
     default:
       break;

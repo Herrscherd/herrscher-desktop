@@ -11,6 +11,7 @@ import {
   CircleAlert,
   CircleX,
   Code,
+  History,
   Icon,
   LoaderCircle,
   Spacer,
@@ -29,6 +30,7 @@ import { durationText, stepClock } from "../model/time";
 import {
   activeStep,
   finishedSpanMs,
+  type GrantEntry,
   runningSpanMs,
   type StepsItem,
   stepCount,
@@ -51,9 +53,12 @@ interface Props {
   effort: string;
   items: TurnItem[];
   live: string | null;
+  runningFor?: string | null;
+  lastKnown?: string | null;
   daemonNow: number | null;
   afterSteps?: Snippet<[string]> | undefined;
   threadCountAfter?: (stepsKey: string) => number;
+  grantRow?: Snippet<[GrantEntry]> | undefined;
 }
 
 let {
@@ -63,9 +68,12 @@ let {
   effort,
   items,
   live,
+  runningFor = null,
+  lastKnown = null,
   daemonNow,
   afterSteps = undefined,
   threadCountAfter = () => 0,
+  grantRow = undefined,
 }: Props = $props();
 
 interface ParsedReply {
@@ -95,7 +103,7 @@ const blocksByReply = $derived(
 const { t } = useLocale();
 const shortVendorName = shortVendorNames();
 const steps = $derived(stepCount(items));
-const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
+const activeKey = $derived(activeStep(items, live !== null || lastKnown !== null)?.key ?? null);
 const brands = brandRegistry();
 const brand = $derived(brands?.brandMark(agent) ?? null);
 const firstItem = $derived(items[0]);
@@ -103,6 +111,8 @@ const leadingSteps = $derived(firstItem?.kind === "steps" ? firstItem : null);
 const followingItems = $derived(leadingSteps === null ? items : items.slice(1));
 const openRuns = new SvelteSet<string>();
 let stepsOpen = $state(true);
+const timed = $derived(live !== null && runningFor !== null);
+const openTurn = $derived(timed || lastKnown !== null);
 
 function toggleRun(key: string) {
   if (!openRuns.delete(key)) {
@@ -175,8 +185,10 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
 {/snippet}
 
 {#snippet oneStep(entry: ToolEntry)}
-  {#if entry.key === activeKey}
-    <Step glyph={LoaderCircle} tone="info" spin>
+  {#if entry.key === activeKey && lastKnown !== null}
+    <Step glyph={stepGlyph(entry.tool)}><ToolSentence tool={entry} running /></Step>
+  {:else if entry.key === activeKey}
+    <Step glyph={LoaderCircle} tone="info" spin active>
       <ToolSentence tool={entry} running />
       {#snippet aside()}{elapsedOf(entry)}{/snippet}
     </Step>
@@ -196,7 +208,7 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
 {/snippet}
 
 {#snippet stepsOf(item: StepsItem)}
-  {#if stepsOpen}
+  {#if stepsOpen || openTurn}
     <StepGroup>
       {#each stepRuns(item.entries, toolFolds) as run (run.key)}
         {@const folded = foldedCount(run)}
@@ -233,7 +245,7 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
 
 <Stack gapCss="var(--space-14)">
   <Stack gapCss="var(--space-2)">
-    <Stack direction="row" align="center" gap={2} marginCss="0 0 var(--space-4)">
+    <Stack direction="row" align="center" gap={2} wrap marginCss="0 0 var(--space-4)">
       {#if brand === null}
         <Icon glyph={Bot} size={14} tone="agent" />
       {:else}
@@ -249,11 +261,15 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
       {#if account !== ""}
         <Text size="xs" tone="di">{account}</Text>
       {/if}
-      {#if live !== null}
+      {#if live !== null && !timed}
         <Chip tone="info" icon={LoaderCircle} spin>{live}</Chip>
       {/if}
       <Spacer />
-      {#if steps > 0}
+      {#if timed}
+        <Chip tone="info" icon={LoaderCircle} iconSize={11} spin title={live ?? undefined}>{runningFor}</Chip>
+      {:else if lastKnown !== null}
+        <Chip icon={History} iconSize={11}>{t("daemon.lastState", { time: lastKnown })}</Chip>
+      {:else if steps > 0}
         <Button
           variant="ghost"
           size="sm"
@@ -277,6 +293,8 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
     {#if item.kind === "steps"}
       {@render stepsOf(item)}
       {@render afterSteps?.(item.key)}
+    {:else if item.kind === "grant"}
+      {@render grantRow?.(item.entry)}
     {:else}
       {@render replyBody(item)}
     {/if}

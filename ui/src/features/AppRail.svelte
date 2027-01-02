@@ -12,11 +12,12 @@ interface Props {
   registry: Registry;
   signals: Record<string, RailSignal>;
   firstRunEnabled: boolean;
+  blocked?: string | undefined;
   picker: SurfacePickerState;
   oncreateapp: () => void;
 }
 
-let { registry, signals, firstRunEnabled, picker, oncreateapp }: Props = $props();
+let { registry, signals, firstRunEnabled, blocked, picker, oncreateapp }: Props = $props();
 
 const { t, label } = useLocale();
 let menuFor = $state<string | null>(null);
@@ -47,6 +48,7 @@ function hide(entry: RailEntry) {
     active={registry.isRailActive(entry.route)}
     signal={signals[entry.id]}
     disabled={entry.needsDaemon && !firstRunEnabled}
+    blocked={entry.needsDaemon ? blocked : undefined}
     onclick={() => open(entry)}
     oncontextmenu={(event) => openMenu(event, entry)}
   />
