@@ -11,6 +11,7 @@ import {
   CircleAlert,
   CircleX,
   Code,
+  History,
   Icon,
   LoaderCircle,
   Spacer,
@@ -53,6 +54,7 @@ interface Props {
   items: TurnItem[];
   live: string | null;
   runningFor?: string | null;
+  lastKnown?: string | null;
   daemonNow: number | null;
   afterSteps?: Snippet<[string]> | undefined;
   threadCountAfter?: (stepsKey: string) => number;
@@ -67,6 +69,7 @@ let {
   items,
   live,
   runningFor = null,
+  lastKnown = null,
   daemonNow,
   afterSteps = undefined,
   threadCountAfter = () => 0,
@@ -100,7 +103,7 @@ const blocksByReply = $derived(
 const { t } = useLocale();
 const shortVendorName = shortVendorNames();
 const steps = $derived(stepCount(items));
-const activeKey = $derived(activeStep(items, live !== null)?.key ?? null);
+const activeKey = $derived(activeStep(items, live !== null || lastKnown !== null)?.key ?? null);
 const brands = brandRegistry();
 const brand = $derived(brands?.brandMark(agent) ?? null);
 const firstItem = $derived(items[0]);
@@ -109,6 +112,7 @@ const followingItems = $derived(leadingSteps === null ? items : items.slice(1));
 const openRuns = new SvelteSet<string>();
 let stepsOpen = $state(true);
 const timed = $derived(live !== null && runningFor !== null);
+const openTurn = $derived(timed || lastKnown !== null);
 
 function toggleRun(key: string) {
   if (!openRuns.delete(key)) {
@@ -181,7 +185,9 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
 {/snippet}
 
 {#snippet oneStep(entry: ToolEntry)}
-  {#if entry.key === activeKey}
+  {#if entry.key === activeKey && lastKnown !== null}
+    <Step glyph={stepGlyph(entry.tool)}><ToolSentence tool={entry} running /></Step>
+  {:else if entry.key === activeKey}
     <Step glyph={LoaderCircle} tone="info" spin active>
       <ToolSentence tool={entry} running />
       {#snippet aside()}{elapsedOf(entry)}{/snippet}
@@ -202,7 +208,7 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
 {/snippet}
 
 {#snippet stepsOf(item: StepsItem)}
-  {#if stepsOpen || timed}
+  {#if stepsOpen || openTurn}
     <StepGroup>
       {#each stepRuns(item.entries, toolFolds) as run (run.key)}
         {@const folded = foldedCount(run)}
@@ -261,6 +267,8 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
       <Spacer />
       {#if timed}
         <Chip tone="info" icon={LoaderCircle} iconSize={11} spin title={live ?? undefined}>{runningFor}</Chip>
+      {:else if lastKnown !== null}
+        <Chip icon={History} iconSize={11}>{t("daemon.lastState", { time: lastKnown })}</Chip>
       {:else if steps > 0}
         <Button
           variant="ghost"

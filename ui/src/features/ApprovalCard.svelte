@@ -62,6 +62,7 @@ const requestTitle = $derived.by(() => {
   return request === undefined ? t("approval.request.tool", { tool: approval.tool }) : t(request);
 });
 const locked = $derived(busy || offline);
+const blocked = $derived(offline ? t("daemon.awaitingLink") : undefined);
 const expiryLabel = $derived(
   remaining === 0 ? t("approval.expired") : t("approval.expiresIn", { minutes: clock.minutes, seconds: clock.seconds }),
 );
@@ -108,13 +109,13 @@ function onkeydown(event: KeyboardEvent) {
         placeholder={t("approval.denyReasonPlaceholder")}
         focusOnMount
       />
-      <Button variant="danger" size="sm" disabled={locked} onclick={refuse}>{t("approval.denyConfirm")}</Button>
-      <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = false)}>{t("approval.cancel")}</Button>
+      <Button variant="danger" size="sm" disabled={busy} {blocked} onclick={refuse}>{t("approval.denyConfirm")}</Button>
+      <Button variant="ghost" size="sm" disabled={busy} {blocked} onclick={() => (refusing = false)}>{t("approval.cancel")}</Button>
     {:else}
-      <Button variant="primary" size="sm" disabled={locked} keyshortcuts="Enter" onclick={() => onanswer("once", "")}>
+      <Button variant="primary" size="sm" disabled={busy} {blocked} keyshortcuts="Enter" onclick={() => onanswer("once", "")}>
         {t("approval.allow")}<Kbd decorative>↵</Kbd>
       </Button>
-      <Button variant="secondary" size="sm" disabled={locked} onclick={() => onanswer("always", "")}>
+      <Button variant="secondary" size="sm" disabled={busy} {blocked} onclick={() => onanswer("always", "")}>
         {#if approval.alwaysRule === undefined}
           {t(approval.tool === shellTool ? "approval.allowAlways.command" : "approval.allowAlways.action")}
         {:else}
@@ -122,9 +123,9 @@ function onkeydown(event: KeyboardEvent) {
         {/if}
       </Button>
       {#if approval.alwaysRule === undefined}
-        <Button variant="ghost" size="sm" disabled={locked} onclick={() => onanswer("session", "")}>{t("approval.allowSession")}</Button>
+        <Button variant="ghost" size="sm" disabled={busy} {blocked} onclick={() => onanswer("session", "")}>{t("approval.allowSession")}</Button>
       {/if}
-      <Button variant="ghost" size="sm" disabled={locked} onclick={() => (refusing = true)}>{t("approval.deny")}</Button>
+      <Button variant="ghost" size="sm" disabled={busy} {blocked} onclick={() => (refusing = true)}>{t("approval.deny")}</Button>
       <Spacer />
       {#each gateways as gateway (gateway)}
         {@const { surface } = gatewayPlace(gatewayChecks, gateway)}

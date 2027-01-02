@@ -6,6 +6,7 @@ import {
   Card,
   Chip,
   EmptyState,
+  History,
   Icon,
   IconButton,
   Kbd,
@@ -20,6 +21,8 @@ import {
   Spacer,
   SquarePen,
   Stack,
+  StaleZone,
+  StateNote,
   Text,
 } from "../lib/ui";
 import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
@@ -32,6 +35,7 @@ import { searchSessions } from "../model/search";
 import type { Session } from "../model/sessions";
 import { faultReason, signalNames } from "../model/signals";
 import { rootOf } from "../model/subagents";
+import { clockOfDay } from "../model/time";
 import type { Workspace } from "../model/workspace.svelte";
 import NotificationsDrawer from "./NotificationsDrawer.svelte";
 import ProfileFooter from "./ProfileFooter.svelte";
@@ -90,12 +94,6 @@ function togglePin(name: string) {
 }
 const searchKeys = $derived(
   shortcutKeysOf(shortcutOf("palette", globalThis.navigator?.platform ?? "", registry.shortcuts), t),
-);
-const offlineSince = $derived(workspace.connection.state === "offline" ? workspace.connection.since : null);
-const knownAt = $derived(
-  offlineSince === null
-    ? ""
-    : new Date(offlineSince).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" }),
 );
 const faults = $derived(
   signalNames.flatMap((name) => {
@@ -171,38 +169,38 @@ let liveOnly = $state(false);
     />
     <IconButton glyph={SquarePen} label={t("newSession.open")} onclick={onnew} />
   </Stack>
-  {#if offlineSince !== null}
-    <Stack padding={2}>
-      <Text size="xs" tone="warn">{t("sidebar.knownStates", { time: knownAt })}</Text>
-    </Stack>
+  {#if workspace.knownAt !== null}
+    <StateNote icon={History} place="list">{t("sidebar.knownStates", { time: clockOfDay(workspace.knownAt, language) })}</StateNote>
   {/if}
   {#if workspace.sessions.length === 0}
     <EmptyState glyph={MessageSquare} title={t("sessions.empty")} description={t("sessions.emptyHint")} />
   {:else if matches.roots.length === 0}
     <EmptyState glyph={Search} title={t("sessions.noMatch")} description={t("sessions.noMatchHint")} />
   {:else}
-    {#if groups.pinned.length > 0}
-      <SectionToggle title={t("sessions.groupPinned")} bind:open={showPinned}>
-        {#snippet icon()}<Icon glyph={Pin} size={11} />{/snippet}
-        {#each groups.pinned as session (session.name)}
-          {@render row(session, true)}
-        {/each}
-      </SectionToggle>
-    {/if}
-    {#if groups.recent.length > 0}
-      <SectionToggle title={t("sessions.groupRecent")} spaced={groups.pinned.length > 0} bind:open={showRecent}>
-        {#each groups.recent as session (session.name)}
-          {@render row(session, false)}
-        {/each}
-      </SectionToggle>
-    {/if}
-    {#if groups.archived.length > 0}
-      <SectionToggle title={t("sidebar.archivedGroup")} spaced bind:open={showArchived}>
-        {#each groups.archived as session (session.name)}
-          {@render row(session, false)}
-        {/each}
-      </SectionToggle>
-    {/if}
+    <StaleZone stale={workspace.knownAt !== null} depth="list">
+      {#if groups.pinned.length > 0}
+        <SectionToggle title={t("sessions.groupPinned")} bind:open={showPinned}>
+          {#snippet icon()}<Icon glyph={Pin} size={11} />{/snippet}
+          {#each groups.pinned as session (session.name)}
+            {@render row(session, true)}
+          {/each}
+        </SectionToggle>
+      {/if}
+      {#if groups.recent.length > 0}
+        <SectionToggle title={t("sessions.groupRecent")} spaced={groups.pinned.length > 0} bind:open={showRecent}>
+          {#each groups.recent as session (session.name)}
+            {@render row(session, false)}
+          {/each}
+        </SectionToggle>
+      {/if}
+      {#if groups.archived.length > 0}
+        <SectionToggle title={t("sidebar.archivedGroup")} spaced bind:open={showArchived}>
+          {#each groups.archived as session (session.name)}
+            {@render row(session, false)}
+          {/each}
+        </SectionToggle>
+      {/if}
+    </StaleZone>
   {/if}
   {#if faults.length > 0}
     <Card tone="warn">

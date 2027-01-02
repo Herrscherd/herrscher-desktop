@@ -36,6 +36,7 @@ const rows = $derived(
         active={row.session.name === current}
         color={row.paint?.color}
         branch={{ depth: row.depth - 1, last: row.last }}
+        blocked={workspace.online ? undefined : t("daemon.awaitingLink")}
         onclick={() => onthread(root, row.session.name)}
       >
         {#snippet trailing()}<ThreadMark state={listedState(row)} />{/snippet}

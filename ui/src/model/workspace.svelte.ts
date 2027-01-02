@@ -220,7 +220,7 @@ export class Workspace {
   now = $state(Date.now());
 
   get daemonNow(): number | null {
-    return this.daemonClock.at(this.now);
+    return this.daemonClock.at(this.knownAt ?? this.now);
   }
   sessions = $state<Session[]>([]);
   sessionsSkipped = $state(0);
@@ -231,7 +231,9 @@ export class Workspace {
   windowFocused = $state(false);
   turnsOnlyWhenAway = $state(true);
   noticeSound = $state<NoticeSound>("none");
-  queued = $state<HeldMessage | null>(null);
+  held = $state.raw<readonly HeldMessage[]>([]);
+  #deliveringHeld = false;
+  #heardAt = $state<number | null>(null);
   pending = $state<QueuedMessage[]>([]);
   #delivering = $state.raw<readonly HeldMessage[]>([]);
   #interrupting = $state.raw<ReadonlySet<string>>(new Set());
@@ -323,6 +325,8 @@ export class Workspace {
   );
 
   readonly online = $derived(this.connection.state === "online");
+
+  readonly knownAt = $derived(this.online ? null : this.#heardAt);
 
   readonly turnRunning = $derived(isTurnRunning(this.transcript));
 
@@ -470,7 +474,7 @@ export class Workspace {
       this.approvalsReadAt,
       this.approvalDetails[approval.id],
       this.now,
-      this.daemonNow,
+      this.daemonClock.at(this.now),
     );
   }
 
@@ -914,13 +918,16 @@ export class Workspace {
     return { kind: "created", name };
   }
 
-  unqueue() {
-    const queued = this.queued;
-    if (queued === null) {
+  heldFor(name: string): readonly HeldMessage[] {
+    return this.held.filter((message) => message.session === name);
+  }
+
+  unhold(message: HeldMessage) {
+    if (!this.held.includes(message)) {
       return;
     }
-    this.queued = null;
-    this.#draftOf(queued.session).giveBack(queued);
+    this.held = this.held.filter((kept) => kept !== message);
+    this.#draftOf(message.session).giveBack(message);
   }
 
   channelDraft(parent: string, thread = ""): ChannelDraft {
@@ -994,9 +1001,8 @@ export class Workspace {
 
   async #submit(message: HeldMessage) {
     const { session, text } = message;
-    if (!this.online) {
-      this.unqueue();
-      this.queued = message;
+    if (!this.online || this.heldFor(session).length > 0) {
+      this.held = [...this.held, message];
       return;
     }
     if (session === this.selectedName && this.followFailure !== null) {
@@ -1021,7 +1027,43 @@ export class Workspace {
     this.sendNotices = rest;
   }
 
-  async #deliver(
+  async #deliver(message: HeldMessage, call?: DaemonCall): Promise<boolean> {
+    const delivered = await this.#transmit(message, call);
+    if (!delivered) {
+      this.#draftOf(message.session).giveBack(message);
+    }
+    return delivered;
+  }
+
+  async #deliverHeld() {
+    if (this.#deliveringHeld) {
+      return;
+    }
+    this.#deliveringHeld = true;
+    try {
+      for (let next = this.held[0]; next !== undefined && this.online; next = this.held[0]) {
+        const message = next;
+        this.held = this.held.filter((kept) => kept !== message);
+        if (!(await this.#transmit(message))) {
+          this.#giveBackHeld(message);
+          await this.refresh();
+        }
+      }
+    } finally {
+      this.#deliveringHeld = false;
+    }
+  }
+
+  #giveBackHeld(refused: HeldMessage) {
+    const { session } = refused;
+    const unsent = [refused, ...this.heldFor(session)];
+    this.held = this.held.filter((kept) => kept.session !== session);
+    for (const message of unsent.reverse()) {
+      this.#draftOf(session).giveBack(message);
+    }
+  }
+
+  async #transmit(
     message: HeldMessage,
     call: DaemonCall = sendMessageCall(message),
   ): Promise<boolean> {
@@ -1036,7 +1078,6 @@ export class Workspace {
       return true;
     }
     this.#sentCopies.forget(message);
-    this.#draftOf(session).giveBack(message);
     return false;
   }
 
@@ -1489,6 +1530,7 @@ export class Workspace {
       this.#goOffline(fetched.failure);
       return;
     }
+    this.#heardAt = Date.now();
     this.sessions = withTitles(fetched.listing.sessions, (name) => this.#titleOfName(name));
     this.sessionsSkipped = fetched.listing.skipped;
     this.#forgetVanishedPullRequests();
@@ -1507,6 +1549,9 @@ export class Workspace {
 
   #forgetVanishedMessages() {
     const listed = new Set(this.sessions.map((session) => session.name));
+    for (const message of this.held.filter((kept) => !listed.has(kept.session))) {
+      this.unhold(message);
+    }
     for (const [name, draft] of [...this.#drafts]) {
       if (!listed.has(name)) {
         this.#drafts.delete(name);
@@ -1586,11 +1631,7 @@ export class Workspace {
     if (name !== null && (this.#follow === null || this.followFailure !== null)) {
       this.#relaunchSessionFollow(name);
     }
-    const queued = this.queued;
-    if (queued !== null) {
-      this.queued = null;
-      void this.#deliver(queued);
-    }
+    void this.#deliverHeld();
   }
 
   #relaunchSessionFollow(name: string) {
@@ -1726,6 +1767,7 @@ export class Workspace {
       flow.live = true;
     }
     const observedAt = Date.now();
+    this.#heardAt = observedAt;
     this.daemonClock.observe(observedAt, daemonInstantOf(frame), flow.live);
     if (!foldEvent(this.transcript, frame, this.daemonClock.at(observedAt))) {
       return;

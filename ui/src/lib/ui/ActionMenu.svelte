@@ -6,6 +6,7 @@ export interface MenuAction {
   glyph?: IconGlyph;
   keys?: string[];
   disabled?: boolean;
+  blocked?: string | undefined;
   onselect: () => void;
 }
 </script>
@@ -52,7 +53,7 @@ function select(action: MenuAction) {
     <IconButton glyph={Ellipsis} {label} {size} {glyphSize} expanded={open} onclick={() => { open = !open; }} />
   {/snippet}
   {#each actions as action (action.label)}
-    <Button variant="ghostText" size="row" icon={action.glyph} iconSize={14} disabled={action.disabled ?? false} onclick={() => select(action)}>
+    <Button variant="ghostText" size="row" icon={action.glyph} iconSize={14} disabled={action.disabled ?? false} blocked={action.blocked} onclick={() => select(action)}>
       {action.label}
       {#if action.keys !== undefined}
         <Spacer />

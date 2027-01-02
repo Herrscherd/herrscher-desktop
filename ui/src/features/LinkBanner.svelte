@@ -1,6 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Banner, Button, Card, Column, Preformatted, Text } from "../lib/ui";
+import { Activity, Banner, Button, Card, Column, Preformatted, RefreshCw, Text, Unplug } from "../lib/ui";
 import { failureDetail, failureLead } from "../model/failure";
 import { formatSeconds } from "../model/format";
 import { retriesAutomatically } from "../model/reconnect";
@@ -22,6 +22,7 @@ const connection = $derived(workspace.connection);
 {:else if connection.state === "offline"}
   <Banner
     wrap
+    icon={Unplug}
     announcement={failureLead(connection.failure, t)}
     lead={t("daemon.lostFor", { elapsed: formatSeconds(language, workspace.now - connection.since) })}
     detail={retriesAutomatically(connection.failure.code)
@@ -36,11 +37,14 @@ const connection = $derived(workspace.connection);
       <Button
         variant="ghost"
         size="sm"
+        icon={Activity}
+        iconSize={12}
+        expanded={diagnosing}
         onclick={() => {
           diagnosing = !diagnosing;
         }}>{t("daemon.diagnostic")}</Button
       >
-      <Button variant="outline" size="sm" disabled={connection.retrying} onclick={() => workspace.reconnect()}
+      <Button variant="strong" size="sm" icon={RefreshCw} iconSize={12} disabled={connection.retrying} onclick={() => workspace.reconnect()}
         >{t("daemon.retry")}</Button
       >
     {/snippet}

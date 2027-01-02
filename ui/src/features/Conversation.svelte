@@ -23,6 +23,7 @@ import {
   Text,
   ToggleChip,
   UsersGlyph,
+  WifiOff,
 } from "../lib/ui";
 import { shortcutKeysOf, shortcutOf } from "../model/commandShortcuts";
 import { effortText } from "../model/efforts";
@@ -100,6 +101,7 @@ const project = $derived(session ? (session.project === "" ? t("session.noProjec
 const taskTitle = $derived(session === null ? "" : titleOf(session));
 const hasAgents = $derived(session !== null && subagentsOf(workspace.sessions, session.name).length > 0);
 const offline = $derived(!workspace.online);
+const awaitingLink = $derived(offline ? t("daemon.awaitingLink") : undefined);
 const awaiting = $derived(session !== null && workspace.signalsOf(session.name).awaiting);
 const headerSignals = $derived({
   turnRunning: running,
@@ -129,12 +131,13 @@ const menuEntries = $derived.by<MenuAction[]>(() => {
     entries.push({
       label: t("approval.allowSession"),
       glyph: Shield,
-      disabled: offline || workspace.answeringApproval !== null,
+      disabled: workspace.answeringApproval !== null,
+      blocked: awaitingLink,
       onselect: () => void workspace.answerApproval(pendingApproval, "session"),
     });
   }
   if (running) {
-    entries.push({ label: t("composer.stop"), glyph: Square, disabled: offline, onselect: () => void workspace.interrupt() });
+    entries.push({ label: t("composer.stop"), glyph: Square, blocked: awaitingLink, onselect: () => void workspace.interrupt() });
   }
   return entries;
 });
@@ -152,7 +155,9 @@ const menuEntries = $derived.by<MenuAction[]>(() => {
         title={taskTitle}
       />
       {#if offline}
-        <Chip>{t("daemon.offlineChip")}</Chip>
+        <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content">
+          <Chip icon={WifiOff} iconSize={11}>{t("daemon.offlineChip")}</Chip>
+        </Stack>
       {:else if awaiting}
         <AwaitingChip />
       {:else}

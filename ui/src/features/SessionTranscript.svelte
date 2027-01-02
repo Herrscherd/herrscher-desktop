@@ -23,6 +23,7 @@ import {
   Step,
   Text,
   Unplug,
+  WifiOff,
 } from "../lib/ui";
 import { capKindOf, spendOf } from "../model/cap";
 import { agentPaints } from "../model/channel";
@@ -41,6 +42,7 @@ import { type Session, titleOf } from "../model/sessions";
 import { SessionTools } from "../model/sessionTools.svelte";
 import { parentChain } from "../model/subagents";
 import { hasThread, launchPoints, threadRows } from "../model/threads";
+import { clockOfDay } from "../model/time";
 import { type GrantEntry, groupTranscript, withoutAwaitedTool } from "../model/transcript";
 import { runningForText } from "../model/turnClock";
 import { shortVendorNames } from "../model/vendors";
@@ -120,6 +122,8 @@ const pendingApproval = $derived(
 const blocks = $derived(groupTranscript(withoutAwaitedTool(transcript.entries, pendingApproval)));
 const running = $derived(isTurnRunning(transcript));
 const offline = $derived(!workspace.online);
+const blocked = $derived(offline ? t("daemon.awaitingLink") : undefined);
+const knownAt = $derived(workspace.knownAt === null ? null : clockOfDay(workspace.knownAt, language));
 const archived = $derived(session.status === "archived");
 const ancestors = $derived(parentChain(workspace.sessions, session.name));
 const rootAncestor = $derived(ancestors.at(0));
@@ -137,7 +141,7 @@ const tools = new SessionTools({
 });
 const agentRows = $derived(threadRows(workspace.sessions, session.name, (name) => workspace.signalsOf(name)));
 const launches = $derived(launchPoints(blocks, asThreads ? agentRows.filter(hasThread) : []));
-const queued = $derived(workspace.queued?.session === session.name ? workspace.queued : null);
+const held = $derived(workspace.heldFor(session.name));
 const waitingLines = $derived(workspace.waitingLines);
 const working = $derived(running && !offline && pendingApproval === null);
 const activity = $derived(transcript.activity === "" ? t("conversation.working") : transcript.activity);
@@ -153,13 +157,10 @@ const composerPlaceholder = $derived.by(() => {
   if (archived) {
     return t("composer.archived");
   }
-  if (offline) {
-    return t("composer.offline");
-  }
   if (capKind !== null && !running) {
     return t(capComposerLabel[capKind]);
   }
-  return running && pendingApproval === null ? (workspace.waiting.sendsNow ? queueingKeys : t("composer.queueing")) : guidance;
+  return working ? (workspace.waiting.sendsNow ? queueingKeys : t("composer.queueing")) : guidance;
 });
 const contextShare = $derived(contextRatio(workspace.infoOf(session.name)));
 const approvalMode = $derived(workspace.sessionModes[session.name]);
@@ -223,6 +224,7 @@ $effect(() => {
     checks={workspace.gatewayChecks}
     revocable={workspace.grants.isRevocable(entry.subject)}
     revoking={workspace.grants.revoking !== null}
+    {blocked}
     onrevoke={() => void workspace.revokeGrant(entry.subject)}
   />
 {/snippet}
@@ -230,7 +232,7 @@ $effect(() => {
 {#snippet dictate()}
   <DictateButton
     {dictation}
-    disabled={archived || queued !== null || composerBusy}
+    disabled={archived || composerBusy}
     onheard={(phrase) => {
       workspace.draft = withHeard(workspace.draft, phrase);
     }}
@@ -255,6 +257,7 @@ $effect(() => {
       title={titleOf(rootAncestor)}
       access={session.toolAccess}
       color={agentPaints(workspace.sessions, rootAncestor.name).get(session.name)?.color}
+      {blocked}
       onopen={() => workspace.select(rootAncestor.name)}
     />
   </Column>
@@ -272,6 +275,7 @@ $effect(() => {
         {effort}
         liveActivity={working ? activity : null}
         runningFor={runningForText(session, workspace.daemonNow, t)}
+        lastKnown={running ? knownAt : null}
         {grantRow}
         daemonNow={workspace.daemonNow}
         gatewayChecks={workspace.gatewayChecks}
@@ -313,8 +317,8 @@ $effect(() => {
           onstop={() => workspace.stopHere()}
         />
       {/if}
-      {#if offline}
-        <DashedNote>{t("conversation.resumeLater")}</DashedNote>
+      {#if offline && running}
+        <DashedNote icon={WifiOff}>{t("conversation.resumeLater")}</DashedNote>
       {/if}
     </Column>
   {/if}
@@ -361,24 +365,24 @@ $effect(() => {
   />
 {/snippet}
 <Dock>
-  <ComposerContext rows={agentRows} {asThreads} contextRatio={contextShare} tools={!archived && tools.shown ? sessionTools : undefined} />
-  {#if queued !== null || waitingLines.length > 0}
+  <ComposerContext rows={agentRows} {asThreads} contextRatio={contextShare} unknownSince={knownAt} tools={!archived && tools.shown ? sessionTools : undefined} />
+  {#if held.length > 0 || waitingLines.length > 0}
     <Stack gap={2} paddingCss="0 0 var(--space-8)">
-      {#if queued !== null}
-        <QueuedLine icon={Clock} label={t("composer.queued")} text={queued.text}>
+      {#each held as message (message)}
+        <QueuedLine icon={Clock} label={t("composer.queued")} text={message.text}>
           {#snippet actions()}
-            <Button variant="ghost" size="sm" onclick={() => workspace.unqueue()}>{t("composer.unqueue")}</Button>
+            <Button variant="ghost" size="sm" onclick={() => workspace.unhold(message)}>{t("composer.unqueue")}</Button>
           {/snippet}
         </QueuedLine>
-      {/if}
+      {/each}
       {#each waitingLines as line, index (line.id ?? index)}
         <QueuedLine icon={ListPlus} label={t("composer.inQueue")} text={line.shown}>
           {#snippet actions()}
             {#if line.editable}
-              <Button variant="ghost" size="sm" disabled={offline || workspace.waiting.busy} onclick={() => void workspace.editWaiting(line)}>{t("composer.editWaiting")}</Button>
+              <Button variant="ghost" size="sm" disabled={workspace.waiting.busy} {blocked} onclick={() => void workspace.editWaiting(line)}>{t("composer.editWaiting")}</Button>
             {/if}
             {#if line.id !== null && workspace.waiting.sendsWaitingNow}
-              <Button variant="secondary" size="sm" disabled={offline || workspace.waiting.busy} onclick={() => void workspace.sendWaitingNow(line)}>{t("composer.sendWaitingNow")}</Button>
+              <Button variant="secondary" size="sm" disabled={workspace.waiting.busy} {blocked} onclick={() => void workspace.sendWaitingNow(line)}>{t("composer.sendWaitingNow")}</Button>
             {/if}
           {/snippet}
         </QueuedLine>
@@ -397,9 +401,9 @@ $effect(() => {
     sendLabel={t("composer.send")}
     attachLabel={t("composer.attach")}
     onattach={() => workspace.attachments.choose()}
-    disabled={archived || queued !== null}
+    disabled={archived}
     busy={composerBusy}
-    running={running && pendingApproval === null}
+    running={working}
     dictate={dictation.available ? dictate : undefined}
     stopLabel={t("composer.stop")}
     onstop={() => workspace.interrupt()}
@@ -417,17 +421,18 @@ $effect(() => {
           {account}
           contextPercent={contextShare === null ? null : Math.round(contextShare * 100)}
           accounts={workspace.usageLimits}
+          {blocked}
           onaccount={(chosen) => void workspace.setAccount(session.name, chosen)}
         />
       {/if}
       {#if approvalMode !== undefined}
-        <SessionApprovals mode={approvalMode} onchange={(mode) => void workspace.setSessionMode(session.name, mode)} />
+        <SessionApprovals mode={approvalMode} {blocked} onchange={(mode) => void workspace.setSessionMode(session.name, mode)} />
       {/if}
       <SessionHostMove
         {session}
         hosts={workspace.hostRows}
         sessionHosts={workspace.sessions.map((row) => row.host)}
-        disabled={offline}
+        {blocked}
         align="lane"
         chevron
         initiallyOpen={overlay?.hostMove ?? false}

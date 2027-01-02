@@ -13,6 +13,7 @@ interface Props {
   controls?: string | undefined;
   popup?: "dialog" | "listbox" | undefined;
   disabled?: boolean;
+  blocked?: string | undefined;
   marked?: boolean;
   variant?: "plain" | "send" | "stop";
   tone?: "di" | "mu";
@@ -32,6 +33,7 @@ let {
   controls,
   popup,
   disabled = false,
+  blocked = undefined,
   marked = false,
   variant = "plain",
   tone = "di",
@@ -55,9 +57,9 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
   aria-expanded={expanded}
   aria-controls={controls}
   aria-haspopup={popup}
-  title={label}
+  title={blocked ?? label}
   {type}
-  {disabled}
+  disabled={disabled || blocked !== undefined}
   {onclick}
 >
   <Icon {glyph} size={glyphSize ?? defaultGlyphSize} strokeWidth={variant === "send" ? 2.25 : 1.75} />
@@ -86,7 +88,7 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
   }
 
   .icon-button:disabled {
-    opacity: 0.45;
+    opacity: var(--disabled-opacity, 0.45);
     cursor: default;
   }
 

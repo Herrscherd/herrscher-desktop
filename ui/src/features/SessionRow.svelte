@@ -61,7 +61,7 @@ const fid = (part: string) => `session-row-${session.name}-${part}`;
 
 <RowWithAction overlay>
   {#snippet main()}
-    <ListItem {active} onclick={() => onselect(session.name)}>
+    <ListItem {active} blocked={workspace.online ? undefined : t("daemon.awaitingLink")} onclick={() => onselect(session.name)}>
       <Stack direction="row" gapCss="var(--space-6)" align="center" height="var(--size-16)">
         <Badge text={projectMonogram(projectMarkOf(session.project, workspace.projects))} />
         <Text size="caption" tone="di" truncate>{project}</Text>

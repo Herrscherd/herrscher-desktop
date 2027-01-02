@@ -12,10 +12,11 @@ interface Props {
   title: string;
   access: ToolAccess | null;
   color: string | undefined;
+  blocked?: string | undefined;
   onopen: () => void;
 }
 
-let { name, launcher, title, access, color, onopen }: Props = $props();
+let { name, launcher, title, access, color, blocked = undefined, onopen }: Props = $props();
 const { t } = useLocale();
 const launched = $derived(t("lineage.launchedFrom", { agent: launcher, title }));
 const hint = $derived(
@@ -32,6 +33,6 @@ const hint = $derived(
         <Text size="sm" fontSize="var(--fs-12-5)" lineHeight="1.35" weight={500} tone="fg" truncate title={launched}>{launched}</Text>
         <Text size="xs" fontSize="var(--fs-11-5)" lineHeight="1.35" tone="di" truncate title={hint}>{hint}</Text>
       </Stack>
-      <Button variant="outline" size="sm" icon={CornerUpLeft} iconSize={13} onclick={onopen}>{t("lineage.back")}</Button>
+      <Button variant="outline" size="sm" icon={CornerUpLeft} iconSize={13} {blocked} onclick={onopen}>{t("lineage.back")}</Button>
   </Card>
 </Stack>

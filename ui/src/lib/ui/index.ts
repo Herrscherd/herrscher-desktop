@@ -157,6 +157,8 @@ export { default as SpeakerAvatar } from "./SpeakerAvatar.svelte";
 export { default as Stack } from "./Stack.svelte";
 export { default as StackedBar } from "./StackedBar.svelte";
 export { default as Stage } from "./Stage.svelte";
+export { default as StaleZone } from "./StaleZone.svelte";
+export { default as StateNote } from "./StateNote.svelte";
 export { default as StatusBar } from "./StatusBar.svelte";
 export { default as StatusMark } from "./StatusMark.svelte";
 export { default as Step } from "./Step.svelte";

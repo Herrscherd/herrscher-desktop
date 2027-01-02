@@ -88,6 +88,7 @@ async function edit(path: string) {
 <FollowMenu
   {session}
   gatewayChecks={workspace.gatewayChecks}
+  blocked={workspace.online ? undefined : t("daemon.awaitingLink")}
   onchanged={() => workspace.refresh()}
   onconfigure={() => registry.open(settingsRoute("passerelles"))}
   {registry}

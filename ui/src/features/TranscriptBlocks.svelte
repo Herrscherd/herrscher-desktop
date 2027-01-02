@@ -13,6 +13,7 @@ interface Props {
   effort: string;
   liveActivity: string | null;
   runningFor?: string | null;
+  lastKnown?: string | null;
   daemonNow: number | null;
   gatewayChecks?: GatewayCheck[];
   afterSteps?: Snippet<[string]> | undefined;
@@ -28,6 +29,7 @@ let {
   effort,
   liveActivity,
   runningFor = null,
+  lastKnown = null,
   daemonNow,
   gatewayChecks = [],
   afterSteps = undefined,
@@ -48,6 +50,7 @@ let {
       items={block.items}
       live={index === blocks.length - 1 ? liveActivity : null}
       {runningFor}
+      lastKnown={index === blocks.length - 1 ? lastKnown : null}
       {daemonNow}
       {afterSteps}
       {threadCountAfter}

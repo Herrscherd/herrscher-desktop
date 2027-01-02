@@ -8,6 +8,7 @@ interface Props {
   height?: string | undefined;
   roomy?: boolean;
   size?: "md" | undefined;
+  blocked?: string | undefined;
   onclick: () => void;
   children: Snippet;
 }
@@ -19,6 +20,7 @@ let {
   height = undefined,
   roomy = false,
   size = undefined,
+  blocked = undefined,
   onclick,
   children,
 }: Props = $props();
@@ -34,6 +36,8 @@ let {
   type="button"
   aria-current={active ? "true" : undefined}
   style:min-height={height}
+  disabled={blocked !== undefined}
+  title={blocked}
   {onclick}
 >
   {@render children()}
@@ -99,5 +103,13 @@ let {
 
   .item:focus-visible {
     outline-offset: -2px;
+  }
+
+  .item:disabled {
+    cursor: default;
+  }
+
+  .item:disabled:not(.active) {
+    background: none;
   }
 </style>

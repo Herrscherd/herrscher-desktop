@@ -1,8 +1,11 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import Icon from "./Icon.svelte";
+import type { IconGlyph } from "./icons";
 
 interface Props {
   announcement?: string;
+  icon?: IconGlyph;
   lead: string;
   detail?: string;
   actions?: Snippet;
@@ -10,12 +13,15 @@ interface Props {
   wrap?: boolean;
 }
 
-let { announcement, lead, detail, actions, tone = "warn", wrap = false }: Props = $props();
+let { announcement, icon, lead, detail, actions, tone = "warn", wrap = false }: Props = $props();
 </script>
 
 <div class="banner" class:wrap data-tone={tone}>
   {#if announcement}
     <span class="announcement" role="alert">{announcement}</span>
+  {/if}
+  {#if icon}
+    <Icon glyph={icon} size={14} {tone} />
   {/if}
   <span class="text"><span class="lead" aria-hidden={lead === announcement ? "true" : undefined}>{lead}</span>{#if detail}{" "}<span class="detail">{detail}</span>{/if}</span>
   {#if actions}

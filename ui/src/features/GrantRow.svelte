@@ -16,10 +16,11 @@ interface Props {
   checks: GatewayCheck[];
   revocable: boolean;
   revoking: boolean;
+  blocked?: string | undefined;
   onrevoke: () => void;
 }
 
-let { entry, checks, revocable, revoking, onrevoke }: Props = $props();
+let { entry, checks, revocable, revoking, blocked = undefined, onrevoke }: Props = $props();
 const { language, t } = useLocale();
 const brands = brandRegistry();
 const allowed = $derived(
@@ -50,7 +51,7 @@ const source = $derived.by(() => {
 {/snippet}
 
 {#snippet revoke()}
-  <Button variant="ghost" size="sm" icon={Undo2} iconSize={12} disabled={revoking} onclick={onrevoke}>{t("grant.revoke")}</Button>
+  <Button variant="ghost" size="sm" icon={Undo2} iconSize={12} disabled={revoking} {blocked} onclick={onrevoke}>{t("grant.revoke")}</Button>
 {/snippet}
 
 <GrantLine source={source.length === 0 ? undefined : origin} actions={revocable ? revoke : undefined}>

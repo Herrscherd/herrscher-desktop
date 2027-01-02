@@ -56,12 +56,13 @@ import GatewayMark from "./GatewayMark.svelte";
 interface Props {
   session: Session;
   gatewayChecks: GatewayCheck[];
+  blocked?: string | undefined;
   onchanged: () => unknown;
   onconfigure: () => void;
   registry: Registry;
 }
 
-let { session, gatewayChecks, onchanged, onconfigure, registry }: Props = $props();
+let { session, gatewayChecks, blocked = undefined, onchanged, onconfigure, registry }: Props = $props();
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -296,6 +297,7 @@ async function copyCommand() {
           checked={checkedOf(row)}
           label={t("follow.switchLabel", { gateway: row.title })}
           disabled={(!row.ready && !row.bound) || busyGateway === row.name}
+          {blocked}
           onchange={(on) => setGateway(row, on)}
         />
       </Row>
@@ -319,7 +321,7 @@ async function copyCommand() {
         <Text size="md" weight={500} tone="fg">{t("follow.phone")}</Text>
         <Text size="caption" tone="di">{phoneHint}</Text>
       </Stack>
-      <Button variant="outline" size="sm" icon={LinkGlyph} iconSize={12} disabled={pairing} onclick={pairPhone}>
+      <Button variant="outline" size="sm" icon={LinkGlyph} iconSize={12} disabled={pairing} {blocked} onclick={pairPhone}>
         {t("follow.phoneLink")}
       </Button>
     </Row>
