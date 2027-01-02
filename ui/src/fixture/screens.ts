@@ -39,6 +39,7 @@ import zedMark from "./brands/zed.svg?raw";
 import { lineOf, replyTo } from "./calls";
 import claudeBrandMark from "./claude-mark.svg?raw";
 import { dayMs, daysAgo, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
+import { verb, verbParam } from "./daemonVerbs";
 import {
   type FixtureFrame,
   mainSession,
@@ -999,20 +1000,25 @@ interface ProviderFacts {
   enabled?: boolean;
   login?: "connected" | "signed_out";
   waiting_session?: string;
+  address?: string;
+  key_env?: string;
+  subscriptions?: string[];
+  login_site?: string;
 }
 
 function detected(
   check: CheckRow,
-  { cli, enabled, login, waiting_session, ...announced }: ProviderFacts,
+  { display_name, maker, access, cli, enabled, ...facts }: ProviderFacts,
 ) {
   return {
     ...check,
-    ...announced,
+    ...(display_name === undefined ? {} : { display_name }),
+    ...(maker === undefined ? {} : { maker }),
+    ...(access === undefined ? {} : { access }),
     backend: {
       ...(cli === undefined ? {} : { cli: { path: "", origin: "default", install: [], ...cli } }),
       enabled: enabled ?? true,
-      ...(login === undefined ? {} : { login }),
-      ...(waiting_session === undefined ? {} : { waiting_session }),
+      ...facts,
     },
   };
 }
@@ -3068,6 +3074,118 @@ function unpulledDetail(detail: Partial<FleetSession> | undefined): Partial<Flee
   return rest;
 }
 
+const connectionChecks = [
+  detected(backend("claude", "", "off", notice(notLoggedInCode), commandRemedy("claude login")), {
+    display_name: "Claude Code",
+    maker: "Claude",
+    cli: { command: "claude", version: "2.4.1", path: "/home/sam/.local/bin/claude" },
+    login: "signed_out",
+    key_env: "ANTHROPIC_API_KEY",
+    subscriptions: ["Pro", "Max", "Team"],
+    login_site: "claude.ai",
+  }),
+  detected(backend("codex", "", "off", noDetail), {
+    cli: { command: "codex", version: "", install: ["npm", "i", "-g", "@openai/codex"] },
+  }),
+  detected(
+    backend("cursor", "", "off", notice(notLoggedInCode), commandRemedy("cursor-agent login")),
+    {
+      display_name: "Cursor Agent",
+      cli: { command: "cursor-agent", version: "", path: "/home/sam/.local/bin/cursor-agent" },
+      login: "signed_out",
+    },
+  ),
+  detected(backend("ollama", "", "ok", notice(connectedCode)), {
+    display_name: "Ollama",
+    access: "local",
+    address: "localhost:11434",
+  }),
+  detected(
+    backend("antigravity", "", "off", notice(notLoggedInCode), commandRemedy("antigravity login")),
+    {
+      display_name: "Google Antigravity",
+      maker: "Google",
+      cli: { command: "antigravity", version: "1.4.0", path: "/home/sam/.local/bin/antigravity" },
+      login: "signed_out",
+    },
+  ),
+  detected(backend("grok", "", "off", noDetail), {
+    display_name: "Grok CLI",
+    cli: { command: "grok", version: "", install: ["npm", "install", "-g", "@xai/grok-cli"] },
+    subscriptions: ["xAI", "SuperGrok"],
+  }),
+  detected(backend("gemini", "", "off", noDetail), {
+    display_name: "Gemini CLI",
+    cli: {
+      command: "gemini",
+      version: "",
+      install: ["npm", "install", "-g", "@google/gemini-cli"],
+    },
+  }),
+];
+
+const codexInstall = {
+  provider: "codex",
+  state: "running",
+  command: "npm install -g @openai/codex@0.98.0",
+  percent: 68,
+  lines: [
+    { text: "added 1 package in 3s" },
+    { text: "vérification de la signature… ok", tone: "ok" },
+    { text: "téléchargement du binaire codex-x86_64-linux, 41 Mo sur 60" },
+  ],
+};
+
+const providerConnectionVerbs = [
+  verb(["provider", "installs"], "lister les installations de CLI"),
+  verb(["provider", "install"], "installer le CLI d’un provider", [
+    verbParam("name", "nom du provider", true),
+  ]),
+  verb(["provider", "login"], "connecter un provider par le navigateur", [
+    verbParam("name", "nom du provider", true),
+  ]),
+];
+
+const connectionHealth = {
+  ...health,
+  checks: [
+    { ...gateway("daemon", "", "ok"), group: "core", detail: notice(connectedCode) },
+    ...connectionChecks,
+    gateway("discord", "Discord", "off"),
+    gateway("telegram", "Telegram", "off"),
+  ],
+};
+
+const connectedClaude = detected(backend("claude", "", "ok", notice(connectedCode)), {
+  display_name: "Claude Code",
+  maker: "Claude",
+  cli: { command: "claude", version: "2.4.1", path: "/home/sam/.local/bin/claude" },
+  login: "connected",
+});
+
+const connectionReplies: Record<string, string> = {
+  ...pageReplies(pageBasis),
+  "health --json": JSON.stringify(connectionHealth),
+  "project list --json": "[]",
+  "models list --all --json": JSON.stringify({
+    models: providerModels.filter((row) => row.vendor === "ollama"),
+  }),
+  "commands --json": JSON.stringify([...daemonVerbs, ...providerConnectionVerbs]),
+  "provider installs --json": JSON.stringify([codexInstall]),
+  "provider install --name=grok": "",
+  "provider install --name=gemini": "",
+  "provider login --name=claude": "",
+  "provider login --name=cursor": "",
+  "ui contributions --json": JSON.stringify(providerBrands),
+};
+
+const connectionScreen = {
+  kind: "view",
+  view: "firstRun",
+  overlay: { firstRunStep: "providers" },
+  replies: connectionReplies,
+} as const satisfies FixtureScreen;
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
   EtatEnCours: {
     kind: "session",
@@ -3560,4 +3678,46 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     unanswered: triageUnanswered,
   },
   ...pageScreens(pageBasis),
+  Connexion: connectionScreen,
+  ConnexionDepuisLeDebut: { ...connectionScreen, overlay: { firstRunStep: "daemon" } },
+  ConnexionACopier: {
+    ...connectionScreen,
+    replies: { ...connectionReplies, "commands --json": JSON.stringify(daemonVerbs) },
+  },
+  ConnexionAboutie: {
+    ...connectionScreen,
+    repliesOnceReleased: {
+      "provider installs --json": JSON.stringify([
+        { ...codexInstall, state: "done", percent: 100 },
+      ]),
+      "health --json": JSON.stringify({
+        ...connectionHealth,
+        checks: [connectedClaude, ...connectionChecks.slice(1)],
+      }),
+    },
+  },
+  ConnexionSansMesure: {
+    ...connectionScreen,
+    replies: {
+      ...connectionReplies,
+      "provider installs --json": JSON.stringify([
+        { provider: "codex", state: "running", command: codexInstall.command },
+        {
+          provider: "grok",
+          state: "failed",
+          command: "npm install -g @xai/grok-cli",
+          lines: [{ text: "npm error <b>EACCES</b>: permission denied" }],
+        },
+      ]),
+    },
+  },
+  ConnexionRefusee: {
+    ...connectionScreen,
+    refused: [
+      "provider install --name=grok",
+      "provider login --name=claude",
+      "config set --key=backends.ollama.enabled --value=false",
+    ],
+  },
+  ConnexionMuette: { ...connectionScreen, unanswered: ["health --json"] },
 };
