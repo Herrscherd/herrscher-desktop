@@ -3609,7 +3609,12 @@ const journeys: Journey[] = [
     async (page) => {
       await open(page, "ReglagesSurfaces");
       const drive = page.getByRole("group", { name: "L’agent pilote le navigateur", exact: true });
-      await sends(page, () => drive.getByRole("radio", { name: "Toujours", exact: true }).click(), "surface set", "--drive=always");
+      await sends(
+        page,
+        () => drive.getByRole("radio", { name: "Toujours", exact: true }).click(),
+        "surface set",
+        "--drive=always",
+      );
     },
   ],
   [
@@ -3633,7 +3638,12 @@ const journeys: Journey[] = [
       await open(page, "ReglagesSurfaces");
       await button(page, "Ajouter un domaine").click();
       await page.getByLabel("Motif du domaine", { exact: true }).fill("exemple.fr");
-      await sends(page, () => page.getByRole("button", { name: "Ajouter", exact: true }).first().click(), "surface domain add", "--pattern=exemple.fr");
+      await sends(
+        page,
+        () => page.getByRole("button", { name: "Ajouter", exact: true }).first().click(),
+        "surface domain add",
+        "--pattern=exemple.fr",
+      );
       await sends(
         page,
         async () => {
@@ -3653,7 +3663,9 @@ const journeys: Journey[] = [
       await button(page, "Ajouter un domaine").click();
       await page.getByLabel("Motif du domaine", { exact: true }).fill("localhost");
       await seen(page, "Ce domaine est déjà autorisé.");
-      if (!(await page.getByRole("button", { name: "Ajouter", exact: true }).first().isDisabled())) {
+      if (
+        !(await page.getByRole("button", { name: "Ajouter", exact: true }).first().isDisabled())
+      ) {
         throw new Error("le bouton Ajouter reste actif pour un domaine déjà autorisé");
       }
       if (sent.length > 0) {
