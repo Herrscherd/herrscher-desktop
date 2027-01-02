@@ -574,6 +574,7 @@ const quietDaemon = {
   "mcp list --json": "[]",
   "host list --json": "[]",
   "schedule list --json": "[]",
+  "commands --json": "[]",
   "approve list --json": "[]",
   "approve granted --json": JSON.stringify({ granted: 0 }),
   "approve defaults --json": JSON.stringify(executionDefaults),
@@ -584,15 +585,19 @@ const quietDaemon = {
   "ui apps list --json": "[]",
 };
 
-function sessionModeReplies(sessions: readonly { name: string }[]): Record<string, string> {
+function openedSessionReplies(sessions: readonly { name: string }[]): Record<string, string> {
   return Object.fromEntries(
-    sessions.map(({ name }) => [`session get-mode --name=${name}`, "accept-edits\n"]),
+    sessions.flatMap(({ name }) => [
+      [`session get-mode --name=${name}`, "accept-edits\n"],
+      [`queue list --name=${name} --json`, "[]"],
+      [`approve rules --session=${name} --json`, "[]"],
+    ]),
   );
 }
 
 function sessionListReplies(rows: readonly SessionRow[]): Record<string, string> {
   return {
-    ...sessionModeReplies(rows),
+    ...openedSessionReplies(rows),
     "session list --json": JSON.stringify(rows),
     "session overview": JSON.stringify(rows.map(overviewOf)),
     "session info": JSON.stringify(rows.map(infoOf)),
@@ -1765,7 +1770,7 @@ const newSessionOverlay = {
 
 function fleetReplies(sessions: readonly FleetSession[]): Record<string, string> {
   return {
-    ...sessionModeReplies(sessions),
+    ...openedSessionReplies(sessions),
     "session list --json": JSON.stringify(sessions.map(fleetRow)),
     "session overview": JSON.stringify(sessions.map(fleetReading)),
     "session info": JSON.stringify(sessions.map(fleetInfo)),
@@ -3470,9 +3475,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       ...pageReplies({ ...pageBasis, replies: shellReplies }),
       "health --json": healthReply(pageBasis, settingsGateways),
       "approve rules --json": JSON.stringify(executionRules),
-      "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
       "usage --range=month --json": JSON.stringify(executionMonthSpend),
       ...sessionListReplies([executionSession]),
+      "approve rules --session=herrscher --json": JSON.stringify(herrscherRules),
     },
   },
   ReglagesBots: botSettingsScreen(settingsBots),

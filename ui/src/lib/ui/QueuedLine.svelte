@@ -38,6 +38,7 @@ let { icon, label, text, actions, fid }: Props = $props();
 
   .label {
     flex: none;
+    margin-block: var(--space-8);
     font-size: var(--fs-11);
     color: var(--mu);
     white-space: nowrap;
@@ -46,6 +47,7 @@ let { icon, label, text, actions, fid }: Props = $props();
   .text {
     flex: 1 1 8em;
     min-width: 0;
+    margin-block: var(--space-8);
     font-size: var(--fs-12-5);
     color: var(--queued);
     white-space: nowrap;
