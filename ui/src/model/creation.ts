@@ -63,6 +63,7 @@ import { type ProjectRow, projectListVerb } from "./projects";
 import { type AccountLimits, usageLimitsVerb } from "./providers";
 import { isOpen, type SessionListing, sessionListVerb } from "./sessions";
 import { type SkillOption, skillListVerb } from "./skills";
+import { type SurfaceSettings, surfaceSettingsVerb } from "./surfaces";
 import { type WorktreeRules, worktreeRulesVerb } from "./worktreeRules";
 import {
   type BranchList,
@@ -293,6 +294,10 @@ export function detectEditors(language: Language): Promise<Listing<Editor>> {
 
 export function loadEditorSettings(language: Language): Promise<Reading<EditorSettings>> {
   return read(editorSettingsVerb, {}, language);
+}
+
+export function loadSurfaceSettings(language: Language): Promise<Reading<SurfaceSettings>> {
+  return read(surfaceSettingsVerb, {}, language);
 }
 
 export function loadPrivacySettings(language: Language): Promise<Reading<PrivacySettings>> {
