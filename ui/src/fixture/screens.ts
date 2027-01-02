@@ -2372,22 +2372,33 @@ const runningVerbs = [
 
 const waitingText = "Ajoute aussi un test qui casse si un client relit legacy.status_v1";
 
+const waitingId = "attente-1";
+const runningQueue = `queue list --name=${mainSession} --json`;
+const runningRules = `approve rules --session=${mainSession} --json`;
+const runningRule = "allow Bash(go test ./core/contracts/... -run Schema)";
+
+const runningAnswers: Record<string, string> = {
+  [`queue drop --name=${mainSession} --id=${waitingId}`]: "",
+  [`queue now --name=${mainSession} --id=${waitingId}`]: "",
+  [`approve rule --rm=${runningRule} --session=${mainSession}`]: "",
+};
+
 const runningReplies: Record<string, string> = {
   ...mainReplies,
   ...fleetReplies(withDetails(runningDetails)),
   "approve list --json": JSON.stringify(
     threadApprovals.filter(({ session }) => session !== mainSession),
   ),
-  [`approve rules --session=${mainSession} --json`]: JSON.stringify([
+  [runningRules]: JSON.stringify([
     {
-      rule: "allow Bash(go test ./core/contracts/... -run Schema)",
+      rule: runningRule,
       origin: "session",
       date: secondsAgo(38),
     },
   ]),
-  [`queue list --name=${mainSession} --json`]: JSON.stringify([
+  [runningQueue]: JSON.stringify([
     {
-      id: "attente-1",
+      id: waitingId,
       author: "Shan",
       origin: "desktop",
       since: secondsAgo(20),
@@ -3246,14 +3257,25 @@ const connectionScreen = {
   replies: connectionReplies,
 } as const satisfies FixtureScreen;
 
+const runningScreen = {
+  kind: "session",
+  session: mainSession,
+  pinned: protocolPins,
+  overlay: { visited: [fleetPlace] },
+  events: runningTurns,
+  replies: runningReplies,
+} satisfies FixtureScreen;
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
-  EtatEnCours: {
-    kind: "session",
-    session: mainSession,
-    pinned: protocolPins,
-    overlay: { visited: [fleetPlace] },
-    events: runningTurns,
-    replies: runningReplies,
+  EtatEnCours: runningScreen,
+  EtatEnCoursAccepte: {
+    ...runningScreen,
+    replies: { ...runningReplies, ...runningAnswers },
+    repliesOnceReleased: { [runningQueue]: "[]", [runningRules]: "[]" },
+  },
+  EtatEnCoursSansCommande: {
+    ...runningScreen,
+    replies: { ...runningReplies, "commands --json": JSON.stringify(daemonVerbs) },
   },
   SessionSuivre: {
     kind: "session",

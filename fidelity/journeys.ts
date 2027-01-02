@@ -348,7 +348,99 @@ async function draftKeeps(page: Page, prompt: string) {
   }
 }
 
+function composer(page: Page) {
+  return page.getByLabel("Message à la session", { exact: true });
+}
+
+function release(page: Page) {
+  return page.evaluate(() => window.dispatchEvent(new Event("fixture-release")));
+}
+
+const waitingText = "Ajoute aussi un test qui casse si un client relit legacy.status_v1";
+
+async function waitingLineGone(page: Page) {
+  await button(page, "Modifier").waitFor({ state: "detached" });
+}
+
 const journeys: Journey[] = [
+  [
+    "Modifier rend le message en attente au composeur, au-dessus du brouillon",
+    async (page) => {
+      await open(page, "EtatEnCoursAccepte");
+      await composer(page).fill("mon brouillon");
+      await release(page);
+      await button(page, "Modifier").click();
+      await waitingLineGone(page);
+      const written = await composer(page).inputValue();
+      if (written !== `${waitingText}\nmon brouillon`) {
+        throw new Error(`le composeur contient ${JSON.stringify(written)}`);
+      }
+    },
+  ],
+  [
+    "Envoyer maintenant fait partir le message en attente",
+    async (page) => {
+      await open(page, "EtatEnCoursAccepte");
+      await release(page);
+      await button(page, "Envoyer maintenant").click();
+      await waitingLineGone(page);
+    },
+  ],
+  [
+    "Révoquer retire l'autorisation accordée",
+    async (page) => {
+      await open(page, "EtatEnCoursAccepte");
+      await release(page);
+      await button(page, "Révoquer").click();
+      await button(page, "Révoquer").waitFor({ state: "detached" });
+      await seen(page, "Autorisé");
+    },
+  ],
+  [
+    "un refus de Modifier, Envoyer maintenant ou Révoquer s'affiche et ne change rien",
+    async (page) => {
+      await open(page, "EtatEnCours");
+      for (const [label, command, title] of [
+        ["Modifier", "queue drop", "Modification refusée"],
+        ["Envoyer maintenant", "queue now", "Envoi immédiat refusé"],
+        ["Révoquer", "approve rule", "Révocation refusée"],
+      ] as const) {
+        await sends(page, () => button(page, label).click(), command);
+        await seen(page, title);
+        await button(page, label).waitFor({ state: "visible" });
+      }
+    },
+  ],
+  [
+    "Ctrl Entrée envoie avant les messages en attente, Entrée les suit",
+    async (page) => {
+      await open(page, "EtatEnCours");
+      await composer(page).fill("tout de suite");
+      await sends(page, () => composer(page).press("Control+Enter"), "session send", "--now=true");
+      await seen(page, "Envoi refusé");
+      const plain = page.waitForEvent("console", {
+        predicate: (message) => message.text().includes("session send"),
+      });
+      await composer(page).press("Enter");
+      const sent = (await plain).text();
+      if (sent.includes("--now")) {
+        throw new Error(`Entrée a envoyé ${sent}`);
+      }
+    },
+  ],
+  [
+    "sans la commande du daemon, ni Envoyer maintenant ni Ctrl Entrée ne sont proposés",
+    async (page) => {
+      await open(page, "EtatEnCoursSansCommande");
+      await button(page, "Modifier").waitFor({ state: "visible" });
+      if ((await button(page, "Envoyer maintenant").count()) > 0) {
+        throw new Error("Envoyer maintenant est proposé sans commande");
+      }
+      if ((await page.getByText("l’envoie tout de suite").count()) > 0) {
+        throw new Error("Ctrl Entrée est proposé sans option");
+      }
+    },
+  ],
   [
     "la palette suit la session sur Telegram, ou la lui transfère",
     async (page) => {
