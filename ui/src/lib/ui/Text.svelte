@@ -14,6 +14,7 @@ interface Props extends Fidable {
   italic?: boolean;
   numeric?: boolean;
   truncate?: boolean;
+  narrow?: "wrap" | "below" | undefined;
   dense?: boolean;
   grow?: boolean;
   width?: string | undefined;
@@ -46,6 +47,7 @@ let {
   italic = false,
   numeric = false,
   truncate = false,
+  narrow = undefined,
   dense = false,
   grow = false,
   width,
@@ -97,6 +99,7 @@ let {
   data-tone={tone}
   data-weight={weight}
   data-wrap={wrap}
+  data-narrow={narrow}
   data-leading={leading === "default" ? undefined : leading}
   data-tracking={tracking === "default" ? undefined : tracking}
 >
@@ -260,6 +263,18 @@ let {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  @media (max-width: 560px) {
+    .text[data-narrow] {
+      white-space: normal;
+      overflow: visible;
+    }
+
+    .text[data-narrow="below"] {
+      order: 1;
+      flex-basis: 100%;
+    }
   }
 
   .text.dense {

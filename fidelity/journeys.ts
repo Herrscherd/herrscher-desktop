@@ -435,7 +435,135 @@ async function keepsInView(page: Page, name: string) {
   }
 }
 
+const raiseLabel = "Relever à $10 et reprendre";
+const switchLabel = "Reprendre sur Codex";
+const stopLabel = "Arrêter ici";
+
+function capCard(page: Page, title = "Plafond de la session atteint") {
+  return page.getByRole("group", { name: title, exact: true });
+}
+
+async function keepsWhole(text: Locator) {
+  const cut = await text.evaluate(
+    (element) => element.clientWidth === 0 || element.scrollWidth > element.clientWidth,
+  );
+  if (cut) {
+    throw new Error(`${text} est coupé`);
+  }
+}
+
+async function neverOffers(page: Page, name: RegExp) {
+  const card = capCard(page);
+  await card.waitFor({ state: "visible" });
+  if ((await card.getByRole("button", { name }).count()) > 0) {
+    throw new Error(`${name} est proposé`);
+  }
+}
+
 const journeys: Journey[] = [
+  [
+    "relever le plafond reprend le tour arrêté",
+    async (page) => {
+      await open(page, "EtatErreurReleve");
+      await capCard(page).waitFor({ state: "visible" });
+      await release(page);
+      await sends(
+        page,
+        () => button(page, raiseLabel).click(),
+        "session send",
+        "--text=Reprends le tour là où il s’est arrêté.",
+      );
+      await capCard(page).waitFor({ state: "detached" });
+      await page.getByText("$5.00 sur $5", { exact: true }).waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "un brouillon écrit sur une session arrêtée part à la place de la consigne de reprise",
+    async (page) => {
+      await open(page, "EtatErreurReleve");
+      await composer(page).fill("Corrige d’abord le test");
+      await release(page);
+      await sends(
+        page,
+        () => button(page, raiseLabel).click(),
+        "session send",
+        "--text=Corrige d’abord le test",
+      );
+    },
+  ],
+  [
+    "changer de moteur sans lever le plafond dit que la session reste arrêtée",
+    async (page) => {
+      await open(page, "EtatErreurEncoreArretee");
+      await button(page, switchLabel).click();
+      await seen(page, "Session passée sur Codex. Elle reste arrêtée : le plafond n’a pas changé.");
+      await button(page, switchLabel).waitFor({ state: "detached" });
+      await button(page, raiseLabel).waitFor({ state: "visible" });
+    },
+  ],
+  [
+    "aucun changement de moteur sans commande qui reprend ni moteur de rechange",
+    async (page) => {
+      for (const fixture of ["EtatErreurSansBascule", "EtatErreurSansMoteur"]) {
+        await open(page, fixture);
+        await button(page, raiseLabel).waitFor({ state: "visible" });
+        await neverOffers(page, /^Reprendre sur/);
+      }
+    },
+  ],
+  [
+    "un plafond de jetons ne montre aucun montant ni relèvement",
+    async (page) => {
+      await open(page, "EtatErreurJetons");
+      const card = capCard(page, "Plafond de jetons de la session atteint");
+      await card.getByRole("button", { name: stopLabel, exact: true }).waitFor();
+      const shown = (await card.textContent()) ?? "";
+      if (shown.includes("$") || shown.includes("Relever")) {
+        throw new Error(`la carte montre ${JSON.stringify(shown)}`);
+      }
+    },
+  ],
+  [
+    "un refus du daemon sur une session arrêtée s'affiche et garde la carte",
+    async (page) => {
+      await open(page, "EtatErreur");
+      for (const [label, command, title] of [
+        [raiseLabel, "session set-budget", "Relèvement du plafond refusé"],
+        [switchLabel, "session switch", "Changement de moteur refusé"],
+        [stopLabel, "session archive", "Arrêt de la session refusé"],
+      ] as const) {
+        await sends(page, () => button(page, label).click(), command, "--name=hr-286");
+        await seen(page, title);
+        await button(page, label).and(page.locator(":enabled")).waitFor({ state: "visible" });
+      }
+    },
+  ],
+  [
+    "sans daemon, chaque bouton de la carte attend le lien",
+    async (page) => {
+      await open(page, "EtatErreurCoupure");
+      await button(page, switchLabel).waitFor({ state: "visible" });
+      await cutLink(page);
+      for (const label of [raiseLabel, switchLabel, stopLabel]) {
+        await awaitsLink(button(page, label));
+      }
+    },
+  ],
+  [
+    "une fenêtre de 360 px garde la carte d'arrêt et la barre dans la vue",
+    async (page) => {
+      await sessionBarFits(page, "EtatErreur");
+      await page.setViewportSize({ width: 360, height: 800 });
+      await open(page, "EtatErreur");
+      for (const name of [raiseLabel, switchLabel, stopLabel, "Envoyer"]) {
+        await keepsInView(page, name);
+      }
+      await keepsWhole(page.getByText(/^Anthropic a répondu 529/));
+      await keepsWhole(
+        page.getByText("arrêtés avec le tour, reprennent avec lui", { exact: true }),
+      );
+    },
+  ],
   [
     "une fenêtre de 360 px garde les actions du tour en cours et de la coupure dans la vue",
     async (page) => {

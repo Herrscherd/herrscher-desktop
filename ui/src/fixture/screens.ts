@@ -3354,7 +3354,6 @@ const resumedDetails = withDetails({
 
 const costCapAnswers: Record<string, string> = {
   [`session set-budget --name=${mainSession} --cost-cap=10`]: "",
-  [`session send --name=${mainSession} --text=Reprends le tour là où il s’est arrêté.`]: "",
   [`session switch --name=${mainSession} --vendor=codex --resume=true`]: "",
   [`session archive --name=${mainSession}`]: "",
 };
@@ -3413,7 +3412,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   },
   EtatErreurSansMoteur: {
     ...costCappedScreen,
-    replies: { ...costCappedReplies, "usage --json": JSON.stringify(usageLimits) },
+    replies: { ...costCappedReplies, "usage --range=24h --json": JSON.stringify(fleetUsage) },
   },
   EtatErreurJetons: {
     ...costCappedScreen,

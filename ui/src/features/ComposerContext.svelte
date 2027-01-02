@@ -21,6 +21,7 @@ const live = $derived(
   rows.filter((row) => isLive(row.state) && row.session.stoppedWithTurn !== true),
 );
 const counted = $derived(live.length > 0 ? live.length : stopped.length);
+const tellsStop = $derived(live.length === 0 && stopped.length > 0 && unknownSince === null);
 const contextPercent = $derived(contextRatio === null ? 0 : Math.round(contextRatio * 100));
 const contextLabel = $derived(t("composer.contextGauge", { percent: contextPercent }));
 const countLabel = $derived.by(() => {
@@ -47,13 +48,13 @@ const summary = $derived.by(() => {
 </script>
 
 {#if counted > 0 || contextRatio !== null || tools !== undefined}
-  <Stack direction="row" align="center" gap={2} narrowWrap={tools !== undefined} minHeight="var(--space-30)" paddingCss="0 var(--space-4) var(--space-6)">
+  <Stack direction="row" align="center" gap={2} narrowWrap={tools !== undefined || tellsStop} minHeight="var(--space-30)" paddingCss="0 var(--space-4) var(--space-6)">
     {#if counted > 0}
       <Stack direction="row" align="center" gapCss="var(--space-4)" minWidthCss="max-content">
         <Icon glyph={Bot} size={13} tone="agent-soft" />
         <Text size="sm" tone="agent-soft" wrap="nowrap">{countLabel}</Text>
       </Stack>
-      <Text size="sm" tone="di" truncate grow>{summary}</Text>
+      <Text size="sm" tone="di" truncate narrow={tellsStop ? "below" : undefined} grow>{summary}</Text>
     {:else}
       <Spacer />
     {/if}

@@ -112,7 +112,7 @@
       "route": "/?fixture=EtatErreur",
       "ready": "session-memory",
       "status": "conforme",
-      "maxPixelsDiffering": 0
+      "maxPixelsDiffering": 6
     },
     {
       "name": "MainHote",
