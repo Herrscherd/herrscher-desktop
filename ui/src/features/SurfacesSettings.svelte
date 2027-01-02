@@ -12,7 +12,7 @@ import {
   type SurfaceChange,
   type SurfaceSettings,
   surfaceSetCall,
-} from "../model/surfaces";
+} from "../model/surfaceSettings";
 import { callFailure } from "../verbs/call";
 import DaemonSection from "./DaemonSection.svelte";
 import SettingsPage from "./SettingsPage.svelte";
@@ -83,7 +83,7 @@ function backgroundLabel(seconds: number): string {
   return seconds === 0 ? t("surfaces.background.never") : t("surfaces.background.after", { minutes: seconds / 60 });
 }
 
-function groupsOf(options: readonly { value: string; label: string }[]) {
+function groupsOf(options: { value: string; label: string }[]) {
   return [{ label: null, options }];
 }
 
@@ -112,7 +112,7 @@ function backgroundGroups() {
             {#if current.browser.engine !== null}
               <SettingRow wrap title={t("surfaces.engine.title")} description={t("surfaces.engine.description")} problem={problemOf("engine")} problemId="surface-engine-problem">
                 {#snippet control()}
-                  <Select label={t("surfaces.engine.title")} width="var(--size-240)" groups={engineGroups(current)} disabled={!daemonOnline || busy} bind:value={() => current.browser.engine ?? "", (value: string) => void change({ field: "engine", value })} />
+                  <Select label={t("surfaces.engine.title")} width="var(--size-230)" groups={engineGroups(current)} disabled={!daemonOnline || busy} bind:value={() => current.browser.engine ?? "", (value: string) => void change({ field: "engine", value })} />
                 {/snippet}
               </SettingRow>
             {/if}

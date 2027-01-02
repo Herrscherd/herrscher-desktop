@@ -1,153 +1,119 @@
-import { callOf, type VerbCall } from "../verbs/call";
-import { family, text as textParam } from "../verbs/declare";
-import { oneOf } from "./health";
-import { decodeJson, isRow, positiveNumber, type Row, text, textList } from "./wire";
+import type { BlockNode } from "./blockTree";
+import type { UIBundle, UIObject, UIWidget } from "./contributions";
+import type { Route } from "./registry";
 
-export const driveModes = ["ask", "always", "never"] as const;
-export type DriveMode = (typeof driveModes)[number];
+export type PluginTranslate = (kind: string, key: string) => string;
 
-export interface BrowserEngine {
-  id: string;
-  name: string;
+export interface ContributedAction {
+  key: string;
+  label: string;
+  view: string;
 }
 
-export interface BrowserSurface {
-  engine: string | null;
-  engines: BrowserEngine[];
-  drive: DriveMode | null;
-  domains: string[];
-  captures: boolean | null;
+export interface ContributedStatus {
+  key: string;
+  label: string;
+  root: BlockNode;
+  route: Route | null;
 }
 
-export interface TerminalSurface {
-  shell: string | null;
-  shells: string[];
-  agentTabs: boolean | null;
-  backgroundAfterSeconds: number | null;
+export interface ContributedWidget {
+  key: string;
+  title: string;
+  root: BlockNode;
 }
 
-export interface SurfaceSettings {
-  browser: BrowserSurface;
-  terminal: TerminalSurface;
+function keyOf(bundle: UIBundle, id: string): string {
+  return `${bundle.kind}/${id}`;
 }
 
-export type SurfaceChange =
-  | { field: "engine"; value: string }
-  | { field: "drive"; value: DriveMode }
-  | { field: "captures"; value: boolean }
-  | { field: "shell"; value: string }
-  | { field: "agentTabs"; value: boolean }
-  | { field: "backgroundAfter"; value: number };
-
-export type PatternRefusal = "empty" | "known";
-
-function engineList(value: unknown): BrowserEngine[] {
-  return Array.isArray(value)
-    ? value.flatMap((item) => {
-        if (!isRow(item)) {
-          return [];
-        }
-        const id = text(item, "id");
-        return id === "" ? [] : [{ id, name: text(item, "name") || id }];
-      })
-    : [];
+function resolve(translate: PluginTranslate, kind: string, text: string): string {
+  return text === "" ? "" : translate(kind, text);
 }
 
-function optionalText(row: Row, key: string): string | null {
-  const value = text(row, key);
-  return value === "" ? null : value;
+function pluginRouteOf(view: string): Route {
+  return { source: "plugin", view, params: {} };
 }
 
-function optionalBoolean(row: Row, key: string): boolean | null {
-  const value = row[key];
-  return typeof value === "boolean" ? value : null;
+export function paletteNavigationsOf(
+  bundles: UIBundle[],
+  translate: PluginTranslate,
+): ContributedAction[] {
+  return bundles.flatMap((bundle) =>
+    bundle.declaration.palette
+      .filter((action) => action.id !== "" && action.opens !== "")
+      .map((action) => ({
+        key: keyOf(bundle, action.id),
+        label: resolve(translate, bundle.kind, action.label),
+        view: action.opens,
+      })),
+  );
 }
 
-function parseBrowser(row: Row): BrowserSurface {
-  return {
-    engine: optionalText(row, "engine"),
-    engines: engineList(row.engines),
-    drive: oneOf(text(row, "drive"), driveModes),
-    domains: textList(row, "domains"),
-    captures: optionalBoolean(row, "captures"),
-  };
+export function statusItemsOf(
+  bundles: UIBundle[],
+  translate: PluginTranslate,
+): ContributedStatus[] {
+  return bundles.flatMap((bundle) =>
+    bundle.declaration.status.map((item) => ({
+      key: keyOf(bundle, item.id),
+      label: resolve(translate, bundle.kind, item.label),
+      root: item.root,
+      route: item.opens === "" ? null : pluginRouteOf(item.opens),
+    })),
+  );
 }
 
-function parseTerminal(row: Row): TerminalSurface {
-  const longCommand = isRow(row.longcommand) ? row.longcommand : {};
-  const backgroundAfter = positiveNumber(longCommand, "backgroundafterseconds");
-  return {
-    shell: optionalText(row, "shell"),
-    shells: textList(row, "shells"),
-    agentTabs: optionalBoolean(row, "agenttabs"),
-    backgroundAfterSeconds:
-      typeof longCommand.backgroundafterseconds === "number" ? backgroundAfter : null,
-  };
+export function widgetsOf(bundles: UIBundle[], translate: PluginTranslate): ContributedWidget[] {
+  return bundles.flatMap((bundle) =>
+    bundle.declaration.widgets.map((widget: UIWidget) => ({
+      key: keyOf(bundle, widget.id),
+      title: resolve(translate, bundle.kind, widget.title),
+      root: widget.root,
+    })),
+  );
 }
 
-export function parseSurfaceSettings(json: string): SurfaceSettings | null {
-  const decoded = decodeJson(json);
-  if (!isRow(decoded)) {
-    return null;
-  }
-  return {
-    browser: parseBrowser(isRow(decoded.browser) ? decoded.browser : {}),
-    terminal: parseTerminal(isRow(decoded.terminal) ? decoded.terminal : {}),
-  };
+export interface ContributedObjectPanel {
+  key: string;
+  title: string;
+  icon: string;
+  root: BlockNode;
 }
 
-const surfaceFamily = family("surface");
-const domainFamily = family("surface domain");
-
-export const surfaceSettingsVerb = surfaceFamily.read("settings", parseSurfaceSettings, {
-  json: true,
-});
-
-const surfaceSetVerb = surfaceFamily.act("set", {
-  params: {
-    engine: textParam(),
-    drive: textParam(),
-    captures: textParam(),
-    shell: textParam(),
-    "agent-tabs": textParam(),
-    "background-after": textParam(),
-  },
-});
-
-const domainAddVerb = domainFamily.act("add", { params: { pattern: textParam(true) } });
-const domainRemoveVerb = domainFamily.act("remove", { params: { pattern: textParam(true) } });
-
-export function surfaceSetCall(change: SurfaceChange): VerbCall {
-  if (change.field === "engine") {
-    return callOf(surfaceSetVerb, { engine: change.value });
-  }
-  if (change.field === "drive") {
-    return callOf(surfaceSetVerb, { drive: change.value });
-  }
-  if (change.field === "captures") {
-    return callOf(surfaceSetVerb, { captures: String(change.value) });
-  }
-  if (change.field === "shell") {
-    return callOf(surfaceSetVerb, { shell: change.value });
-  }
-  if (change.field === "agentTabs") {
-    return callOf(surfaceSetVerb, { "agent-tabs": String(change.value) });
-  }
-  return callOf(surfaceSetVerb, { "background-after": String(change.value) });
+export function panelsOf(
+  bundles: UIBundle[],
+  object: UIObject,
+  translate: PluginTranslate,
+): ContributedObjectPanel[] {
+  return bundles.flatMap((bundle) =>
+    bundle.declaration.panels
+      .filter((panel) => panel.object === object)
+      .map((panel) => ({
+        key: keyOf(bundle, panel.id),
+        title: resolve(translate, bundle.kind, panel.title),
+        icon: panel.icon,
+        root: panel.root,
+      })),
+  );
 }
 
-export function domainAddCall(pattern: string): VerbCall {
-  return callOf(domainAddVerb, { pattern });
-}
-
-export function domainRemoveCall(pattern: string): VerbCall {
-  return callOf(domainRemoveVerb, { pattern });
-}
-
-export function patternRefusal(pattern: string, domains: readonly string[]): PatternRefusal | null {
-  const trimmed = pattern.trim();
-  if (trimmed === "") {
-    return "empty";
-  }
-  return domains.includes(trimmed) ? "known" : null;
+export function menuNodesOf(bundles: UIBundle[], object: UIObject): BlockNode[] {
+  return bundles.flatMap((bundle) =>
+    bundle.declaration.menus
+      .filter((item) => item.object === object)
+      .map((item) => ({
+        type: "card",
+        title: "",
+        text: "",
+        empty: "",
+        tone: "",
+        href: "",
+        bind: null,
+        writes: [],
+        fields: [],
+        actions: [item.action],
+        children: [],
+      })),
+  );
 }

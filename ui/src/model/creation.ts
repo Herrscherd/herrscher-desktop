@@ -63,7 +63,7 @@ import { type ProjectRow, projectListVerb } from "./projects";
 import { type AccountLimits, usageLimitsVerb } from "./providers";
 import { isOpen, type SessionListing, sessionListVerb } from "./sessions";
 import { type SkillOption, skillListVerb } from "./skills";
-import { type SurfaceSettings, surfaceSettingsVerb } from "./surfaces";
+import { type SurfaceSettings, surfaceSettingsVerb } from "./surfaceSettings";
 import { type WorktreeRules, worktreeRulesVerb } from "./worktreeRules";
 import {
   type BranchList,

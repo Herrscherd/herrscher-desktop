@@ -1,114 +1,161 @@
 import { describe, expect, it } from "vitest";
-import { argvOfCall } from "../verbs/call";
-import {
-  domainAddCall,
-  domainRemoveCall,
-  parseSurfaceSettings,
-  patternRefusal,
-  surfaceSetCall,
-} from "./surfaces";
+import { parseContributions } from "./contributions";
+import { menuNodesOf, paletteNavigationsOf, panelsOf, statusItemsOf, widgetsOf } from "./surfaces";
 
-const complete = JSON.stringify({
-  browser: {
-    engine: "chromium",
-    engines: [{ id: "chromium", name: "Chromium intégré, profil isolé" }],
-    drive: "ask",
-    domains: ["localhost", "*.herrscher.dev"],
-    captures: true,
-  },
-  terminal: {
-    shell: "zsh",
-    shells: ["zsh", "bash"],
-    agenttabs: true,
-    longcommand: { backgroundafterseconds: 120 },
-  },
-});
+const translate = (kind: string, key: string) => `${kind}:${key}`;
 
-describe("parseSurfaceSettings", () => {
-  it("lit chaque champ présent", () => {
-    const settings = parseSurfaceSettings(complete);
-    expect(settings?.browser).toEqual({
-      engine: "chromium",
-      engines: [{ id: "chromium", name: "Chromium intégré, profil isolé" }],
-      drive: "ask",
-      domains: ["localhost", "*.herrscher.dev"],
-      captures: true,
-    });
-    expect(settings?.terminal).toEqual({
-      shell: "zsh",
-      shells: ["zsh", "bash"],
-      agentTabs: true,
-      backgroundAfterSeconds: 120,
-    });
-  });
+const bundles = () =>
+  parseContributions(
+    JSON.stringify([
+      {
+        kind: "fixture",
+        declaration: {
+          views: [{ id: "fixture.board", title: "fixture.title", params: [] }],
+          palette: [
+            { id: "open.board", label: "fixture.open", opens: "fixture.board" },
+            { id: "run.only", label: "fixture.run", run: ["fixture", "run"] },
+          ],
+          status: [
+            {
+              id: "count",
+              label: "fixture.count",
+              bind: { verb: ["fixture", "count"] },
+              opens: "fixture.board",
+            },
+            { id: "broken", label: "fixture.broken", bind: {} },
+          ],
+          notices: [{ id: "alert", label: "fixture.alert", tone: "warning" }],
+          widgets: [
+            {
+              id: "summary",
+              title: "fixture.summary",
+              root: { type: "stat", bind: { verb: ["fixture", "count"] } },
+            },
+          ],
+        },
+        icons: {},
+      },
+    ]),
+  ) ?? [];
 
-  it("laisse à vide un champ absent au lieu de le supposer faux", () => {
-    const settings = parseSurfaceSettings("{}");
-    expect(settings?.browser).toEqual({
-      engine: null,
-      engines: [],
-      drive: null,
-      domains: [],
-      captures: null,
-    });
-    expect(settings?.terminal).toEqual({
-      shell: null,
-      shells: [],
-      agentTabs: null,
-      backgroundAfterSeconds: null,
-    });
-  });
-
-  it("garde zéro seconde, qui veut dire jamais", () => {
-    const settings = parseSurfaceSettings(
-      JSON.stringify({ terminal: { longcommand: { backgroundafterseconds: 0 } } }),
-    );
-    expect(settings?.terminal.backgroundAfterSeconds).toBe(0);
-  });
-
-  it("refuse une réponse qui n'est pas un objet", () => {
-    expect(parseSurfaceSettings("[]")).toBeNull();
-    expect(parseSurfaceSettings("pas du json")).toBeNull();
-  });
-
-  it("ignore un mode de pilotage inconnu", () => {
-    const settings = parseSurfaceSettings(JSON.stringify({ browser: { drive: "peut-être" } }));
-    expect(settings?.browser.drive).toBeNull();
-  });
-});
-
-describe("surfaceSetCall", () => {
-  it.each([
-    [{ field: "engine", value: "chromium" } as const, ["surface", "set", "--engine=chromium"]],
-    [{ field: "drive", value: "never" } as const, ["surface", "set", "--drive=never"]],
-    [{ field: "captures", value: false } as const, ["surface", "set", "--captures=false"]],
-    [{ field: "shell", value: "bash" } as const, ["surface", "set", "--shell=bash"]],
-    [{ field: "agentTabs", value: true } as const, ["surface", "set", "--agent-tabs=true"]],
-    [{ field: "backgroundAfter", value: 0 } as const, ["surface", "set", "--background-after=0"]],
-  ])("écrit un seul champ par commande : %o", (change, argv) => {
-    expect(argvOfCall(surfaceSetCall(change))).toEqual(argv);
-  });
-});
-
-describe("domaines", () => {
-  it("ajoute et retire un motif par son nom", () => {
-    expect(argvOfCall(domainAddCall("*.exemple.fr"))).toEqual([
-      "surface",
-      "domain",
-      "add",
-      "--pattern=*.exemple.fr",
-    ]);
-    expect(argvOfCall(domainRemoveCall("localhost"))).toEqual([
-      "surface",
-      "domain",
-      "remove",
-      "--pattern=localhost",
+describe("contributed surfaces", () => {
+  it("keeps only palette entries that navigate to a view", () => {
+    expect(paletteNavigationsOf(bundles(), translate)).toEqual([
+      { key: "fixture/open.board", label: "fixture:fixture.open", view: "fixture.board" },
     ]);
   });
 
-  it("refuse un motif vide, ou déjà présent, à la saisie", () => {
-    expect(patternRefusal("   ", ["localhost"])).toBe("empty");
-    expect(patternRefusal(" localhost ", ["localhost"])).toBe("known");
-    expect(patternRefusal("exemple.fr", ["localhost"])).toBeNull();
+  it("keeps status items that bind a value, and routes the ones that open a view", () => {
+    const items = statusItemsOf(bundles(), translate);
+    expect(items.map((item) => item.key)).toEqual(["fixture/count"]);
+    expect(items[0]?.label).toBe("fixture:fixture.count");
+    expect(items[0]?.route).toEqual({ source: "plugin", view: "fixture.board", params: {} });
+  });
+
+  it("resolves widget titles through the plugin translator", () => {
+    expect(widgetsOf(bundles(), translate).map((widget) => widget.title)).toEqual([
+      "fixture:fixture.summary",
+    ]);
+  });
+
+  it("lists the panels and menu entries declared for one object only", () => {
+    const withObjects =
+      parseContributions(
+        JSON.stringify([
+          {
+            kind: "fixture",
+            declaration: {
+              panels: [
+                {
+                  id: "usage",
+                  title: "fixture.usage",
+                  icon: "",
+                  object: "session",
+                  root: { type: "stat", bind: { verb: ["fixture", "usage"] } },
+                },
+                {
+                  id: "quota",
+                  title: "fixture.quota",
+                  icon: "",
+                  object: "account",
+                  root: { type: "stat", bind: { verb: ["fixture", "quota"] } },
+                },
+              ],
+              menus: [
+                {
+                  object: "session",
+                  action: { id: "stop", label: "fixture.stop", run: ["fixture", "stop"] },
+                },
+                {
+                  object: "approval",
+                  action: { id: "allow", label: "fixture.allow", run: ["fixture", "allow"] },
+                },
+              ],
+            },
+            icons: {},
+          },
+        ]),
+      ) ?? [];
+    expect(panelsOf(withObjects, "session", translate).map((panel) => panel.key)).toEqual([
+      "fixture/usage",
+    ]);
+    expect(panelsOf(withObjects, "session", translate)[0]?.title).toBe("fixture:fixture.usage");
+    const nodes = menuNodesOf(withObjects, "session");
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]?.actions.map((action) => action.id)).toEqual(["stop"]);
+  });
+
+  it("places the approval and account panels and menus on their own objects", () => {
+    const bundles =
+      parseContributions(
+        JSON.stringify([
+          {
+            kind: "fixture",
+            declaration: {
+              panels: [
+                {
+                  id: "quota",
+                  title: "fixture.quota",
+                  icon: "",
+                  object: "account",
+                  root: { type: "stat", bind: { verb: ["fixture", "quota"] } },
+                },
+                {
+                  id: "risk",
+                  title: "fixture.risk",
+                  icon: "",
+                  object: "approval",
+                  root: { type: "stat", bind: { verb: ["fixture", "risk"] } },
+                },
+              ],
+              menus: [
+                {
+                  object: "approval",
+                  action: { id: "allow", label: "fixture.allow", run: ["fixture", "allow"] },
+                },
+                {
+                  object: "account",
+                  action: { id: "rotate", label: "fixture.rotate", run: ["fixture", "rotate"] },
+                },
+              ],
+            },
+            icons: {},
+          },
+        ]),
+      ) ?? [];
+    expect(panelsOf(bundles, "approval", translate).map((panel) => panel.key)).toEqual([
+      "fixture/risk",
+    ]);
+    expect(panelsOf(bundles, "account", translate).map((panel) => panel.key)).toEqual([
+      "fixture/quota",
+    ]);
+    expect(panelsOf(bundles, "instance", translate)).toEqual([]);
+    expect(menuNodesOf(bundles, "approval")[0]?.actions.map((action) => action.id)).toEqual([
+      "allow",
+    ]);
+    expect(menuNodesOf(bundles, "account")[0]?.actions.map((action) => action.id)).toEqual([
+      "rotate",
+    ]);
+    expect(menuNodesOf(bundles, "instance")).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import { Button, IconButton, Plus, Popover, Stack, Text, TextField } from "../lib/ui";
-import { patternRefusal } from "../model/surfaces";
+import { patternRefusal } from "../model/surfaceSettings";
 
 interface Props {
   domains: readonly string[];
