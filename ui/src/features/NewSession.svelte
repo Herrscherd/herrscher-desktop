@@ -168,7 +168,7 @@ const draft = $derived<SessionDraft>({
   worktree,
 });
 const accountPending = $derived(hostAccountsUnread && accountChoice !== "");
-const ready = $derived(canLaunch(draft) && !launching && !hostMissing && !accountPending);
+const ready = $derived(workspace.online && canLaunch(draft) && !launching && !hostMissing && !accountPending);
 const projectMissing = $derived(project.trim() === "");
 const projects = $derived(
   projectsOf(workspace.sessions).map((name) => projectRowOf(name, workspace.projects)),
@@ -429,6 +429,7 @@ function onPromptKeydown(event: KeyboardEvent) {
           label={projectMissing ? t("newSession.projectRequired") : t("newSession.submit")}
           variant="send"
           disabled={!ready}
+          blocked={workspace.online ? undefined : t("daemon.awaitingLink")}
           onclick={() => void launch()}
         />
       {/snippet}

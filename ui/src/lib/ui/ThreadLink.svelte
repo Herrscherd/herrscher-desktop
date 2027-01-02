@@ -78,11 +78,13 @@ let {
     background: var(--hover);
   }
 
-  .thread.still {
+  .thread.still,
+  .thread:disabled {
     cursor: default;
   }
 
-  .thread.still:hover {
+  .thread.still:hover,
+  .thread:disabled:hover {
     background: none;
   }
 
@@ -93,6 +95,10 @@ let {
 
   .thread.active:hover {
     background: var(--active-hover);
+  }
+
+  .thread.active:disabled:hover {
+    background: var(--active);
   }
 
   .thread.branch {
