@@ -83,24 +83,24 @@ const busy = $derived(write.busy !== null);
 </script>
 
 {#snippet openWithControl(current: EditorSettings, list: readonly Editor[])}
-  {#snippet openWithMark()}
-    <BrandMark name={current.openWith} size="sm" />
+  {#snippet openWithFace()}
+    <BrandMark name={current.openWith} size="logo" />
+    <Text size="md">{list.find((editor) => editor.id === current.openWith)?.name ?? current.openWith}</Text>
   {/snippet}
   <Select
     framed
-    fid="editor-open-with"
     width="var(--size-180)"
     label={t("editors.openWith.title")}
     groups={groupsOf(list)}
     disabled={!daemonOnline || busy}
-    icon={openWithMark}
+    face={openWithFace}
     bind:value={() => current.openWith, (value: string) => void change({ field: "openWith", value })}
   />
 {/snippet}
 
 <SettingsPage title={t("settings.nav.editors")} description={t("editors.description")} headGapCss="var(--space-16)">
   {#snippet actions()}
-    <Button variant="outline" size="sm" label={t("editors.redetect")} icon={RefreshCw} disabled={!daemonOnline || busy} onclick={() => void redetect()}>{t("editors.redetect")}</Button>
+    <Button variant="outline" size="sm" label={t("editors.redetect")} icon={RefreshCw} iconSize={13} disabled={!daemonOnline || busy} onclick={() => void redetect()}>{t("editors.redetect")}</Button>
   {/snippet}
 
   {#if redetectFailure !== null}
@@ -109,11 +109,11 @@ const busy = $derived(write.busy !== null);
   <DaemonSection resource={editors} loadingKey="editors.list.unknown" offlineKey="editors.list.unknown">
     {#snippet content(list)}
       <Card fid="editors-table" bare clip>
-        <Stack direction="row" align="center" gapCss="var(--space-24)" paddingCss="0 var(--space-10) 0 var(--space-14)" minHeight="var(--space-32)">
+        <Stack direction="row" align="center" gapCss="var(--space-24)" paddingCss="0 var(--space-10) 0 var(--space-14)" minHeight="var(--space-32)" wash="foot">
           <Stack paddingCss="0 0 0 var(--size-40)" grow>
-            <Text size="xs" tone="di">{t("editors.table.editor")}</Text>
+            <Text size="xs" weight={500} tone="di">{t("editors.table.editor")}</Text>
           </Stack>
-          <Text size="xs" tone="di">{t("editors.table.extension")}</Text>
+          <Text size="xs" weight={500} tone="di">{t("editors.table.extension")}</Text>
         </Stack>
         {#each list as editor (editor.id)}
           <EditorRow {editor} installing={write.busy === editor.id} problem={installFailure?.id === editor.id ? installFailure.text : undefined} disabled={!daemonOnline || busy} onchoose={(id) => void change({ field: "openWith", value: id })} oninstall={(target) => void install(target)} />
@@ -150,7 +150,7 @@ const busy = $derived(write.busy !== null);
           <Card bare clip>
             <SettingRow wrap title={t("editors.selection.title")} description={t("editors.selection.description")}>
               {#snippet control()}
-                <Stack direction="row" align="center" gapCss="var(--space-4)">
+                <Stack direction="row" align="center" gapCss="var(--space-10)">
                   {#each shortcutKeys(current.selection) as key (key)}
                     <Kbd>{key}</Kbd>
                   {/each}

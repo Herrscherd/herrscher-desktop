@@ -3547,6 +3547,63 @@ const journeys: Journey[] = [
       await page.locator("[aria-current]").filter({ hasText: "Mes connexions" }).first().waitFor();
     },
   ],
+  [
+    "installer le plugin d'un éditeur envoie editor install",
+    async (page) => {
+      await open(page, "ReglagesEditeurs");
+      await sends(
+        page,
+        () => page.getByRole("button", { name: "Installer", exact: true }).click(),
+        "editor install",
+        "jetbrains",
+      );
+    },
+  ],
+  [
+    "le menu d'un éditeur ne change rien avant son choix",
+    async (page) => {
+      await open(page, "ReglagesEditeurs");
+      const sent = sentCommands(page, "editor set");
+      await page.getByRole("button", { name: "Actions de Cursor", exact: true }).click();
+      const choose = page.getByRole("button", {
+        name: "Utiliser pour ouvrir les fichiers",
+        exact: true,
+      });
+      await choose.waitFor({ state: "visible" });
+      if (sent.length > 0) {
+        throw new Error("ouvrir le menu change déjà l'éditeur par défaut");
+      }
+      await sends(page, () => choose.click(), "editor set", "--open-with=cursor");
+    },
+  ],
+  [
+    "un refus de editor set remet l'interrupteur et l'explique",
+    async (page) => {
+      await open(page, "ReglagesEditeurs");
+      const diffs = page.getByRole("switch", { name: "Diffs en ligne", exact: true });
+      await sends(page, () => diffs.click(), "editor set", "--inline-diffs=false");
+      await page
+        .getByText(/^Le daemon a reçu la commande mais n.a pas pu l.exécuter/)
+        .first()
+        .waitFor({ state: "visible" });
+      if (!(await diffs.isChecked())) {
+        throw new Error("le réglage refusé reste affiché à la nouvelle valeur");
+      }
+    },
+  ],
+  [
+    "copier la configuration de Neovim la met dans le presse-papiers",
+    async (page) => {
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await open(page, "ReglagesEditeurs");
+      await page.getByRole("button", { name: "Copier", exact: true }).click();
+      await page.getByText("Copié", { exact: true }).waitFor({ state: "visible" });
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      if (copied !== "herrscher.nvim") {
+        throw new Error(`le presse-papiers contient ${copied}`);
+      }
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {

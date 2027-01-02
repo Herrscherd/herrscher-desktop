@@ -71,7 +71,7 @@ const figureStart = $derived(figure === undefined || description === undefined ?
   .figure.mono {
     font-family: var(--mono);
     font-variant-numeric: normal;
-    font-size: 0.92em;
+    font-size: var(--fs-11-5);
   }
 
   .problem {

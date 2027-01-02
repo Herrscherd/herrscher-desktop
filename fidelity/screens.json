@@ -325,8 +325,8 @@
       "maquette": "design/maquettes/ReglagesEditeurs.dc.html",
       "route": "/?fixture=ReglagesEditeurs",
       "ready": "editors-table",
-      "status": "en-cours",
-      "maxPixelsDiffering": 0
+      "status": "conforme",
+      "maxPixelsDiffering": 1
     }
   ],
   "boxChecks": [

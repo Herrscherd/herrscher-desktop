@@ -24,11 +24,12 @@ export type VerdictTone = "unreviewed" | "keep" | "maybe" | "reject";
 
 export type Gap = 0 | 1 | 1.5 | 2 | 3 | 4 | 5 | 6 | 8;
 
-export type Wash = "foot" | "line" | "warn-faint" | "info-faint";
+export type Wash = "foot" | "line" | "picked" | "warn-faint" | "info-faint";
 
 export const washTokens: Record<Wash, string> = {
   foot: "var(--foot)",
   line: "var(--line)",
+  picked: "var(--row-picked)",
   "warn-faint": "var(--warn-faint)",
   "info-faint": "var(--info-faint)",
 };
