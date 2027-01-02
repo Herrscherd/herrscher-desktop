@@ -307,59 +307,73 @@ export const threadTurns: Record<string, FixtureFrame[]> = {
   ],
 };
 
+const inventorySearches = [
+  {
+    tool: "Grep",
+    detail: "wire.",
+    from: at(14, 2, 10),
+    to: at(14, 2, 14),
+    paths: ["desktop/", "gateways/"],
+    results: 38,
+  },
+  {
+    tool: "Read",
+    detail: "desktop/tui",
+    from: at(14, 2, 20),
+    to: at(14, 2, 32),
+    files: 4,
+  },
+  {
+    tool: "Read",
+    detail: "desktop/app",
+    from: at(14, 2, 34),
+    to: at(14, 2, 46),
+    files: 2,
+  },
+  {
+    tool: "Read",
+    detail: "gateways/discord",
+    from: at(14, 2, 48),
+    to: at(14, 3, 0),
+    files: 3,
+  },
+  {
+    tool: "Read",
+    detail: "core/contracts",
+    from: at(14, 3, 2),
+    to: at(14, 3, 14),
+    files: 2,
+  },
+  {
+    tool: "Read",
+    detail: "core/contracts/schema",
+    from: at(14, 3, 15),
+    to: at(14, 3, 20),
+    files: 2,
+  },
+  {
+    tool: "Read",
+    detail: "core/contracts/session.go",
+    from: at(14, 3, 21),
+    to: at(14, 3, 26),
+  },
+];
+
+const inventoryWriting = {
+  tool: "Write",
+  detail: "docs/protocol/inventory.md",
+  from: at(14, 4, 40),
+  to: at(14, 4, 51),
+  added: 184,
+};
+
+const schemaTestCommand = "go test ./core/contracts/... -run Schema";
+
 export const mainTurns: Record<string, FixtureFrame[]> = {
   [mainSession]: [
     inventoryRequest,
     ...toolRuns("inventaire", [
-      {
-        tool: "Grep",
-        detail: "wire.",
-        from: at(14, 2, 10),
-        to: at(14, 2, 14),
-        paths: ["desktop/", "gateways/"],
-        results: 38,
-      },
-      {
-        tool: "Read",
-        detail: "desktop/tui",
-        from: at(14, 2, 20),
-        to: at(14, 2, 32),
-        files: 4,
-      },
-      {
-        tool: "Read",
-        detail: "desktop/app",
-        from: at(14, 2, 34),
-        to: at(14, 2, 46),
-        files: 2,
-      },
-      {
-        tool: "Read",
-        detail: "gateways/discord",
-        from: at(14, 2, 48),
-        to: at(14, 3, 0),
-        files: 3,
-      },
-      {
-        tool: "Read",
-        detail: "core/contracts",
-        from: at(14, 3, 2),
-        to: at(14, 3, 14),
-        files: 2,
-      },
-      {
-        tool: "Read",
-        detail: "core/contracts/schema",
-        from: at(14, 3, 15),
-        to: at(14, 3, 20),
-        files: 2,
-      },
-      {
-        tool: "Read",
-        detail: "core/contracts/session.go",
-        from: at(14, 3, 21),
-        to: at(14, 3, 26),
-      },
+      ...inventorySearches,
       {
         tool: "Agent",
         detail: "inventaire-tui",
@@ -367,20 +381,44 @@ export const mainTurns: Record<string, FixtureFrame[]> = {
         to: at(14, 4, 40),
         summary: "a lu le client TUI",
       },
-      {
-        tool: "Write",
-        detail: "docs/protocol/inventory.md",
-        from: at(14, 4, 40),
-        to: at(14, 4, 51),
-        added: 184,
-      },
+      inventoryWriting,
     ]),
     chunk(inventoryText, at(14, 7), { block: inventoryTable }),
     reply("", 0, at(14, 7), [
       { part: "skills", tokens: 40, items: 5 },
       { part: "memory", tokens: 2100, items: 12 },
     ]),
-    toolStarted("essais", "Bash", "go test ./core/contracts/... -run Schema", at(14, 8)),
+    toolStarted("essais", "Bash", schemaTestCommand, at(14, 8)),
+  ],
+};
+
+const grantedApproval = "approbation-essais";
+
+export const runningTurns: Record<string, FixtureFrame[]> = {
+  ...mainTurns,
+  [mainSession]: [
+    reply("", 0, at(13, 40), [{ part: "memory", tokens: 2100, items: 12 }]),
+    inventoryRequest,
+    ...toolRuns("inventaire", [...inventorySearches, inventoryWriting]),
+    {
+      t: "approval_subject",
+      value: grantedApproval,
+      text: `Bash(${schemaTestCommand})`,
+      at_ms: at(14, 8),
+    },
+    toolStarted("essais", "Bash", schemaTestCommand, at(14, 8, 2)),
+    {
+      t: "approval_answered",
+      value: grantedApproval,
+      text: "allow",
+      who: "Shan",
+      origin: "discord",
+      at_ms: at(14, 8, 2),
+    },
+    chunk(
+      "Les tests du schéma passent sur les 20 messages gardés. Je vérifie maintenant que le TUI ne lit plus `legacy.status_v1` avant de le marquer à retirer",
+      at(14, 8, 30),
+    ),
   ],
 };
 

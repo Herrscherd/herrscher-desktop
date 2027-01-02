@@ -5,14 +5,19 @@ import type { Fidable } from "./fid";
 interface Props extends Fidable {
   children: Snippet;
   decorative?: boolean;
+  joined?: boolean;
 }
 
-let { fid = undefined, children, decorative = false }: Props = $props();
+let { fid = undefined, children, decorative = false, joined = false }: Props = $props();
 </script>
 
-<kbd class="kbd" data-fid={fid} aria-hidden={decorative ? "true" : undefined}>{@render children()}</kbd>
+<kbd class="kbd" class:joined data-fid={fid} aria-hidden={decorative ? "true" : undefined}>{@render children()}</kbd>
 
 <style>
+  .joined {
+    margin-left: var(--space-2);
+  }
+
   .kbd {
     height: 17px;
     min-width: 17px;

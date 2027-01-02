@@ -198,6 +198,9 @@ export function channelItems(
   const sendings = new Sendings();
   for (const row of rows) {
     const { name, entry } = row;
+    if (entry.kind === "grant") {
+      continue;
+    }
     const turn = turns.get(name) ?? { briefed: false, quotable: null };
     const voice = entry.kind === "user" ? authorVoice(name, entry, cast) : sessionVoice(name, cast);
     const brief = entry.kind === "user" && !turn.briefed && isAssignment(entry, voice);
@@ -237,7 +240,7 @@ function openToolRows(rows: readonly ChannelRow[]): ReadonlySet<ChannelRow> {
     const { entry, name } = row;
     if (entry.kind === "tool") {
       open.set(name, [...(open.get(name) ?? []), row]);
-    } else if (entry.kind === "user" || entry.done) {
+    } else if (entry.kind === "user" || (entry.kind === "assistant" && entry.done)) {
       open.delete(name);
     }
   }

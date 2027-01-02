@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { composerKeyAction } from "./composerKeys";
+import { composerKeyAction, type KeyPress } from "./composerKeys";
 
-function press(
-  key: string,
-  options: { shiftKey?: boolean; isComposing?: boolean; keyCode?: number } = {},
-) {
-  return { key, shiftKey: false, isComposing: false, keyCode: 13, ...options };
+function press(key: string, options: Partial<Omit<KeyPress, "key">> = {}) {
+  return {
+    key,
+    shiftKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    isComposing: false,
+    keyCode: 13,
+    ...options,
+  };
 }
 
 describe("composerKeyAction", () => {
@@ -30,5 +35,11 @@ describe("composerKeyAction", () => {
     expect(composerKeyAction(press("Enter"), false)).toBe("submit");
     expect(composerKeyAction(press("Enter", { shiftKey: true }), false)).toBeNull();
     expect(composerKeyAction(press("Enter", { isComposing: true }), false)).toBeNull();
+  });
+
+  it("asks to send right away on Ctrl or Command Enter", () => {
+    expect(composerKeyAction(press("Enter", { ctrlKey: true }), true)).toBe("submitNow");
+    expect(composerKeyAction(press("Enter", { metaKey: true }), true)).toBe("submitNow");
+    expect(composerKeyAction(press("Enter", { ctrlKey: true, shiftKey: true }), true)).toBeNull();
   });
 });

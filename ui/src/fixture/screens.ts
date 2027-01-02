@@ -45,6 +45,7 @@ import {
   mainSession,
   mainTurns,
   notifiedTurns,
+  runningTurns,
   salonTurns,
   threadTurns,
 } from "./events";
@@ -1445,6 +1446,7 @@ interface AnnouncedSurfaces {
 }
 
 interface AnnouncedRow {
+  turnStartedAt?: string;
   mcp?: object;
   taskDone?: boolean;
   role?: "review";
@@ -2344,6 +2346,60 @@ const mainReplies: Record<string, string> = {
   ...pendingPullRequestReplies,
 };
 
+const runningDetails: Record<string, Partial<FleetSession>> = {
+  ...mainDetails,
+  [mainSession]: {
+    ...mainDetails[mainSession],
+    state: "working",
+    announced: { turnStartedAt: secondsAgo(192) },
+  },
+};
+
+const sendNowParam = verbParam("now", "Send before the waiting messages", false);
+
+const runningVerbs = [
+  ...daemonVerbs,
+  verb(["session", "send"], "Send a message to a session", [
+    verbParam("name", "Session", true),
+    verbParam("text", "Message", true),
+    sendNowParam,
+  ]),
+  verb(["queue", "now"], "Send a waiting message right away", [
+    verbParam("name", "Session", true),
+    verbParam("id", "Waiting message", true),
+  ]),
+];
+
+const waitingText = "Ajoute aussi un test qui casse si un client relit legacy.status_v1";
+
+const runningReplies: Record<string, string> = {
+  ...mainReplies,
+  ...fleetReplies(withDetails(runningDetails)),
+  "approve list --json": JSON.stringify(
+    threadApprovals.filter(({ session }) => session !== mainSession),
+  ),
+  [`approve rules --session=${mainSession} --json`]: JSON.stringify([
+    {
+      rule: "allow Bash(go test ./core/contracts/... -run Schema)",
+      origin: "session",
+      date: secondsAgo(38),
+    },
+  ]),
+  [`queue list --name=${mainSession} --json`]: JSON.stringify([
+    {
+      id: "attente-1",
+      author: "Shan",
+      origin: "desktop",
+      since: secondsAgo(20),
+      preview: waitingText,
+      text: waitingText,
+      attachments: 0,
+      kept: true,
+    },
+  ]),
+  "commands --json": JSON.stringify(runningVerbs),
+};
+
 const movableHostDetails: Record<string, object> = {
   local: { maxsessions: 6 },
   build1: { maxsessions: 4 },
@@ -3195,8 +3251,9 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     kind: "session",
     session: mainSession,
     pinned: protocolPins,
-    events: mainTurns,
-    replies: mainReplies,
+    overlay: { visited: [fleetPlace] },
+    events: runningTurns,
+    replies: runningReplies,
   },
   SessionSuivre: {
     kind: "session",

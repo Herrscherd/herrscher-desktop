@@ -1,16 +1,20 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import Icon from "./Icon.svelte";
+import type { IconGlyph } from "./icons";
 
 interface Props {
+  icon: IconGlyph;
   label: string;
   text: string;
   actions?: Snippet;
 }
 
-let { label, text, actions }: Props = $props();
+let { icon, label, text, actions }: Props = $props();
 </script>
 
 <div class="queued">
+  <Icon glyph={icon} size={13} tone="mu" />
   <span class="label">{label}</span>
   <span class="text">{text}</span>
   {#if actions}

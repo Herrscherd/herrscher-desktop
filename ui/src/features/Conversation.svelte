@@ -19,6 +19,7 @@ import {
   Shield,
   Spacer,
   Square,
+  Stack,
   Text,
   ToggleChip,
   UsersGlyph,
@@ -39,6 +40,7 @@ import type { SessionSurfacesState } from "../model/sessionSurfacesState.svelte"
 import { titleOf } from "../model/sessions";
 import { subagentsOf } from "../model/subagents";
 import type { SurfaceId } from "../model/surfaceMenu";
+import { runningForText } from "../model/turnClock";
 import type { Workspace } from "../model/workspace.svelte";
 import AwaitingChip from "./AwaitingChip.svelte";
 import HomeWidgets from "./HomeWidgets.svelte";
@@ -98,7 +100,7 @@ const project = $derived(session ? (session.project === "" ? t("session.noProjec
 const taskTitle = $derived(session === null ? "" : titleOf(session));
 const hasAgents = $derived(session !== null && subagentsOf(workspace.sessions, session.name).length > 0);
 const offline = $derived(!workspace.online);
-const awaiting = $derived(session !== null && workspace.awaitingApproval(session.name));
+const awaiting = $derived(session !== null && workspace.signalsOf(session.name).awaiting);
 const headerSignals = $derived({
   turnRunning: running,
   awaiting,
@@ -155,13 +157,15 @@ const menuEntries = $derived.by<MenuAction[]>(() => {
         <AwaitingChip />
       {:else}
         {@const look = sessionLook(session, headerSignals)}
-        {@const chipText = t(look.short ?? look.label)}
+        {@const chipText = (look.spin ? runningForText(session, workspace.daemonNow, t) : null) ?? t(look.short ?? look.label)}
         {@const chipTitle = look.short === undefined ? undefined : t(look.label)}
-        {#if look.spin}
-          <Chip tone={look.tone} icon={look.glyph} spin title={chipTitle}>{chipText}</Chip>
-        {:else}
-          <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
-        {/if}
+        <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content">
+          {#if look.spin}
+            <Chip tone={look.tone} icon={look.glyph} iconSize={11} spin title={chipTitle}>{chipText}</Chip>
+          {:else}
+            <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
+          {/if}
+        </Stack>
       {/if}
       <Spacer />
       <SessionActions

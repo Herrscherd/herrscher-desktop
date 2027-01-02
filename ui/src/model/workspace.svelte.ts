@@ -7,7 +7,7 @@ import {
 } from "../daemon";
 import { type Language, type Translate, translator } from "../i18n";
 import { type NoticeSound, playNoticeSound } from "../lib/noticeSound";
-import { callOf, read, reply, sendCall, type VerbCall } from "../verbs/call";
+import { callOf, type DaemonCall, read, reply, sendCall, type VerbCall } from "../verbs/call";
 import {
   sessionArchive,
   sessionInterrupt,
@@ -62,6 +62,7 @@ import {
 import { failureDetail } from "./failure";
 import { type FollowMode, followCall, type GatewayRow } from "./follow";
 import type { GatewayCheck } from "./gateways";
+import { GrantRules } from "./grantRules.svelte";
 import type { BadgeKind, SessionSignals } from "./groups";
 import { HealthSource } from "./health.svelte";
 import { type HostRow, hostRowsVerb, parseHostRows } from "./hosts";
@@ -121,7 +122,7 @@ import { approveListVerb } from "./privacy";
 import { AgentDrafts } from "./profileDraft.svelte";
 import { type ProjectRow, parseProjectList, projectListVerb } from "./projects";
 import { type AccountLimits, parseUsageLimits } from "./providers";
-import { type HeldMessage, type QueuedMessage, settleQueued } from "./queue";
+import { type HeldMessage, type QueuedMessage, queuedTexts, settleQueued } from "./queue";
 import { QuietSource } from "./quietHours.svelte";
 import {
   followRetryDelay,
@@ -139,6 +140,8 @@ import { readSignal, type SignalFault, type SignalName, type SignalReading } fro
 import { type DailySpend, dailySpendVerb, parseDailySpend, spendOfLocalDay } from "./spend";
 import { attachmentsParam, type StagedFile } from "./stagedCopies";
 import { parentChain } from "./subagents";
+import { sendNowCall, type WaitingLine, waitingLines } from "./waiting";
+import { WaitingMessages } from "./waitingMessages.svelte";
 
 export type { HeldMessage, QueuedMessage } from "./queue";
 export type { SignalFault, SignalName } from "./signals";
@@ -246,6 +249,8 @@ export class Workspace {
   readonly health = new HealthSource();
   readonly quiet = new QuietSource();
   readonly agentDrafts = new AgentDrafts();
+  readonly grants: GrantRules;
+  readonly waiting: WaitingMessages;
   get gatewayChecks(): GatewayCheck[] {
     return this.health.gatewayChecks;
   }
@@ -382,6 +387,9 @@ export class Workspace {
   constructor(language: Language, random: () => number = Math.random) {
     this.#language = language;
     this.#random = random;
+    const applied = (name: string, outcome: CommandOutcome) => this.#applied(name, outcome);
+    this.grants = new GrantRules(language, applied);
+    this.waiting = new WaitingMessages(language, applied);
   }
 
   async refresh() {
@@ -643,6 +651,8 @@ export class Workspace {
     this.selectedName = null;
     this.transcript = emptyTranscript();
     this.followFailure = null;
+    this.grants.clear();
+    this.waiting.close();
     this.pending = [];
     this.unknownEventTypes = [];
     this.malformedEvent = false;
@@ -670,6 +680,56 @@ export class Workspace {
     }
     const { attached } = this.#draftOf(name).take();
     await this.#submit({ session: name, text, attached });
+  }
+
+  async sendNow(text: string) {
+    const name = this.selectedName;
+    if (name === null || !this.online || !this.turnRunning || !this.waiting.sendsNow) {
+      await this.send(text);
+      return;
+    }
+    if (this.sending) {
+      return;
+    }
+    const { attached } = this.#draftOf(name).take();
+    await this.#deliver({ session: name, text, attached }, sendNowCall(name, text, attached));
+  }
+
+  get waitingLines(): WaitingLine[] {
+    const name = this.selectedName;
+    return name === null
+      ? []
+      : waitingLines(this.waiting.messages, queuedTexts(this.pending, name));
+  }
+
+  async editWaiting({ id, text, editable }: WaitingLine) {
+    const name = this.selectedName;
+    if (name === null || id === null || text === null || !editable || !this.online) {
+      return;
+    }
+    this.#clearSendNotice(name);
+    if (await this.waiting.drop(id)) {
+      this.pending = settleQueued(this.pending, name, text);
+      this.#draftOf(name).giveBack({ text, attached: [] });
+    }
+  }
+
+  async sendWaitingNow({ id }: WaitingLine) {
+    const name = this.selectedName;
+    if (name === null || id === null || !this.online) {
+      return;
+    }
+    this.#clearSendNotice(name);
+    await this.waiting.sendNow(id);
+  }
+
+  async revokeGrant(subject: string) {
+    const name = this.selectedName;
+    if (name === null || !this.online) {
+      return;
+    }
+    this.#clearSendNotice(name);
+    await this.grants.revoke(subject);
   }
 
   isInterrupting(name: string): boolean {
@@ -959,16 +1019,15 @@ export class Workspace {
     this.sendNotices = rest;
   }
 
-  async #deliver(message: HeldMessage): Promise<boolean> {
-    const { session, text, attached } = message;
+  async #deliver(
+    message: HeldMessage,
+    call: DaemonCall = sendMessageCall(message),
+  ): Promise<boolean> {
+    const { session } = message;
     this.#delivering = [...this.#delivering, message];
     this.#clearSendNotice(session);
     this.#sentCopies.expect(message);
-    const outcome = await reply(
-      sessionSend,
-      { name: session, text, attachments: attachmentsParam(attached) },
-      this.#language,
-    );
+    const outcome = await sendCall(call, this.#language);
     this.#delivering = this.#delivering.filter((delivery) => delivery !== message);
     if (this.#applied(session, outcome)) {
       this.#sentCopies.accept(message);
@@ -1542,6 +1601,8 @@ export class Workspace {
     const flow = { live: false };
     this.#flow = flow;
     this.daemonClock.reset();
+    void this.grants.load(name);
+    this.waiting.open(name);
     const follow = followEvents({ session: name, since }, (line) =>
       this.#receive(name, line, flow),
     );
@@ -1673,12 +1734,28 @@ export class Workspace {
     if (frame.t === "paused") {
       this.pending = [];
     }
+    if (frame.t === "queue") {
+      this.#hearQueue(name, frame);
+    }
+    if (answered && flow.live) {
+      void this.grants.load(name);
+    }
     if (frame.t === "approval" || answered) {
       this.#requestEventRefresh();
     }
     if (frame.t === "reply" && frame.done) {
       this.#requestEventRefresh();
     }
+  }
+
+  #hearQueue(name: string, frame: Extract<EventFrame, { t: "queue" }>) {
+    if (frame.op === "dropped" || frame.op === "edited") {
+      const line = this.waitingLines.find(({ id }) => id !== null && id === frame.value);
+      if (line?.text) {
+        this.pending = settleQueued(this.pending, name, line.text);
+      }
+    }
+    this.waiting.hear(frame);
   }
 
   #noteDecoded(decoded: DecodedEvent) {
@@ -1689,6 +1766,10 @@ export class Workspace {
       this.malformedEvent = true;
     }
   }
+}
+
+function sendMessageCall({ session, text, attached }: HeldMessage): DaemonCall {
+  return callOf(sessionSend, { name: session, text, attachments: attachmentsParam(attached) });
 }
 
 function refusalReason<T>(read: Reading<T>, translate: Translate): string | null {

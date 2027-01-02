@@ -18,6 +18,7 @@ import { isCapPause } from "../model/cap";
 import { activityInstant, sessionBadge } from "../model/groups";
 import { pullRequestMarkOf, type Session } from "../model/sessions";
 import { durationText } from "../model/time";
+import { runningForText } from "../model/turnClock";
 import type { Workspace } from "../model/workspace.svelte";
 
 interface Props {
@@ -33,12 +34,20 @@ let { workspace, session, busy = false, size = "caption", restingLabel = undefin
 
 const { language, t } = useLocale();
 const badge = $derived(sessionBadge(session, workspace.signalsOf(session.name)));
+const turnStartedAt = $derived(badge.kind === "working" ? session.turnStartedAt : undefined);
 const activity = $derived(
-  activityReading(activityInstant(session, workspace.overviewOf(session.name)), workspace.daemonNow),
+  activityReading(
+    (turnStartedAt) ??
+      activityInstant(session, workspace.overviewOf(session.name)),
+    workspace.daemonNow,
+  ),
 );
 const elapsedText = $derived(activityLabel(activity, language, t));
 const restedRecently = $derived(isWithinTheHour(activity));
 const elapsedTitle = $derived.by(() => {
+  if (turnStartedAt !== undefined) {
+    return runningForText({ turnStartedAt }, workspace.daemonNow, t) ?? undefined;
+  }
   if (activity.kind !== "elapsed") {
     return undefined;
   }

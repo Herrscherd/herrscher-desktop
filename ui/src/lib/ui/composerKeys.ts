@@ -1,10 +1,12 @@
 import { type ComposedPress, isComposed } from "../../model/composition";
 
-export type ComposerKeyAction = "stop" | "submit";
+export type ComposerKeyAction = "stop" | "submit" | "submitNow";
 
-interface KeyPress extends ComposedPress {
+export interface KeyPress extends ComposedPress {
   key: string;
   shiftKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
 }
 
 export function composerKeyAction(press: KeyPress, stoppable: boolean): ComposerKeyAction | null {
@@ -15,7 +17,7 @@ export function composerKeyAction(press: KeyPress, stoppable: boolean): Composer
     return "stop";
   }
   if (press.key === "Enter" && !press.shiftKey) {
-    return "submit";
+    return press.ctrlKey || press.metaKey ? "submitNow" : "submit";
   }
   return null;
 }

@@ -125,12 +125,12 @@ const defaultGlyphSize = $derived(variant === "stop" ? 11 : size === "sm" ? 13 :
   .icon-button[data-variant="stop"] {
     border-radius: 50%;
     background: var(--fg);
-    color: var(--bg);
+    color: var(--on-fg);
   }
 
   .icon-button[data-variant="stop"]:hover:enabled {
     background: var(--tx);
-    color: var(--bg);
+    color: var(--on-fg);
   }
 
   .marked {

@@ -142,8 +142,16 @@ export type EventFrame =
   | Frame<"menu", { menu: MenuPayload | null }>
   | Frame<"approval", { value: string | null; deadline: string | null }>
   | Frame<"approval_risk", { value: string | null; risk: ApprovalRisk | null }>
-  | Frame<"approval_subject", { value: string | null }>
-  | Frame<"approval_answered", { value: string | null; answer: ApprovalAnswer | null }>
+  | Frame<"approval_subject", { value: string | null; text: string }>
+  | Frame<
+      "approval_answered",
+      {
+        value: string | null;
+        answer: ApprovalAnswer | null;
+        who: string | null;
+        origin: string | null;
+      }
+    >
   | Frame<"compaction_started", { trigger: CompactTrigger | null }>
   | Frame<"compaction_done", { trigger: CompactTrigger | null }>
   | Frame<"compaction_failed", { trigger: CompactTrigger | null; reason: string | null }>
@@ -404,8 +412,9 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
     case "input":
     case "pick":
     case "language":
-    case "approval_subject":
       return { ...envelope, t, value: nullableText(fields.value) };
+    case "approval_subject":
+      return { ...envelope, t, value: nullableText(fields.value), text: textOf(fields.text) };
     case "human":
       return {
         ...envelope,
@@ -440,6 +449,8 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
         t,
         value: nullableText(fields.value),
         answer: choice(fields.text, ApprovalAnsweredTextValues),
+        who: nullableText(fields.who),
+        origin: nullableText(fields.origin),
       };
     case "compaction_started":
       return { ...envelope, t, trigger: choice(fields.value, CompactTriggerValues) };

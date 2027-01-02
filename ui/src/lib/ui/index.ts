@@ -57,6 +57,7 @@ export { default as Footer } from "./Footer.svelte";
 export { default as Form } from "./Form.svelte";
 export { default as Frame } from "./Frame.svelte";
 export { default as Frozen } from "./Frozen.svelte";
+export { default as GrantLine } from "./GrantLine.svelte";
 export { default as Grid } from "./Grid.svelte";
 export { default as Hx } from "./Hx.svelte";
 export { default as Icon } from "./Icon.svelte";

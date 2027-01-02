@@ -91,6 +91,14 @@
       "maxPixelsDiffering": 6
     },
     {
+      "name": "EtatEnCours",
+      "maquette": "design/maquettes/EtatEnCours.dc.html",
+      "route": "/?fixture=EtatEnCours",
+      "ready": "session-memory",
+      "status": "conforme",
+      "maxPixelsDiffering": 6
+    },
+    {
       "name": "MainHote",
       "maquette": "design/maquettes/MainHote.dc.html",
       "route": "/?fixture=MainHote",
