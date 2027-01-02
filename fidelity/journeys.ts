@@ -3604,6 +3604,75 @@ const journeys: Journey[] = [
       }
     },
   ],
+  [
+    "changer le mode du pilote envoie surface set",
+    async (page) => {
+      await open(page, "ReglagesSurfaces");
+      const drive = page.getByRole("group", { name: "L’agent pilote le navigateur", exact: true });
+      await sends(page, () => drive.getByRole("radio", { name: "Toujours", exact: true }).click(), "surface set", "--drive=always");
+    },
+  ],
+  [
+    "un refus de surface set remet le mode d'origine et l'explique",
+    async (page) => {
+      await open(page, "ReglagesSurfacesRefuse");
+      const drive = page.getByRole("group", { name: "L’agent pilote le navigateur", exact: true });
+      await drive.getByRole("radio", { name: "Toujours", exact: true }).click();
+      await page
+        .getByText(/^Le daemon a reçu la commande mais n.a pas pu l.exécuter/)
+        .first()
+        .waitFor({ state: "visible" });
+      if (!(await drive.getByRole("radio", { name: "Demander", exact: true }).isChecked())) {
+        throw new Error("le mode refusé n'est pas revenu à Demander");
+      }
+    },
+  ],
+  [
+    "ajouter puis retirer un domaine envoie les deux commandes",
+    async (page) => {
+      await open(page, "ReglagesSurfaces");
+      await button(page, "Ajouter un domaine").click();
+      await page.getByLabel("Motif du domaine", { exact: true }).fill("exemple.fr");
+      await sends(page, () => page.getByRole("button", { name: "Ajouter", exact: true }).first().click(), "surface domain add", "--pattern=exemple.fr");
+      await sends(
+        page,
+        async () => {
+          await button(page, "localhost").click();
+          await button(page, "Retirer").click();
+        },
+        "surface domain remove",
+        "--pattern=localhost",
+      );
+    },
+  ],
+  [
+    "un domaine déjà autorisé est refusé sans envoyer de commande",
+    async (page) => {
+      await open(page, "ReglagesSurfaces");
+      const sent = sentCommands(page, "surface domain add");
+      await button(page, "Ajouter un domaine").click();
+      await page.getByLabel("Motif du domaine", { exact: true }).fill("localhost");
+      await seen(page, "Ce domaine est déjà autorisé.");
+      if (!(await page.getByRole("button", { name: "Ajouter", exact: true }).first().isDisabled())) {
+        throw new Error("le bouton Ajouter reste actif pour un domaine déjà autorisé");
+      }
+      if (sent.length > 0) {
+        throw new Error("un domaine déjà autorisé a été envoyé au démon");
+      }
+    },
+  ],
+  [
+    "ajouter l'émulateur Android envoie surface device add",
+    async (page) => {
+      await open(page, "ReglagesSurfaces");
+      await sends(
+        page,
+        () => button(page, "Ajouter").click(),
+        "surface device add",
+        "--id=android-emulator",
+      );
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {

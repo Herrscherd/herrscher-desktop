@@ -3282,6 +3282,7 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesConfidentialiteRefuse: privacySettingsScreen({ refused: privacyCommands }),
   ReglagesEditeurs: editorsSettingsScreen(),
   ReglagesSurfaces: surfacesSettingsScreen(),
+  ReglagesSurfacesRefuse: { ...surfacesSettingsScreen(), refused: ["surface set --drive=always"] },
   ReglagesMCP: mcpSettingsScreen(mcpRegistry, mcpPlugins),
   ReglagesMCPVide: mcpSettingsScreen([], {
     ...mcpNoWeightReplies,
