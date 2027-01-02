@@ -584,7 +584,6 @@ const settingsPages = {
   ReglagesComposants: "components",
   ReglagesSurfaces: "surfaces",
   ReglagesPlanification: "schedules",
-  ReglagesEditeurs: "editors",
   ReglagesForges: "forges",
   ReglagesDrives: "drives",
   ReglagesMails: "mails",
