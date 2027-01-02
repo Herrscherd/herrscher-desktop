@@ -5,7 +5,7 @@ import Text from "./Text.svelte";
 
 interface Props {
   title: string;
-  description?: string;
+  description?: string | undefined;
   figure?: string | undefined;
   figureMono?: boolean;
   problem?: string | undefined;

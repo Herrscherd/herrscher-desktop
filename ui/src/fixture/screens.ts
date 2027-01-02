@@ -2874,6 +2874,54 @@ function editorsSettingsScreen(): FixtureScreen {
   };
 }
 
+const maquetteSurfaceSettings = {
+  browser: {
+    engine: "chromium",
+    engines: [{ id: "chromium", name: "Chromium intégré, profil isolé" }],
+    drive: "ask",
+    domains: ["localhost", "*.herrscher.dev"],
+    captures: true,
+  },
+  terminal: {
+    shell: "zsh",
+    shells: ["zsh", "bash"],
+    agenttabs: true,
+    longcommand: { backgroundafterseconds: 120 },
+  },
+};
+
+const maquetteSurfaceDevices = [
+  {
+    id: "pixel9",
+    name: "Pixel 9",
+    kind: "phone",
+    state: "paired",
+    transport: "adb",
+    capabilities: ["captures", "input"],
+  },
+  {
+    id: "android-emulator",
+    name: "Émulateur Android",
+    kind: "emulator",
+    state: "available",
+    host: "build1",
+  },
+];
+
+function surfacesSettingsScreen(): FixtureScreen {
+  return {
+    kind: "section",
+    section: "surfaces",
+    replies: {
+      ...pageReplies({ ...pageBasis, replies: shellReplies }),
+      "health --json": healthReply(pageBasis, settingsGateways),
+      "commands --json": JSON.stringify(daemonVerbs),
+      "surface settings --json": JSON.stringify(maquetteSurfaceSettings),
+      "surface device list --json": JSON.stringify(maquetteSurfaceDevices),
+    },
+  };
+}
+
 function skillSettingsScreen(demo: SkillDemo = {}): FixtureScreen {
   return {
     kind: "section",
@@ -3233,6 +3281,8 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
   ReglagesConfidentialiteVide: privacySettingsScreen({ shares: [], journal: [] }),
   ReglagesConfidentialiteRefuse: privacySettingsScreen({ refused: privacyCommands }),
   ReglagesEditeurs: editorsSettingsScreen(),
+  ReglagesSurfaces: surfacesSettingsScreen(),
+  ReglagesSurfacesRefuse: { ...surfacesSettingsScreen(), refused: ["surface set --drive=always"] },
   ReglagesMCP: mcpSettingsScreen(mcpRegistry, mcpPlugins),
   ReglagesMCPVide: mcpSettingsScreen([], {
     ...mcpNoWeightReplies,
