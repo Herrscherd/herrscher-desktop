@@ -5,6 +5,7 @@ import { animationsEnded } from "./settle.ts";
 const appOrigin = process.env.FIDELITY_APP_URL ?? "http://localhost:4173";
 const stepMs = 10_000;
 const settleMs = 300;
+const promptMs = 1500;
 const reviewRefreshMs = 30_000;
 
 type Journey = [name: string, walk: (page: Page) => Promise<void>];
@@ -362,7 +363,213 @@ async function waitingLineGone(page: Page) {
   await button(page, "Modifier").waitFor({ state: "detached" });
 }
 
+const heldText = "Garde approval.request tel quel, change seulement le nom du champ";
+const awaitingLink = "En attente du lien avec le daemon.";
+
+function lostBanner(page: Page) {
+  return page.locator('[data-fid="daemon-lost"]');
+}
+
+function heldLine(page: Page) {
+  return page.locator('[data-fid="held-message"]');
+}
+
+async function cutLink(page: Page) {
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-cut")));
+  await lostBanner(page).waitFor({ state: "visible" });
+}
+
+function retryOnceBack(page: Page) {
+  return lostBanner(page).evaluate((banner) => {
+    window.dispatchEvent(new Event("fixture-restore"));
+    for (const action of banner.querySelectorAll("button")) {
+      if (action.textContent?.trim() === "Réessayer") {
+        action.click();
+      }
+    }
+  });
+}
+
+function mendLink(page: Page) {
+  return page.evaluate(() => window.dispatchEvent(new Event("fixture-restore")));
+}
+
+async function openThenCut(page: Page) {
+  await open(page, "EtatHorsLigneCoupure");
+  await button(page, "Réessayer").waitFor({ state: "detached" });
+  await cutLink(page);
+}
+
+async function holdMessage(page: Page, text: string) {
+  await composer(page).fill(text);
+  await composer(page).press("Enter");
+  await heldLine(page).getByText(text, { exact: true }).waitFor({ state: "visible" });
+  await writtenIs(page, "");
+}
+
+async function writtenIs(page: Page, expected: string) {
+  const written = await composer(page).inputValue();
+  if (written !== expected) {
+    throw new Error(`le composeur contient ${JSON.stringify(written)}`);
+  }
+}
+
+async function awaitsLink(target: Locator) {
+  await target.first().waitFor({ state: "visible" });
+  if (!(await target.first().isDisabled())) {
+    throw new Error(`${target} reste actif sans daemon`);
+  }
+  const reason = await target
+    .first()
+    .evaluate((element) => element.closest("[title]")?.getAttribute("title"));
+  if (reason !== awaitingLink) {
+    throw new Error(`${target} a pour raison ${JSON.stringify(reason)}`);
+  }
+}
+
+async function keepsInView(page: Page, name: string) {
+  const width = page.viewportSize()?.width ?? 0;
+  const box = await button(page, name).boundingBox();
+  if (box === null || box.x < 0 || box.x + box.width > width) {
+    throw new Error(`${name} sort d'une fenêtre de ${width} px`);
+  }
+}
+
 const journeys: Journey[] = [
+  [
+    "une fenêtre de 360 px garde les actions du tour en cours et de la coupure dans la vue",
+    async (page) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await open(page, "EtatEnCours");
+      for (const name of ["Révoquer", "Modifier", "Envoyer maintenant", "Interrompre le tour"]) {
+        await keepsInView(page, name);
+      }
+      await openThenCut(page);
+      for (const name of ["Diagnostic", "Réessayer", "Envoyer"]) {
+        await keepsInView(page, name);
+      }
+    },
+  ],
+  [
+    "le daemon coupé en pleine session laisse la conversation, la liste et le panneau lisibles",
+    async (page) => {
+      await openThenCut(page);
+      await page.locator('[data-fid="list-frozen"]').waitFor({ state: "visible" });
+      await page.locator('[data-fid="panel-frozen"]').waitFor({ state: "visible" });
+      await seen(page, "Historique des conversations");
+      await seen(page, "Claude Code, Personnel");
+      await awaitsLink(
+        page
+          .locator('[data-fid="sous-agents-sidebar"]')
+          .getByRole("button", { name: /Historique des conversations/ }),
+      );
+      await awaitsLink(button(page, "Changer d’hôte, actuel : local"));
+      await composer(page).fill("encore lisible");
+    },
+  ],
+  [
+    "les secondes du bandeau avancent sans que son annonce change",
+    async (page) => {
+      await openThenCut(page);
+      const announced = await lostBanner(page).getByRole("alert").textContent();
+      const shown = (await lostBanner(page).textContent()) ?? "";
+      await page.waitForFunction(
+        (before) => document.querySelector('[data-fid="daemon-lost"]')?.textContent !== before,
+        shown,
+      );
+      const later = (await lostBanner(page).textContent()) ?? "";
+      if (!/depuis \d+\ss/.test(later)) {
+        throw new Error(`le bandeau dit ${JSON.stringify(later)}`);
+      }
+      if ((await lostBanner(page).getByRole("alert").textContent()) !== announced) {
+        throw new Error("l'annonce a changé");
+      }
+    },
+  ],
+  [
+    "un message retenu puis retiré revient au-dessus du brouillon et ne part pas",
+    async (page) => {
+      const sent = sentCommands(page, "session send");
+      await openThenCut(page);
+      await holdMessage(page, "à ne pas envoyer");
+      await composer(page).fill("mon brouillon");
+      await heldLine(page).getByRole("button", { name: "Retirer", exact: true }).click();
+      await heldLine(page).waitFor({ state: "detached" });
+      await writtenIs(page, "à ne pas envoyer\nmon brouillon");
+      await retryOnceBack(page);
+      await lostBanner(page).waitFor({ state: "detached" });
+      await page.waitForTimeout(settleMs);
+      if (sent.length > 0) {
+        throw new Error(`le message retiré est parti : ${sent.join(" ; ")}`);
+      }
+    },
+  ],
+  [
+    "un message retenu part au retour du daemon, sans revenir dans le composeur",
+    async (page) => {
+      await openThenCut(page);
+      await holdMessage(page, heldText);
+      await mendLink(page);
+      await lostBanner(page).waitFor({ state: "detached" });
+      await heldLine(page).waitFor({ state: "detached" });
+      await page.waitForTimeout(settleMs);
+      await writtenIs(page, "");
+      await page.getByText("Envoi refusé").waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "un message retenu que le daemon refuse n'est envoyé qu'une fois et revient dans le composeur",
+    async (page) => {
+      const sent = sentCommands(page, "session send");
+      await openThenCut(page);
+      await holdMessage(page, "refusé au retour");
+      await retryOnceBack(page);
+      await seen(page, "Envoi refusé");
+      await writtenIs(page, "refusé au retour");
+      await cutLink(page);
+      await retryOnceBack(page);
+      await lostBanner(page).waitFor({ state: "detached" });
+      await page.waitForTimeout(settleMs);
+      if (sent.length !== 1) {
+        throw new Error(`${sent.length} envois au lieu d'un`);
+      }
+    },
+  ],
+  [
+    "Réessayer garde le bandeau tant que le daemon manque et le retire dès qu'il répond",
+    async (page) => {
+      await openThenCut(page);
+      await button(page, "Réessayer").click();
+      await lostBanner(page)
+        .getByText(/Nouvel essai dans [34]\s/)
+        .waitFor({ state: "visible" });
+      await retryOnceBack(page);
+      await lostBanner(page).waitFor({ state: "detached", timeout: promptMs });
+      await page.locator('[data-fid="list-frozen"]').waitFor({ state: "detached" });
+      await page.locator('[data-fid="panel-frozen"]').waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "Diagnostic déplie puis replie l'échec rapporté",
+    async (page) => {
+      await openThenCut(page);
+      await button(page, "Diagnostic").click();
+      await seen(page, "connect ECONNREFUSED 127.0.0.1:7717");
+      await button(page, "Diagnostic").click();
+      await page.getByText("connect ECONNREFUSED 127.0.0.1:7717").waitFor({ state: "detached" });
+    },
+  ],
+  [
+    "une nouvelle session se prépare sans daemon mais ne se lance pas",
+    async (page) => {
+      await openThenCut(page);
+      await button(page, "Nouvelle session").first().click();
+      const launch = page.locator(
+        'button[title="En attente du lien avec le daemon."][data-variant="send"]',
+      );
+      await awaitsLink(launch);
+    },
+  ],
   [
     "Modifier rend le message en attente au composeur, au-dessus du brouillon",
     async (page) => {
