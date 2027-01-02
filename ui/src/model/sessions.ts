@@ -92,6 +92,7 @@ export interface Session {
   role?: SessionRole;
   activity?: string;
   taskDone?: boolean;
+  stoppedWithTurn?: boolean;
   turnStartedAt?: number;
   previousAgentsTotal?: number;
   follows?: FollowPlace[];
@@ -105,6 +106,7 @@ type AnnouncedFields = Pick<
   | "role"
   | "activity"
   | "taskDone"
+  | "stoppedWithTurn"
   | "turnStartedAt"
   | "previousAgentsTotal"
   | "follows"
@@ -191,6 +193,7 @@ function announcedOf(row: Row): AnnouncedFields {
     ...(row.role === "review" ? { role: "review" } : {}),
     ...(activity === "" ? {} : { activity }),
     ...(row.taskDone === true ? { taskDone: true } : {}),
+    ...(row.stoppedWithTurn === true ? { stoppedWithTurn: true } : {}),
     ...(turnStartedAt === null ? {} : { turnStartedAt }),
     ...(previousAgentsTotal === 0 ? {} : { previousAgentsTotal }),
     ...(follows.length === 0 ? {} : { follows }),

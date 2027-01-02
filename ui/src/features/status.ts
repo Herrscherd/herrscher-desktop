@@ -6,6 +6,7 @@ import {
   CircleDashed,
   CirclePause,
   CircleQuestionMark,
+  Gauge,
   type IconGlyph,
   LoaderCircle,
 } from "../lib/ui";
@@ -21,11 +22,10 @@ import {
 import type { ThreadState } from "../model/threads";
 import type { ToolAccess } from "../protocol/types";
 
-export type ChipTone = "neutral" | "warn" | "info";
+export type ChipTone = "neutral" | "warn" | "info" | "err";
 
 export interface StatusLook {
   label: MessageKey;
-  short?: MessageKey;
   glyph: IconGlyph;
   spin?: boolean;
 }
@@ -47,9 +47,9 @@ export const previousStatusLabel: Record<PreviousAgentStatus, MessageKey> = {
 };
 
 const capLooks: Record<CapKind, StatusLook> = {
-  cost: { label: "status.capReached", short: "cap.badge", glyph: CirclePause },
-  tokens: { label: "status.capReachedTokens", short: "cap.badge", glyph: CirclePause },
-  cohort: { label: "status.capReachedCohort", short: "cap.badge", glyph: CirclePause },
+  cost: { label: "status.capReached", glyph: Gauge },
+  tokens: { label: "status.capReachedTokens", glyph: Gauge },
+  cohort: { label: "status.capReachedCohort", glyph: Gauge },
 };
 
 const turnLook: StatusLook = {
@@ -90,7 +90,7 @@ function lookIn(look: StatusLook, tone: StatusTone): SessionLook {
 export function sessionLook(session: Session, signals: SessionSignals): SessionLook {
   const kind = capKindOf(session);
   if (kind !== null) {
-    return lookIn(capLooks[kind], statusTone("paused"));
+    return { ...capLooks[kind], tone: "err" };
   }
   if (session.status !== "running") {
     return lookIn(statusLook[session.status], statusTone(session.status));

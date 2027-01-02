@@ -2,6 +2,7 @@ import type {
   ApprovalAnswer,
   EventFrame,
   InjectedBlock,
+  ProviderOutage,
   QuotedReply,
   TodoItem,
   ToolCall,
@@ -56,7 +57,8 @@ export type Entry =
       who: string | null;
       origin: string | null;
       at: number | null;
-    };
+    }
+  | ({ kind: "outage"; key: string } & ProviderOutage);
 
 export interface Transcript {
   entries: Entry[];
@@ -65,10 +67,19 @@ export interface Transcript {
   todos: TodoItem[];
   memoryItems: number | null;
   askedSubjects: Record<string, string>;
+  pausedAt: number | null;
 }
 
 export function emptyTranscript(): Transcript {
-  return { entries: [], activity: "", lastSeq: 0, todos: [], memoryItems: null, askedSubjects: {} };
+  return {
+    entries: [],
+    activity: "",
+    lastSeq: 0,
+    todos: [],
+    memoryItems: null,
+    askedSubjects: {},
+    pausedAt: null,
+  };
 }
 
 function memoryItemsOf(injected: InjectedBlock[]): number | null {
@@ -240,6 +251,7 @@ export function foldEvent(
 function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: number | null) {
   switch (frame.t) {
     case "human":
+      transcript.pausedAt = null;
       transcript.entries.push({
         kind: "user",
         key: keyOf(frame.seq, transcript),
@@ -254,7 +266,18 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
       break;
     case "status":
       transcript.activity = frame.text;
+      transcript.pausedAt = null;
       recordTool(transcript, frame.seq, frame.toolCall, observedAt);
+      if (frame.outage !== null) {
+        transcript.entries.push({
+          kind: "outage",
+          key: keyOf(frame.seq, transcript),
+          ...frame.outage,
+        });
+      }
+      break;
+    case "paused":
+      transcript.pausedAt = frame.atMs;
       break;
     case "tool_done":
       recordTool(transcript, frame.seq, frame.toolCall, observedAt);
@@ -301,5 +324,7 @@ function applyEvent(transcript: Transcript, frame: EventFrame, observedAt: numbe
 
 export function isTurnRunning(transcript: Transcript): boolean {
   const last = transcript.entries.at(-1);
-  return last !== undefined && !(last.kind === "assistant" && last.done);
+  return (
+    transcript.pausedAt === null && last !== undefined && !(last.kind === "assistant" && last.done)
+  );
 }

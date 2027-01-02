@@ -41,6 +41,7 @@ import claudeBrandMark from "./claude-mark.svg?raw";
 import { dayMs, daysAgo, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./clock";
 import { verb, verbParam } from "./daemonVerbs";
 import {
+  costCappedTurns,
   type FixtureFrame,
   interruptedTurns,
   mainSession,
@@ -49,6 +50,7 @@ import {
   runningTurns,
   salonTurns,
   threadTurns,
+  tokenCappedTurns,
 } from "./events";
 import {
   browseParams,
@@ -1427,6 +1429,7 @@ interface FleetSession {
   previousAgents?: SessionPreviousAgent[];
   toolAccess?: ToolAccess;
   announced?: AnnouncedRow;
+  pausedReason?: NonNullable<SessionRow["usage"]>["paused_reason"];
 }
 
 interface AnnouncedSurfaces {
@@ -1459,6 +1462,7 @@ interface AnnouncedSurfaces {
 }
 
 interface AnnouncedRow {
+  stoppedWithTurn?: true;
   turnStartedAt?: string;
   mcp?: object;
   taskDone?: boolean;
@@ -1490,7 +1494,7 @@ function fleetRow(session: FleetSession): SessionRow {
   const row = sessionRow(
     session.name,
     session.parent ?? "",
-    "running",
+    session.pausedReason === undefined ? "running" : "paused",
     session.cost,
     session.brief,
     session.previousAgents,
@@ -1511,6 +1515,7 @@ function fleetRow(session: FleetSession): SessionRow {
     usage: {
       ...row.usage,
       ...(session.costCap === undefined ? {} : { cost_cap: session.costCap }),
+      ...(session.pausedReason === undefined ? {} : { paused_reason: session.pausedReason }),
       ...(session.turns === undefined ? {} : { turns: session.turns }),
       ...(session.toolCalls === undefined ? {} : { tool_calls: session.toolCalls }),
       ...(session.messages === undefined ? {} : { messages: session.messages }),
@@ -3279,6 +3284,79 @@ const runningScreen = {
   replies: runningReplies,
 } satisfies FixtureScreen;
 
+const codexAccount = "ChatGPT Plus";
+
+const sparedEngineLimits = {
+  limits: [...usageLimits.limits, { ...usage(codexAccount, "ChatGPT Plus", 24), vendor: "codex" }],
+};
+
+const resumingSwitchVerb = verb(
+  ["session", "switch"],
+  "Move a session to another engine, keeping its thread",
+  [
+    verbParam("name", "Session", true),
+    verbParam("vendor", "Engine", true),
+    verbParam("resume", "Resume the interrupted turn", false),
+  ],
+);
+
+const stoppedWithTurn: Partial<FleetSession> = {
+  state: "idle",
+  announced: { stoppedWithTurn: true },
+};
+
+const costCappedSession: Partial<FleetSession> = {
+  ...mainDetails[mainSession],
+  state: "idle",
+  cost: 5,
+  pausedReason: "cost",
+};
+
+function cappedDetails(capped: Partial<FleetSession>): Record<string, Partial<FleetSession>> {
+  return {
+    ...mainDetails,
+    [mainSession]: capped,
+    "inventaire-tui": stoppedWithTurn,
+    "schema-draft": stoppedWithTurn,
+  };
+}
+
+const costCappedReplies: Record<string, string> = {
+  ...mainReplies,
+  ...fleetReplies(withDetails(cappedDetails(costCappedSession))),
+  "approve list --json": JSON.stringify(
+    threadApprovals.filter(({ id }) => id === "approbation-roblox"),
+  ),
+  "usage --range=24h --json": JSON.stringify({
+    ...fleetUsage,
+    ...sparedEngineLimits,
+  }),
+  "account list --json": JSON.stringify([
+    ...accountRows,
+    { vendor: "codex", name: codexAccount, default: true, state: "connected", login: "" },
+  ]),
+  "commands --json": JSON.stringify([...daemonVerbs, resumingSwitchVerb]),
+};
+
+const costCappedScreen = {
+  kind: "session",
+  session: mainSession,
+  pinned: protocolPins,
+  overlay: { visited: [fleetPlace] },
+  events: costCappedTurns,
+  replies: costCappedReplies,
+} satisfies FixtureScreen;
+
+const resumedDetails = withDetails({
+  ...mainDetails,
+  [mainSession]: { ...mainDetails[mainSession], state: "working", cost: 5, costCap: 10 },
+});
+
+const costCapAnswers: Record<string, string> = {
+  [`session set-budget --name=${mainSession} --cost-cap=10`]: "",
+  [`session switch --name=${mainSession} --vendor=codex --resume=true`]: "",
+};
+
 const lastStateMs = Date.parse("2026-12-16T14:09:00Z");
 const lostAtMs = lastStateMs + 5000;
 const heldText = "Garde approval.request tel quel, change seulement le nom du champ";
@@ -3317,6 +3395,35 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
     ...runningScreen,
     replies: { ...runningReplies, "commands --json": JSON.stringify(daemonVerbs) },
   },
+  EtatErreur: costCappedScreen,
+  EtatErreurReleve: {
+    ...costCappedScreen,
+    replies: { ...costCappedReplies, ...costCapAnswers },
+    repliesOnceReleased: fleetReplies(resumedDetails),
+  },
+  EtatErreurEncoreArretee: {
+    ...costCappedScreen,
+    replies: { ...costCappedReplies, ...costCapAnswers },
+  },
+  EtatErreurSansBascule: {
+    ...costCappedScreen,
+    replies: { ...costCappedReplies, "commands --json": JSON.stringify(daemonVerbs) },
+  },
+  EtatErreurSansMoteur: {
+    ...costCappedScreen,
+    replies: { ...costCappedReplies, "usage --range=24h --json": JSON.stringify(fleetUsage) },
+  },
+  EtatErreurJetons: {
+    ...costCappedScreen,
+    events: tokenCappedTurns,
+    replies: {
+      ...costCappedReplies,
+      ...fleetReplies(
+        withDetails(cappedDetails({ ...costCappedSession, cost: 1.84, pausedReason: "tokens" })),
+      ),
+    },
+  },
+  EtatErreurCoupure: { ...costCappedScreen, cuttable: true },
   SessionSuivre: {
     kind: "session",
     session: mainSession,

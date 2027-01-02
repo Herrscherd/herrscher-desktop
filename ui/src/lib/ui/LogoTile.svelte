@@ -5,7 +5,7 @@ import { inkOf, markColour } from "./svgIcon";
 interface Props {
   size?: 20 | 22 | 24 | 26 | 28 | 30 | 40;
   brand?: string | null;
-  well?: "logo" | "strong";
+  well?: "logo" | "strong" | "err";
   ink?: string | undefined;
   ringed?: boolean;
   children: Snippet;
@@ -33,6 +33,11 @@ const tint = $derived.by(() => {
     border-radius: 7px;
     background: var(--logo-well);
     box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .tile[data-well="err"] {
+    background: var(--err-wash);
+    box-shadow: inset 0 0 0 1px var(--err-tile-edge);
   }
 
   .tile[data-well="strong"] {

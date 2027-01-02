@@ -49,9 +49,9 @@ describe("identité des comptes", () => {
   it("rattache identifiant et clé masquée par provider et par compte", async () => {
     answers({ "account list --json": accountRows, "connection list --json": connectionRows });
     expect(withIdentities(accounts, await loadAccountIdentities("fr"))).toEqual([
-      { ...accounts[0], login: "sam@example.com" },
+      { ...accounts[0], login: "sam@example.com", connection: "connected" },
       { ...accounts[1], keyHint: "sk-ant…4f2a", keyStore: "vault" },
-      accounts[2],
+      { ...accounts[2], connection: "disconnected" },
     ]);
   });
 

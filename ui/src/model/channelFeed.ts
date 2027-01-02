@@ -198,7 +198,7 @@ export function channelItems(
   const sendings = new Sendings();
   for (const row of rows) {
     const { name, entry } = row;
-    if (entry.kind === "grant") {
+    if (entry.kind === "grant" || entry.kind === "outage") {
       continue;
     }
     const turn = turns.get(name) ?? { briefed: false, quotable: null };

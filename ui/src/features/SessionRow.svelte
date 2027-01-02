@@ -51,7 +51,7 @@ const badge = $derived(
   sessionBadge(session, workspace.signalsOf(session.name)),
 );
 const subagents = $derived(
-  threadRows(sessions, session.name, (name) => workspace.signalsOf(name)).filter((row) => isLive(row.state)).length,
+  threadRows(sessions, session.name, (name) => workspace.signalsOf(name)).filter((row) => isLive(row.state) || row.session.stoppedWithTurn === true).length,
 );
 const hostLabel = $derived(session.host === "" ? t("fleet.host.local") : session.host);
 const pullRequest = $derived(pullRequestMarkOf(session, badge.kind === "awaiting"));

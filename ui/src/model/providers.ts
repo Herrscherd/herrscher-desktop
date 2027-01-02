@@ -49,6 +49,7 @@ export interface AccountFacts {
 }
 
 export interface AccountIdentity {
+  connection?: AccountConnection;
   login?: string;
   keyHint?: string;
   keyStore?: KeyStore;
@@ -61,7 +62,6 @@ export interface AccountLimits extends AccountFacts, AccountIdentity {
   status: LimitsStatusName;
   limits: LimitRow[];
   projectCount: number;
-  connection?: AccountConnection;
 }
 
 export function parseUsageLimits(json: string): AccountLimits[] | null {

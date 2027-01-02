@@ -3,13 +3,20 @@ import { list } from "../verbs/call";
 import { family } from "../verbs/declare";
 import { type ConnectionRow, connectionListVerb } from "./connections";
 import { itemsOf } from "./listing";
-import { type AccountIdentity, type AccountLimits, accountRef } from "./providers";
+import {
+  type AccountConnection,
+  type AccountIdentity,
+  type AccountLimits,
+  accountConnections,
+  accountRef,
+} from "./providers";
 import { decodeRows, type Row, text } from "./wire";
 
 export interface AccountLogin {
   vendor: string;
   name: string;
   login: string;
+  connection?: AccountConnection;
 }
 
 export interface AccountIdentities {
@@ -22,7 +29,16 @@ export const noIdentities: AccountIdentities = { logins: [], connections: [] };
 function parseAccountLogin(row: Row): AccountLogin | null {
   const vendor = text(row, "vendor");
   const name = text(row, "name");
-  return vendor === "" || name === "" ? null : { vendor, name, login: text(row, "login") };
+  if (vendor === "" || name === "") {
+    return null;
+  }
+  const connection = accountConnections.find((state) => state === text(row, "state"));
+  return {
+    vendor,
+    name,
+    login: text(row, "login"),
+    ...(connection === undefined ? {} : { connection }),
+  };
 }
 
 export function parseAccountLogins(json: string): AccountLogin[] | null {
@@ -45,6 +61,7 @@ function identityOf(entry: AccountLimits, identities: AccountIdentities): Accoun
   const key = identities.connections.find((row) => row.id === accountRef(vendor, account));
   return {
     ...(login === undefined || login.login === "" ? {} : { login: login.login }),
+    ...(login?.connection === undefined ? {} : { connection: login.connection }),
     ...(key === undefined || key.keyHint === "" ? {} : { keyHint: key.keyHint }),
     ...(key?.keyStore === undefined ? {} : { keyStore: key.keyStore }),
   };

@@ -115,6 +115,41 @@ describe("typed payloads", () => {
     });
   });
 
+  const outage = {
+    provider: "Anthropic",
+    code: 529,
+    at: "2026-12-07T10:00:00Z",
+    attempt: 2,
+    lost_ms: 8000,
+  };
+
+  it("reads a provider outage the turn recovered from", () => {
+    expect(decodedFrameOf({ ...examples.status, outage })).toMatchObject({
+      outage: {
+        provider: "Anthropic",
+        code: 529,
+        at: Date.parse("2026-12-07T10:00:00Z"),
+        attempt: 2,
+        lostMs: 8000,
+      },
+    });
+  });
+
+  it("keeps an outage whose lost time is unknown", () => {
+    expect(
+      decodedFrameOf({ ...examples.status, outage: { ...outage, lost_ms: undefined } }),
+    ).toMatchObject({ outage: { code: 529, lostMs: null } });
+  });
+
+  it.each(["provider", "code", "at", "attempt"])(
+    "reads no outage when its %s is missing, rather than inventing it",
+    (field) => {
+      expect(
+        decodedFrameOf({ ...examples.status, outage: { ...outage, [field]: undefined } }),
+      ).toMatchObject({ t: "status", outage: null });
+    },
+  );
+
   it("reads the error of a failed tool", () => {
     expect(decodedFrameOf(examples.tool_done)).toMatchObject({
       toolCall: { state: "failed", error: "exit 1" },

@@ -19,11 +19,12 @@ export const dollarSign = "$";
 
 export interface DollarWriting {
   writtenIn?: Language;
+  cents?: boolean;
 }
 
 export function formatDollars(
   dollars: number,
-  { writtenIn = dollarLocale }: DollarWriting = {},
+  { writtenIn = dollarLocale, cents = false }: DollarWriting = {},
 ): string {
   const figure = (least: number, most: number, amount: number) =>
     cachedNumberFormat(writtenIn, {
@@ -37,7 +38,7 @@ export function formatDollars(
     const bound = figure(0, 3, Math.sign(dollars) * smallestShownDollars);
     return dollars > 0 ? `<${bound}` : `>${bound}`;
   }
-  if (Number.isInteger(dollars)) {
+  if (Number.isInteger(dollars) && !cents) {
     return figure(0, 0, dollars === 0 ? 0 : dollars);
   }
   return figure(2, Math.abs(dollars) < 1 ? 3 : 2, dollars);

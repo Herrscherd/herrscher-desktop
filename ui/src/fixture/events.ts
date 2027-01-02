@@ -64,6 +64,7 @@ interface FixtureMeasures {
   files?: number;
   lines?: number;
   summary?: string;
+  error?: string;
 }
 
 type FixtureCell = string | boolean | { text: string; tone: "ok" | "err" };
@@ -430,6 +431,89 @@ export const runningTurns: Record<string, FixtureFrame[]> = {
     ),
   ],
 };
+
+const readPlaces = [
+  { detail: "core/contracts", files: 5 },
+  { detail: "core/contracts/schema", files: 4 },
+  { detail: "core/session", files: 4 },
+  { detail: "core/protocol", files: 3 },
+  { detail: "core/cost", files: 2 },
+  { detail: "gateways/discord", files: 5 },
+  { detail: "gateways/telegram", files: 4 },
+  { detail: "gateways/slack", files: 2 },
+  { detail: "gateways/bridge", files: 2 },
+];
+
+const providerOutage: FixtureFrame = {
+  t: "status",
+  text: "",
+  outage: {
+    provider: "Anthropic",
+    code: 529,
+    at: new Date(at(14, 17)).toISOString(),
+    attempt: 2,
+    lost_ms: 8000,
+  },
+  at_ms: at(14, 17, 8),
+};
+
+const failedSchemaTests = {
+  id: "essais",
+  tool: "Bash",
+  detail: schemaTestCommand,
+};
+
+const stoppedSteps: FixtureFrame[] = [
+  reply("", 0, at(13, 40), [{ part: "memory", tokens: 2100, items: 12 }]),
+  inventoryRequest,
+  ...toolRuns(
+    "lecture",
+    readPlaces.map(({ detail, files }, index) => ({
+      tool: "Read",
+      detail,
+      files,
+      from: at(14, 10, 57) + index * 12_000,
+      to: at(14, 11, 5) + index * 12_000,
+      paths: [`${detail.split("/")[0]}/`],
+    })),
+  ),
+  ...toolRuns("sous-agent", [
+    {
+      tool: "Agent",
+      detail: "inventaire-discord",
+      from: at(14, 13),
+      to: at(14, 15, 40),
+      summary: "a lu la passerelle",
+    },
+  ]),
+  toolStarted(
+    failedSchemaTests.id,
+    failedSchemaTests.tool,
+    failedSchemaTests.detail,
+    at(14, 16, 20),
+  ),
+  toolFrame(
+    "tool_done",
+    "failed",
+    {
+      ...failedSchemaTests,
+      summary: "Tests du schéma, 2 échecs sur 20",
+      error: "TestApprovalRoundTrip",
+    },
+    at(14, 17),
+  ),
+  providerOutage,
+];
+
+function stoppedBy(reason: string): Record<string, FixtureFrame[]> {
+  return {
+    ...mainTurns,
+    [mainSession]: [...stoppedSteps, { t: "paused", reason, at_ms: at(14, 21) }],
+  };
+}
+
+export const costCappedTurns = stoppedBy("cost");
+export const tokenCappedTurns = stoppedBy("tokens");
 
 export function fixtureEventLines(
   turns: Record<string, FixtureFrame[]>,

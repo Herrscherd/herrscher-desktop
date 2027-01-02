@@ -105,6 +105,8 @@
   --err-soft: light-dark(#a21f16, #fca5a5);
   --err-edge: light-dark(rgba(194, 54, 43, 0.3), rgba(248, 113, 113, 0.3));
   --err-wash: light-dark(rgba(194, 54, 43, 0.07), rgba(248, 113, 113, 0.08));
+  --err-faint: light-dark(rgba(194, 54, 43, 0.05), rgba(248, 113, 113, 0.05));
+  --err-tile-edge: light-dark(rgba(194, 54, 43, 0.25), rgba(248, 113, 113, 0.25));
   --info-tint: light-dark(rgba(29, 111, 209, 0.1), rgba(96, 165, 250, 0.1));
   --info-soft: light-dark(#19539e, #93c5fd);
   --principal-tint: light-dark(rgba(0, 0, 0, 0.08), rgba(245, 245, 245, 0.133));
@@ -443,6 +445,10 @@ body {
 
 [data-tone="info-soft"] {
   color: var(--info-soft);
+}
+
+[data-tone="err-soft"] {
+  color: var(--err-soft);
 }
 
 [data-tone="title-active"] {

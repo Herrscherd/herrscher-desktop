@@ -10,13 +10,14 @@ interface Props {
   tone?: Tone;
   spin?: boolean;
   active?: boolean;
+  failed?: boolean;
   aside?: Snippet;
   expanded?: boolean | undefined;
   onclick?: (() => void) | undefined;
   children: Snippet;
 }
 
-let { glyph, tone = "di", spin = false, active = false, aside, expanded = undefined, onclick = undefined, children }: Props = $props();
+let { glyph, tone = "di", spin = false, active = false, failed = false, aside, expanded = undefined, onclick = undefined, children }: Props = $props();
 </script>
 
 {#snippet content()}
@@ -31,7 +32,7 @@ let { glyph, tone = "di", spin = false, active = false, aside, expanded = undefi
 {/snippet}
 
 {#if onclick === undefined}
-  <div class="step" class:active>{@render content()}</div>
+  <div class="step" class:active class:failed>{@render content()}</div>
 {:else}
   <button type="button" class="step" aria-expanded={expanded} {onclick}>{@render content()}</button>
 {/if}
@@ -84,6 +85,10 @@ let { glyph, tone = "di", spin = false, active = false, aside, expanded = undefi
     color: var(--queued);
   }
 
+  .failed .label {
+    color: var(--err-soft);
+  }
+
   button.step:hover .label {
     color: var(--tx);
   }
@@ -108,7 +113,23 @@ let { glyph, tone = "di", spin = false, active = false, aside, expanded = undefi
     font-variant-numeric: tabular-nums;
   }
 
+  .failed .aside {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-bottom: var(--space-2);
+  }
+
   .active .aside {
     color: var(--info-soft);
+  }
+
+  @media (max-width: 560px) {
+    .failed .label {
+      white-space: normal;
+    }
+
+    .failed .aside {
+      max-width: 50%;
+    }
   }
 </style>

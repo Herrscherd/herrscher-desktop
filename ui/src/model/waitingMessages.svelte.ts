@@ -2,6 +2,7 @@ import type { CommandOutcome } from "../daemon";
 import type { Language } from "../i18n";
 import { list, reply, sendCall } from "../verbs/call";
 import { loadDaemonVerbs } from "./commands";
+import { announcesSwitchAndResume } from "./engineSwitch";
 import type { EventFrame } from "./eventFrame";
 import {
   announcesSendNow,
@@ -21,6 +22,7 @@ export class WaitingMessages {
   busy = $state(false);
   sendsNow = $state(false);
   sendsWaitingNow = $state(false);
+  switchesEngine = $state(false);
   #session: string | null = null;
   #reading = 0;
   readonly #language: Language;
@@ -48,6 +50,7 @@ export class WaitingMessages {
     if (verbs.ok) {
       this.sendsNow = announcesSendNow(verbs.items);
       this.sendsWaitingNow = announcesSendWaitingNow(verbs.items);
+      this.switchesEngine = announcesSwitchAndResume(verbs.items);
     }
   }
 

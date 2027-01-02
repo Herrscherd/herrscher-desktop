@@ -36,6 +36,10 @@ describe("formatDollars", () => {
     expect(formatDollars(5)).toBe("$5");
   });
 
+  it("prints the cents of a whole amount when they are asked for", () => {
+    expect(formatDollars(5, { cents: true })).toBe("$5.00");
+  });
+
   it("prints a whole amount of zero without decimals", () => {
     expect(formatDollars(0)).toBe("$0");
   });
