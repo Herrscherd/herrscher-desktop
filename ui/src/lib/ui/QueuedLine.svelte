@@ -63,4 +63,10 @@ let { icon, label, text, actions, fid }: Props = $props();
     margin-block: var(--space-6);
     margin-inline-start: auto;
   }
+
+  @media (max-width: 560px) {
+    .queued {
+      row-gap: 0;
+    }
+  }
 </style>

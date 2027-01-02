@@ -106,4 +106,10 @@ let { announcement, icon, lead, detail, actions, tone = "warn", wrap = false, fi
     margin-block: var(--space-6);
     margin-inline-start: auto;
   }
+
+  @media (max-width: 560px) {
+    .banner.wrap {
+      row-gap: 0;
+    }
+  }
 </style>

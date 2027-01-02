@@ -108,7 +108,7 @@ async function edit(path: string) {
 <IconButton glyph={SquareTerminal} label={t("follow.terminal")} onclick={copyTerminal} />
 <ActionMenu
   label={t("conversation.moreActions")}
-  width={240}
+  width={260}
   actions={[...entries, { label: t("palette.label"), glyph: Search, keys: paletteKeys, onselect: onopenpalette }]}
 />
 <Stack direction="row" align="center" marginCss="0 var(--space-2)"><Separator orientation="vertical" length={18} /></Stack>
