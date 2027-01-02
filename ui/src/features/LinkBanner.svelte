@@ -23,6 +23,7 @@ const connection = $derived(workspace.connection);
   <Banner
     wrap
     icon={Unplug}
+    fid="daemon-lost"
     announcement={failureLead(connection.failure, t)}
     lead={t("daemon.lostFor", { elapsed: formatSeconds(language, workspace.now - connection.since) })}
     detail={retriesAutomatically(connection.failure.code)

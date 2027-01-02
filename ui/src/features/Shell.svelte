@@ -492,7 +492,7 @@ onMount(() => {
 {#snippet children()}
 <Frame>
   {#if !settingsOpen && !firstRunShown}
-    <AppRail {registry} {signals} firstRunEnabled={workspace.online} {picker} oncreateapp={createAppSession} />
+    <AppRail {registry} {signals} firstRunEnabled={workspace.everOnline} blocked={workspace.everOnline && !workspace.online ? t("daemon.awaitingLink") : undefined} {picker} oncreateapp={createAppSession} />
   {/if}
   {#if !workspace.everOnline && workspace.connection.state === "offline"}
     <Pane label={t("conversation.label")}>

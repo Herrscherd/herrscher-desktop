@@ -6,13 +6,14 @@ import type { IconGlyph } from "./icons";
 interface Props {
   icon: IconGlyph;
   place: "list" | "strip";
+  fid?: string;
   children: Snippet;
 }
 
-let { icon, place, children }: Props = $props();
+let { icon, place, fid, children }: Props = $props();
 </script>
 
-<div class="note" data-place={place}><Icon glyph={icon} size={12} /><span class="text">{@render children()}</span></div>
+<div class="note" data-place={place} data-fid={fid}><Icon glyph={icon} size={12} /><span class="text">{@render children()}</span></div>
 
 <style>
   .note {

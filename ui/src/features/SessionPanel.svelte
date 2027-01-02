@@ -98,7 +98,7 @@ function dateTimeText(instant: number): string {
 
 {#snippet frozen()}
   {#if workspace.knownAt !== null}
-    <StateNote icon={History} place="strip">{t("panel.frozen", { time: clockOfDay(workspace.knownAt, language) })}</StateNote>
+    <StateNote icon={History} place="strip" fid="panel-frozen">{t("panel.frozen", { time: clockOfDay(workspace.knownAt, language) })}</StateNote>
   {/if}
 {/snippet}
 

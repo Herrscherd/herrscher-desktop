@@ -102,7 +102,9 @@ export function formatRatio(language: Language, ratio: number): string {
 export function formatSeconds(language: Language, milliseconds: number): string {
   const seconds = Math.max(0, Math.round(milliseconds / 1000));
   if (seconds < 60) {
-    return cachedNumberFormat(language, { style: "unit", unit: "second" }).format(seconds);
+    return cachedNumberFormat(language, { style: "unit", unit: "second" })
+      .format(seconds)
+      .replaceAll("\u202f", "\u00a0");
   }
   return cachedNumberFormat(language, { style: "unit", unit: "minute" }).format(
     Math.floor(seconds / 60),

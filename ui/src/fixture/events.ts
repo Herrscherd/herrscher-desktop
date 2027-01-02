@@ -394,12 +394,21 @@ export const mainTurns: Record<string, FixtureFrame[]> = {
 
 const grantedApproval = "approbation-essais";
 
+const startedInventory = [
+  reply("", 0, at(13, 40), [{ part: "memory", tokens: 2100, items: 12 }]),
+  inventoryRequest,
+  ...toolRuns("inventaire", [...inventorySearches, inventoryWriting]),
+];
+
+export const interruptedTurns: Record<string, FixtureFrame[]> = {
+  ...mainTurns,
+  [mainSession]: startedInventory,
+};
+
 export const runningTurns: Record<string, FixtureFrame[]> = {
   ...mainTurns,
   [mainSession]: [
-    reply("", 0, at(13, 40), [{ part: "memory", tokens: 2100, items: 12 }]),
-    inventoryRequest,
-    ...toolRuns("inventaire", [...inventorySearches, inventoryWriting]),
+    ...startedInventory,
     {
       t: "approval_subject",
       value: grantedApproval,

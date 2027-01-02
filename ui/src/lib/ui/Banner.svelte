@@ -11,12 +11,13 @@ interface Props {
   actions?: Snippet;
   tone?: "warn" | "info" | "err";
   wrap?: boolean;
+  fid?: string;
 }
 
-let { announcement, icon, lead, detail, actions, tone = "warn", wrap = false }: Props = $props();
+let { announcement, icon, lead, detail, actions, tone = "warn", wrap = false, fid }: Props = $props();
 </script>
 
-<div class="banner" class:wrap data-tone={tone}>
+<div class="banner" class:wrap data-tone={tone} data-fid={fid}>
   {#if announcement}
     <span class="announcement" role="alert">{announcement}</span>
   {/if}
@@ -39,6 +40,7 @@ let { announcement, icon, lead, detail, actions, tone = "warn", wrap = false }: 
     flex-shrink: 0;
     border-bottom: 1px solid var(--warn-line);
     background: var(--warn-wash);
+    color: var(--tx);
   }
 
   .banner[data-tone="info"] {
@@ -63,7 +65,6 @@ let { announcement, icon, lead, detail, actions, tone = "warn", wrap = false }: 
   .banner.wrap {
     height: auto;
     min-height: 40px;
-    padding-block: var(--space-6);
     flex-wrap: wrap;
   }
 
@@ -77,7 +78,8 @@ let { announcement, icon, lead, detail, actions, tone = "warn", wrap = false }: 
   }
 
   .banner.wrap .text {
-    flex: 1 1 0;
+    margin-block: var(--space-6);
+    flex: 1 1 14em;
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
@@ -97,6 +99,11 @@ let { announcement, icon, lead, detail, actions, tone = "warn", wrap = false }: 
     flex: none;
     display: flex;
     align-items: center;
-    gap: var(--space-8);
+    gap: var(--space-12);
+  }
+
+  .banner.wrap .actions {
+    margin-block: var(--space-6);
+    margin-inline-start: auto;
   }
 </style>

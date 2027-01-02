@@ -99,6 +99,14 @@
       "maxPixelsDiffering": 6
     },
     {
+      "name": "EtatHorsLigne",
+      "maquette": "design/maquettes/EtatHorsLigne.dc.html",
+      "route": "/?fixture=EtatHorsLigne",
+      "ready": "held-message",
+      "status": "conforme",
+      "maxPixelsDiffering": 4
+    },
+    {
       "name": "MainHote",
       "maquette": "design/maquettes/MainHote.dc.html",
       "route": "/?fixture=MainHote",

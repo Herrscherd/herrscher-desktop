@@ -42,6 +42,7 @@ import { dayMs, daysAgo, fixtureNowMs, hourMs, minutesAgo, secondsAgo } from "./
 import { verb, verbParam } from "./daemonVerbs";
 import {
   type FixtureFrame,
+  interruptedTurns,
   mainSession,
   mainTurns,
   notifiedTurns,
@@ -119,6 +120,11 @@ import {
 } from "./skills";
 import { worktreeSessions, worktreesReplies } from "./worktrees";
 
+export interface FixtureOutage {
+  lostAtMs: number;
+  nowMs: number;
+}
+
 interface FixtureScreenBase {
   replies: Record<string, string>;
   repliesOnceReleased?: Record<string, string>;
@@ -127,6 +133,8 @@ interface FixtureScreenBase {
   events?: Record<string, FixtureFrame[]>;
   overlay?: FixtureOverlay;
   nowMs?: number;
+  cuttable?: boolean;
+  outage?: FixtureOutage;
   pinned?: readonly string[];
 }
 
@@ -3266,7 +3274,34 @@ const runningScreen = {
   replies: runningReplies,
 } satisfies FixtureScreen;
 
+const lastStateMs = Date.parse("2026-12-16T14:09:00Z");
+const lostAtMs = lastStateMs + 5000;
+const heldText = "Garde approval.request tel quel, change seulement le nom du champ";
+
+const openedBeforeCut = {
+  ...runningScreen,
+  events: interruptedTurns,
+  replies: { ...runningReplies, [runningRules]: "[]", [runningQueue]: "[]" },
+} satisfies FixtureScreen;
+
 export const fixtureScreens: Record<string, FixtureScreen> = {
+  EtatHorsLigne: {
+    ...openedBeforeCut,
+    nowMs: lastStateMs,
+    overlay: {
+      visited: [fleetPlace],
+      held: [{ session: mainSession, text: heldText, attached: [] }],
+    },
+    outage: { lostAtMs, nowMs: lostAtMs + 38_000 },
+  },
+  EtatHorsLigneCoupure: {
+    ...openedBeforeCut,
+    cuttable: true,
+    replies: {
+      ...openedBeforeCut.replies,
+      [`session send --name=${mainSession} --text=${heldText}`]: "",
+    },
+  },
   EtatEnCours: runningScreen,
   EtatEnCoursAccepte: {
     ...runningScreen,

@@ -208,7 +208,9 @@ const menuEntries = $derived.by<MenuAction[]>(() => {
       </SessionActions>
     {/if}
   {/snippet}
-  <LinkBanner {workspace} />
+  {#snippet band()}
+    <LinkBanner {workspace} />
+  {/snippet}
   {#if session}
     {#snippet notices()}
       {#if actionFailure !== ""}

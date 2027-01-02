@@ -170,7 +170,7 @@ let liveOnly = $state(false);
     <IconButton glyph={SquarePen} label={t("newSession.open")} onclick={onnew} />
   </Stack>
   {#if workspace.knownAt !== null}
-    <StateNote icon={History} place="list">{t("sidebar.knownStates", { time: clockOfDay(workspace.knownAt, language) })}</StateNote>
+    <StateNote icon={History} place="list" fid="list-frozen">{t("sidebar.knownStates", { time: clockOfDay(workspace.knownAt, language) })}</StateNote>
   {/if}
   {#if workspace.sessions.length === 0}
     <EmptyState glyph={MessageSquare} title={t("sessions.empty")} description={t("sessions.emptyHint")} />

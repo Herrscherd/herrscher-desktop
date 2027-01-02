@@ -194,6 +194,14 @@ untrack(() => {
   }
 });
 
+const heldByFixture = overlay?.held;
+$effect(() => {
+  const { connection } = workspace;
+  if (heldByFixture !== undefined && connection.state === "offline" && connection.attempt > 0) {
+    workspace.held = heldByFixture;
+  }
+});
+
 $effect(() => {
   void session.name;
   return () => dictation.cancel();
@@ -368,8 +376,8 @@ $effect(() => {
   <ComposerContext rows={agentRows} {asThreads} contextRatio={contextShare} unknownSince={knownAt} tools={!archived && tools.shown ? sessionTools : undefined} />
   {#if held.length > 0 || waitingLines.length > 0}
     <Stack gap={2} paddingCss="0 0 var(--space-8)">
-      {#each held as message (message)}
-        <QueuedLine icon={Clock} label={t("composer.queued")} text={message.text}>
+      {#each held as message, index (message)}
+        <QueuedLine fid={index === 0 ? "held-message" : undefined} icon={Clock} label={t("composer.queued")} text={message.text}>
           {#snippet actions()}
             <Button variant="ghost" size="sm" onclick={() => workspace.unhold(message)}>{t("composer.unqueue")}</Button>
           {/snippet}
