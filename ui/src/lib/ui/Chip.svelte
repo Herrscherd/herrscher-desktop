@@ -12,6 +12,7 @@ interface Props extends Fidable {
   mono?: boolean;
   icon?: IconGlyph | undefined;
   iconSize?: 10 | 11 | 12;
+  iconStrokeWidth?: 1.75 | 2 | 2.5;
   spin?: boolean;
   title?: string | undefined;
   spoken?: string | undefined;
@@ -30,6 +31,7 @@ let {
   mono = false,
   icon,
   iconSize = 12,
+  iconStrokeWidth = 1.75,
   spin = false,
   title,
   spoken = undefined,
@@ -57,7 +59,7 @@ let {
   {title}
 >
   {#if icon}
-    <Icon glyph={icon} size={iconSize} {spin} />
+    <Icon glyph={icon} size={iconSize} strokeWidth={iconStrokeWidth} {spin} />
   {/if}
   {#if spoken === undefined}
     {@render children()}

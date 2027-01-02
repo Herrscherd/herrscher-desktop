@@ -792,6 +792,7 @@
   "firstRun.install.progress": "Installing {provider}",
   "firstRun.install.journal": "Install log of {provider}",
   "firstRun.install.failed": "The install failed. The log says why.",
+  "firstRun.install.failed.silent": "The installation failed.",
   "firstRun.daemon.missing": "The daemon does not report its own check.",
   "firstRun.none.providers": "The daemon reports no provider.",
   "firstRun.none.gateways": "No gateway is connected on this machine.",

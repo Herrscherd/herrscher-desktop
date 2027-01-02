@@ -792,6 +792,7 @@
   "firstRun.install.progress": "Installation de {provider}",
   "firstRun.install.journal": "Journal d’installation de {provider}",
   "firstRun.install.failed": "L’installation a échoué. Le journal dit pourquoi.",
+  "firstRun.install.failed.silent": "L’installation a échoué.",
   "firstRun.daemon.missing": "Le daemon n’indique pas son propre état.",
   "firstRun.none.providers": "Le daemon n’indique aucun provider.",
   "firstRun.none.gateways": "Aucune passerelle n’est branchée sur ce poste.",

@@ -52,6 +52,16 @@ export function parseProviderInstalls(json: string): ProviderInstall[] | null {
   return decodeRows(json, installOf);
 }
 
+export function runningInstalls(installs: readonly ProviderInstall[]): string[] {
+  return installs
+    .filter((install) => install.state === "running")
+    .map((install) => install.provider);
+}
+
+export function someInstallEnded(before: readonly string[], now: readonly string[]): boolean {
+  return before.some((provider) => !now.includes(provider));
+}
+
 export function announcedProviderVerbs(
   verbs: readonly DaemonVerb[],
 ): ReadonlySet<ProviderCapability> {

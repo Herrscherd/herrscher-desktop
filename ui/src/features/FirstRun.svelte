@@ -1,81 +1,39 @@
 <script lang="ts">
-import { onMount } from "svelte";
-import type { Failure } from "../daemon";
+import type { Snippet } from "svelte";
 import { useLocale } from "../i18n/context";
-import {
-  Button,
-  Card,
-  Chip,
-  EmptyState,
-  ListItem,
-  LoaderCircle,
-  Monogram,
-  Notice,
-  Pane,
-  RotateCw,
-  Separator,
-  Sidebar,
-  Spacer,
-  Stack,
-  Stage,
-  StepMark,
-  Text,
-} from "../lib/ui";
-import { failureDetail, failureLead } from "../model/failure";
-import {
-  checksForStep,
-  continuesOnEnter,
-  daemonCheck,
-  type FirstRunStep,
-  firstRunSteps,
-  interfaceChecks,
-  neighbourStep,
-  stateCounts,
-} from "../model/firstRun";
-import { type HealthSnapshot, healthGroupLooks } from "../model/health";
-import { projectMonogram } from "../model/projects";
-import { faultDetail, faultReason } from "../model/signals";
+import { ArrowLeft, Button, EmptyState, Kbd, LoaderCircle, Pane, RefreshCw, Spacer, Stack, Stage, Text } from "../lib/ui";
+import { daemonResource } from "../model/daemonResource.svelte";
+import { continuesOnEnter, type FirstRunStep, firstRunSteps, neighbourStep } from "../model/firstRun";
+import { fixtureOverlay } from "../model/fixtureOverlay";
+import type { HealthSnapshot } from "../model/health";
+import { fitsSingleColumn } from "../model/layout";
 import type { Workspace } from "../model/workspace.svelte";
-import DaemonFacts from "./DaemonFacts.svelte";
-import HealthCheckList from "./HealthCheckList.svelte";
+import DaemonSection from "./DaemonSection.svelte";
+import FirstRunDaemon from "./FirstRunDaemon.svelte";
+import FirstRunForge from "./FirstRunForge.svelte";
+import FirstRunGateways from "./FirstRunGateways.svelte";
+import FirstRunProjects from "./FirstRunProjects.svelte";
+import FirstRunProviders from "./FirstRunProviders.svelte";
+import FirstRunSteps from "./FirstRunSteps.svelte";
 
 interface Props {
   workspace: Workspace;
   onclose: () => void;
   onnewsession: () => void;
+  onsettings: (section: "passerelles" | "forges") => void;
 }
 
-let { workspace, onclose, onnewsession }: Props = $props();
+let { workspace, onclose, onnewsession, onsettings }: Props = $props();
 
 const { language, t } = useLocale();
-
-type Load =
-  | { kind: "loading" }
-  | { kind: "ready"; snapshot: HealthSnapshot }
-  | { kind: "failed"; failure: Failure };
-
-let load = $state<Load>({ kind: "loading" });
-let step = $state<FirstRunStep>("daemon");
-const snapshot = $derived(load.kind === "ready" ? load.snapshot : null);
+const healthRead = daemonResource(() => workspace.health.readSnapshot(language), { online: () => workspace.online });
+let step = $state<FirstRunStep>(fixtureOverlay()?.firstRunStep ?? "daemon");
+let viewportWidth = $state(globalThis.innerWidth);
+const snapshot = $derived(healthRead.value);
 const stepNumber = $derived(firstRunSteps.indexOf(step) + 1);
-const isLastStep = $derived(step === firstRunSteps[firstRunSteps.length - 1]);
-const stepChecks = $derived(snapshot === null ? [] : checksForStep(snapshot, step));
-const leftOutInterfaces = $derived(snapshot === null ? [] : interfaceChecks(snapshot));
-const daemon = $derived(snapshot === null ? null : daemonCheck(snapshot));
-const counts = $derived(stateCounts(stepChecks));
-const projectFault = $derived(workspace.signalFaults.projects);
-
-async function refresh() {
-  const read = await workspace.health.readSnapshot(language);
-  load = read.ok ? { kind: "ready", snapshot: read.value } : { kind: "failed", failure: read.failure };
-}
-
-function markState(index: number): "done" | "current" | "todo" {
-  if (index + 1 < stepNumber) {
-    return "done";
-  }
-  return index + 1 === stepNumber ? "current" : "todo";
-}
+const isLastStep = $derived(stepNumber === firstRunSteps.length);
+const daemonSilent = $derived(!workspace.online || healthRead.failure !== null);
+const wording = $derived(step === "daemon" && daemonSilent ? "daemon.silent" : step);
 
 function advance() {
   if (isLastStep) {
@@ -85,137 +43,73 @@ function advance() {
   step = neighbourStep(step, 1);
 }
 
-function back() {
-  step = neighbourStep(step, -1);
-}
-
-function onWindowEnter(event: KeyboardEvent) {
-  if (event.key !== "Enter" || !continuesOnEnter(document.activeElement as HTMLElement | null)) {
+function onWindowKeydown(event: KeyboardEvent) {
+  if (event.key !== "Enter" || event.repeat || event.defaultPrevented) {
     return;
   }
-  event.preventDefault();
-  advance();
+  if (continuesOnEnter(document.activeElement as HTMLElement | null)) {
+    event.preventDefault();
+    advance();
+  }
 }
-
-onMount(() => {
-  void refresh();
-});
 </script>
 
-<Sidebar label={t("firstRun.label")}>
-  {#snippet header()}
-    <Text weight={600} tone="fg">{t("firstRun.brand")}</Text>
-    {#if snapshot !== null}
-      <Chip size="xs">{snapshot.daemon.version}</Chip>
-    {/if}
-    <Spacer />
-    <Text size="xs" tone="di">{t("firstRun.kicker")}</Text>
-  {/snippet}
-  <Stack gap={1} padding={2}>
-    {#each firstRunSteps as item, index (item)}
-      <ListItem
-        active={item === step}
-        onclick={() => {
-          step = item;
-        }}
-      >
-        <Stack direction="row" gap={3} align="center">
-          <StepMark state={markState(index)} number={index + 1} />
-          <Stack gap={0}>
-            <Text size="md" weight={500} tone={item === step ? "fg" : "mu"}>{t(`firstRun.steps.${item}`)}</Text>
-            <Text size="xs" tone="di">{t(`firstRun.hints.${item}`)}</Text>
-          </Stack>
-        </Stack>
-      </ListItem>
-    {/each}
-  </Stack>
-</Sidebar>
+<svelte:window onkeydown={onWindowKeydown} bind:innerWidth={viewportWidth} />
 
-<svelte:window onkeydown={onWindowEnter} />
+{#snippet checking()}
+  <EmptyState glyph={LoaderCircle} spin title={t("daemon.checking")} />
+{/snippet}
+
+{#snippet fromHealth(content: Snippet<[HealthSnapshot]>)}
+  <DaemonSection resource={healthRead} loading={checking} offlineKey="daemon.offline" staleKey="daemon.stale" {content} />
+  {#if snapshot === null && healthRead.failure !== null}
+    <Stack direction="row">
+      <Button variant="outline" size="sm" icon={RefreshCw} iconSize={13} disabled={healthRead.pending} onclick={() => void healthRead.reload()}>{t("firstRun.scan")}</Button>
+    </Stack>
+  {/if}
+{/snippet}
+
+{#if !fitsSingleColumn(viewportWidth)}
+  <FirstRunSteps {step} {snapshot} projectCount={workspace.projects.length} onpick={(next) => { step = next; }} />
+{/if}
 
 <Pane label={t("firstRun.label")}>
-  <Stage width={680} top={44} gap={14}>
-    <Stack gap={1}>
+  <Stage width={680} top={44} gap={18} fid="firstrun-stage">
+    <Stack gapCss="var(--space-4)" fid="firstrun-head">
       <Text size="sm" tone="di">{t("firstRun.stepOf", { step: stepNumber, total: firstRunSteps.length })}</Text>
-      <Text as="h1" size="title" weight={600} tone="fg">{t(`firstRun.titles.${step}`)}</Text>
-      <Text size="md" tone="mu">{t(`firstRun.leads.${step}`)}</Text>
+      <Text as="h1" size="title" weight={600} tone="fg">{t(`firstRun.titles.${wording}`)}</Text>
+      <Text as="p" size="md" tone="mu">{t(`firstRun.leads.${wording}`)}</Text>
     </Stack>
 
-    {#if load.kind === "loading"}
-      <EmptyState glyph={LoaderCircle} spin title={t("daemon.checking")} />
-    {:else if load.kind === "failed"}
-      <Notice lead={failureLead(load.failure, t)} detail={failureDetail(load.failure, t)} />
-    {:else if step === "daemon" && snapshot !== null}
-      {#if daemon === null}
-        <Text tone="mu">{t("firstRun.daemon.missing")}</Text>
-      {:else}
-        <HealthCheckList checks={[daemon]} />
-      {/if}
-      {#if leftOutInterfaces.length > 0}
-        <Stack gap={2}>
-          <Text size="sm" tone="di">{t(healthGroupLooks.interfaces)}</Text>
-          <HealthCheckList checks={leftOutInterfaces} />
-        </Stack>
-      {/if}
-      <Stack direction="row" gap={4} align="center" wrap>
-        <DaemonFacts daemon={snapshot.daemon} />
-      </Stack>
+    {#if step === "daemon"}
+      {#snippet daemonStep(loaded: HealthSnapshot)}
+        <FirstRunDaemon snapshot={loaded} />
+      {/snippet}
+      {@render fromHealth(daemonStep)}
     {:else if step === "providers"}
-      {#if stepChecks.length === 0}
-        <Text tone="mu">{t("firstRun.none.providers")}</Text>
-      {:else}
-        <HealthCheckList checks={stepChecks}>
-          {#snippet header()}
-            <Text size="sm" tone="di" numeric>
-              {t("firstRun.summary", { detected: counts.detected, pending: counts.pending, off: counts.off })}
-            </Text>
-            <Spacer />
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={RotateCw}
-              disabled={load.kind === "loading"}
-              onclick={() => void refresh()}>{t("firstRun.scan")}</Button>
-          {/snippet}
-        </HealthCheckList>
-      {/if}
+      {#snippet providersStep(loaded: HealthSnapshot)}
+        <FirstRunProviders snapshot={loaded} {healthRead} online={workspace.online} />
+      {/snippet}
+      {@render fromHealth(providersStep)}
+    {:else if step === "gateways"}
+      <FirstRunGateways {workspace} onsettings={() => onsettings("passerelles")} />
+    {:else if step === "forge"}
+      {#snippet forgeStep(loaded: HealthSnapshot)}
+        <FirstRunForge snapshot={loaded} onsettings={() => onsettings("forges")} />
+      {/snippet}
+      {@render fromHealth(forgeStep)}
     {:else}
-      {#if projectFault !== undefined}
-        <Notice
-          lead={t("signals.line", { signal: t("signal.projects"), reason: faultReason(projectFault, t) })}
-          detail={faultDetail(projectFault, t)} />
-      {:else if workspace.projectsReadAt !== null && workspace.projects.length === 0}
-        <Text tone="mu">{t("firstRun.none.projects")}</Text>
-      {:else if workspace.projectsReadAt !== null}
-        <Card>
-          {#each workspace.projects as project, index (project.name)}
-            {#if index > 0}
-              <Separator />
-            {/if}
-            <Stack direction="row" gap={3} align="center" padding={2} paddingX={3}>
-              <Monogram letter={projectMonogram(project)} size="md" />
-              <Text tone="fg" size="md" weight={500} truncate>{project.name}</Text>
-              <Spacer />
-              <Text size="sm" tone="di" numeric>
-                {project.repos.length === 1
-                  ? t("firstRun.project.repoOne")
-                  : t("firstRun.project.repoMany", { count: project.repos.length })}
-              </Text>
-            </Stack>
-          {/each}
-        </Card>
-      {/if}
-      <Stack direction="row">
-        <Button variant="accent" onclick={onnewsession}>{t("firstRun.project.open")}</Button>
-      </Stack>
+      <FirstRunProjects {workspace} {onnewsession} />
     {/if}
 
-    <Stack direction="row" gap={2} align="center">
-      <Button variant="outline" size="sm" disabled={stepNumber === 1} onclick={back}>{t("firstRun.back")}</Button>
+    <Stack direction="row" gapCss="var(--space-8)" align="center" marginCss="calc(var(--space-2) * -1) 0 var(--space-24)" fid="firstrun-foot">
+      <Button variant="ghost" size="sm" icon={ArrowLeft} iconSize={13} disabled={stepNumber === 1} onclick={() => { step = neighbourStep(step, -1); }}>{t("firstRun.back")}</Button>
       <Spacer />
       <Button variant="ghost" size="sm" onclick={onclose}>{t("firstRun.later")}</Button>
-      <Button variant="primary" size="sm" onclick={advance}>{t("firstRun.continue")}</Button>
+      <Button variant="accent" size="sm" onclick={advance}>
+        {t(isLastStep ? "firstRun.finish" : "firstRun.continue")}
+        <Kbd decorative>{t("keys.enter")}</Kbd>
+      </Button>
     </Stack>
   </Stage>
 </Pane>
-

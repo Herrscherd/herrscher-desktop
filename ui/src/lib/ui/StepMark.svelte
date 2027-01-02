@@ -12,7 +12,7 @@ let { state, number }: Props = $props();
 
 <span class="mark" data-state={state}>
   {#if state === "done"}
-    <Icon glyph={Check} size={12} tone="ok" />
+    <Icon glyph={Check} size={12} strokeWidth={2.5} />
   {:else}
     {number}
   {/if}
@@ -35,8 +35,8 @@ let { state, number }: Props = $props();
   }
 
   .mark[data-state="done"] {
-    color: var(--ok);
-    background: color-mix(in srgb, var(--ok) 14%, transparent);
+    color: var(--sage);
+    background: color-mix(in srgb, var(--sage) 14%, transparent);
     box-shadow: none;
   }
 

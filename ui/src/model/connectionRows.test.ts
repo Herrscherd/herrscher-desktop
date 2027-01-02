@@ -138,7 +138,7 @@ describe("détail d’une ligne", () => {
 
   it("dit l’adresse d’un provider local et ses modèles", () => {
     const local = provider({ access: "local", address: "localhost:11434" });
-    const models = [catalogModel({ id: "a" }), catalogModel({ id: "b" })];
+    const models = [catalogModel({ id: "a", vendor: "ollama" }), catalogModel({ id: "b", vendor: "ollama" })];
     expect(detailOf(local)).toBe("localhost:11434");
     expect(detailOf({ ...local, models: models.slice(1) })).toBe("localhost:11434, 1 modèle");
     expect(detailOf({ ...local, models })).toBe("localhost:11434, 2 modèles");
