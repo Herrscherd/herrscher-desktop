@@ -257,6 +257,40 @@ describe("foldEvent", () => {
     expect(isTurnRunning(transcript)).toBe(false);
   });
 
+  it("records what was authorized, by whom and when, in its place in the turn", () => {
+    const transcript = fold([
+      { t: "human", who: "alice", text: "go", seq: 1 },
+      { t: "approval_subject", value: "a1", text: "Bash(go test)", seq: 2 },
+      {
+        t: "approval_answered",
+        value: "a1",
+        text: "once",
+        who: "alice",
+        origin: "discord",
+        at_ms: 8_000,
+        seq: 3,
+      },
+    ]);
+    expect(transcript.entries.at(-1)).toMatchObject({
+      kind: "grant",
+      subject: "Bash(go test)",
+      who: "alice",
+      origin: "discord",
+      at: 8_000,
+    });
+  });
+
+  it.each([
+    ["a refusal", "a1", "deny"],
+    ["an answer to an unknown request", "a2", "allow"],
+  ])("records no authorization for %s", (_case, value, text) => {
+    const transcript = fold([
+      { t: "approval_subject", value: "a1", text: "Bash(go test)", seq: 1 },
+      { t: "approval_answered", value, text, seq: 2 },
+    ]);
+    expect(transcript.entries).toEqual([]);
+  });
+
   it("still advances past a frame that changes nothing in the transcript", () => {
     const transcript = emptyTranscript();
     foldEvent(transcript, frameOf({ t: "paused", seq: 4 }));

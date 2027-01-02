@@ -12,6 +12,10 @@ import {
   type WaitingMessage,
 } from "./waiting";
 
+export type WaitingAction = "editWaiting" | "sendWaitingNow";
+
+type Applied = (session: string, outcome: CommandOutcome, about: WaitingAction) => boolean;
+
 export class WaitingMessages {
   messages = $state.raw<readonly WaitingMessage[]>([]);
   busy = $state(false);
@@ -20,9 +24,9 @@ export class WaitingMessages {
   #session: string | null = null;
   #reading = 0;
   readonly #language: Language;
-  readonly #applied: (session: string, outcome: CommandOutcome) => boolean;
+  readonly #applied: Applied;
 
-  constructor(language: Language, applied: (session: string, outcome: CommandOutcome) => boolean) {
+  constructor(language: Language, applied: Applied) {
     this.#language = language;
     this.#applied = applied;
   }
@@ -71,21 +75,29 @@ export class WaitingMessages {
   }
 
   drop(id: string): Promise<boolean> {
-    return this.#act(id, (name) => reply(queueDropVerb, { name, id }, this.#language));
+    return this.#act("editWaiting", id, (name) =>
+      reply(queueDropVerb, { name, id }, this.#language),
+    );
   }
 
   sendNow(id: string): Promise<boolean> {
-    return this.#act(id, (name) => sendCall(sendWaitingNowCall(name, id), this.#language));
+    return this.#act("sendWaitingNow", id, (name) =>
+      sendCall(sendWaitingNowCall(name, id), this.#language),
+    );
   }
 
-  async #act(id: string, run: (session: string) => Promise<CommandOutcome>): Promise<boolean> {
+  async #act(
+    about: WaitingAction,
+    id: string,
+    run: (session: string) => Promise<CommandOutcome>,
+  ): Promise<boolean> {
     const session = this.#session;
     if (session === null || this.busy) {
       return false;
     }
     this.busy = true;
     try {
-      const done = this.#applied(session, await run(session));
+      const done = this.#applied(session, await run(session), about);
       if (session === this.#session) {
         if (done) {
           this.#remove(id);

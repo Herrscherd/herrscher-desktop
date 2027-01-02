@@ -1099,7 +1099,7 @@ describe("Workspace during a running turn", () => {
     await workspace.interrupt();
     expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
-      interrupt: true,
+      about: "interrupt",
       kind: "refused",
       reason: "no turn",
     });

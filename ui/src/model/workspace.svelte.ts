@@ -165,7 +165,9 @@ export type CreateOutcome =
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure };
 
-export type SendNotice = { session: string; interrupt?: true } & (
+export type RefusedAction = "interrupt" | "editWaiting" | "sendWaitingNow" | "revoke";
+
+export type SendNotice = { session: string; about?: RefusedAction } & (
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure }
 );
@@ -387,9 +389,12 @@ export class Workspace {
   constructor(language: Language, random: () => number = Math.random) {
     this.#language = language;
     this.#random = random;
-    const applied = (name: string, outcome: CommandOutcome) => this.#applied(name, outcome);
-    this.grants = new GrantRules(language, applied);
-    this.waiting = new WaitingMessages(language, applied);
+    this.grants = new GrantRules(language, (name, outcome) =>
+      this.#applied(name, outcome, "revoke"),
+    );
+    this.waiting = new WaitingMessages(language, (name, outcome, about) =>
+      this.#applied(name, outcome, about),
+    );
   }
 
   async refresh() {
@@ -745,7 +750,7 @@ export class Workspace {
     this.#clearSendNotice(name);
     try {
       const outcome = await reply(sessionInterrupt, { name }, this.#language);
-      this.#applied(name, outcome, { interrupt: true });
+      this.#applied(name, outcome, "interrupt");
     } finally {
       this.#interrupting = toggleName(this.#interrupting, name);
     }
@@ -769,17 +774,14 @@ export class Workspace {
     }
   }
 
-  #applied(
-    name: string,
-    outcome: CommandOutcome,
-    about: Pick<SendNotice, "interrupt"> = {},
-  ): boolean {
+  #applied(name: string, outcome: CommandOutcome, about?: RefusedAction): boolean {
+    const notice = { session: name, ...(about === undefined ? {} : { about }) };
     if (!outcome.ok) {
-      this.#notify({ session: name, ...about, kind: "failed", failure: outcome.failure });
+      this.#notify({ ...notice, kind: "failed", failure: outcome.failure });
       return false;
     }
     if (outcome.reply.kind === "refused") {
-      this.#notify({ session: name, ...about, kind: "refused", reason: outcome.reply.reason });
+      this.#notify({ ...notice, kind: "refused", reason: outcome.reply.reason });
       return false;
     }
     return true;

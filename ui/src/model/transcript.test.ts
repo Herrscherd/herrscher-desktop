@@ -52,6 +52,12 @@ const reply: Entry = {
 };
 
 describe("groupTranscript", () => {
+  it("opens no agent block on a finished reply that says nothing, unless it failed", () => {
+    const empty: Entry = { ...reply, text: "", cost: 0, outcome: "completed" };
+    expect(groupTranscript([empty, user])).toEqual([{ kind: "user", key: "u1", entry: user }]);
+    expect(groupTranscript([{ ...empty, outcome: "failed" }])).toHaveLength(1);
+  });
+
   it("keeps a user message in its own block", () => {
     expect(groupTranscript([user])).toEqual([{ kind: "user", key: "u1", entry: user }]);
   });
