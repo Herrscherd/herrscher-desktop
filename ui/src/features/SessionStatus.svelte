@@ -37,8 +37,7 @@ const badge = $derived(sessionBadge(session, workspace.signalsOf(session.name)))
 const turnStartedAt = $derived(badge.kind === "working" ? session.turnStartedAt : undefined);
 const activity = $derived(
   activityReading(
-    (turnStartedAt) ??
-      activityInstant(session, workspace.overviewOf(session.name)),
+    turnStartedAt ?? activityInstant(session, workspace.overviewOf(session.name)),
     workspace.daemonNow,
   ),
 );
