@@ -245,7 +245,7 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
 
 <Stack gapCss="var(--space-14)">
   <Stack gapCss="var(--space-2)">
-    <Stack direction="row" align="center" gap={2} marginCss="0 0 var(--space-4)">
+    <Stack direction="row" align="center" gap={2} wrap marginCss="0 0 var(--space-4)">
       {#if brand === null}
         <Icon glyph={Bot} size={14} tone="agent" />
       {:else}

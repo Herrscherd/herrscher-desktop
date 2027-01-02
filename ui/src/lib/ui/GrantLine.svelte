@@ -24,17 +24,18 @@ let { children, source = undefined, actions = undefined }: Props = $props();
 <style>
   .grant {
     min-height: 40px;
-    padding: 0 var(--space-12);
+    padding: var(--space-6) var(--space-12);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-12);
+    gap: var(--space-4) var(--space-12);
     border-radius: 10px;
     background: var(--sage-wash);
     box-shadow: inset 0 0 0 1px var(--sage-edge);
   }
 
   .label {
-    flex: 1 1 auto;
+    flex: 1 1 14em;
     min-width: 0;
     font-size: var(--fs-12-5);
     overflow: hidden;

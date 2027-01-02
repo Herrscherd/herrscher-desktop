@@ -325,6 +325,7 @@ function onkeydown(event: KeyboardEvent) {
   .bar {
     padding: var(--space-6) var(--space-8) var(--space-8);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }
