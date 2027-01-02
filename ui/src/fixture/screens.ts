@@ -999,7 +999,7 @@ interface ProviderFacts {
   cli?: CliFacts;
   enabled?: boolean;
   login?: "connected" | "signed_out";
-  waiting_session?: string;
+  waiting_session?: { session: string };
   address?: string;
   key_env?: string;
   subscriptions?: string[];
@@ -1043,7 +1043,7 @@ const providerChecks = [
       display_name: "Cursor Agent",
       cli: { command: "cursor-agent", version: "2026.11.3" },
       login: "signed_out",
-      waiting_session: "karamon",
+      waiting_session: { session: "karamon" },
     },
   ),
   detected(backend("ollama", "", "ok", notice(connectedCode)), { access: "local" }),

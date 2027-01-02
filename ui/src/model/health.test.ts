@@ -204,7 +204,7 @@ describe("what the daemon knows of a provider's command line tool", () => {
   it("reads the tool, its switch, its missing login and the session that waits", () => {
     expect(
       factsOf(
-        '{"cli":{"command":"codex","path":"/usr/bin/codex","origin":"env","version":"0.98.0","install":["npm","i"]},"enabled":false,"login":"signed_out","waiting_session":"karamon"}',
+        '{"cli":{"command":"codex","path":"/usr/bin/codex","origin":"env","version":"0.98.0","install":["npm","i"]},"enabled":false,"login":"signed_out","waiting_session":{"session":"karamon","account":"main"}}',
       ),
     ).toMatchObject({
       cli: { command: "codex", path: "/usr/bin/codex", version: "0.98.0", install: ["npm", "i"] },

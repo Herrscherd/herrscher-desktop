@@ -174,7 +174,9 @@ function backendFactsOf(value: Row): BackendFacts {
   const access = oneOf(text(value, "access"), providerAccesses);
   const backend = isRow(value.backend) ? value.backend : {};
   const cli = cliOf(backend.cli);
-  const waitingSession = text(backend, "waiting_session");
+  const waitingSession = isRow(backend.waiting_session)
+    ? text(backend.waiting_session, "session")
+    : "";
   const address = text(backend, "address");
   const keyVariable = text(backend, "key_env");
   const subscriptions = textList(backend, "subscriptions");

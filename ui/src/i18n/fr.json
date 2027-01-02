@@ -761,7 +761,7 @@
   "firstRun.titles.forge": "Branche ta forge",
   "firstRun.titles.project": "Ton premier projet",
   "firstRun.leads.daemon": "herrscher tourne sur ce poste. Voici ce que le daemon indique.",
-  "firstRun.leads.daemon.silent": "Lance herrscherd sur ce poste, puis relance la recherche.",
+  "firstRun.leads.daemon.silent": "Lance herrscher serve sur ce poste, puis relance la recherche.",
   "firstRun.leads.providers": "On a cherché les CLI sur ce poste. Connecte au moins un compte, tu pourras en ajouter d’autres et plusieurs par provider dans les réglages.",
   "firstRun.leads.gateways": "Suis tes sessions et réponds aux demandes d’accord depuis une messagerie ou ton téléphone. Tu peux passer cette étape.",
   "firstRun.leads.forge": "L’app Herrscher ouvre les PR et lit la CI de tes dépôts. Tu peux passer cette étape.",

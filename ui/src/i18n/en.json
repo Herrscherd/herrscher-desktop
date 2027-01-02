@@ -761,7 +761,7 @@
   "firstRun.titles.forge": "Connect your forge",
   "firstRun.titles.project": "Your first project",
   "firstRun.leads.daemon": "herrscher runs on this machine. Here is what the daemon reports.",
-  "firstRun.leads.daemon.silent": "Start herrscherd on this machine, then search again.",
+  "firstRun.leads.daemon.silent": "Run herrscher serve on this machine, then search again.",
   "firstRun.leads.providers": "We looked for the CLIs on this machine. Connect at least one account, you can add others and several per provider in the settings.",
   "firstRun.leads.gateways": "Follow your sessions and answer approval requests from a chat app or your phone. You can skip this step.",
   "firstRun.leads.forge": "The Herrscher app opens pull requests and reads the CI of your repositories. You can skip this step.",
