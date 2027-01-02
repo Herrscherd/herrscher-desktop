@@ -8,7 +8,6 @@ import { percentText } from "../model/providers";
 import { type ProviderSetup, providerChip, setupLabel } from "../model/providerView";
 import BrandMark from "./BrandMark.svelte";
 import ProviderSetupButton from "./ProviderSetupButton.svelte";
-import SettingsRefusal from "./SettingsRefusal.svelte";
 
 type Access = "subscription" | "key";
 
@@ -68,7 +67,7 @@ function journalOf(install: ProviderInstall): JournalLine[] {
       {#if inlineSetup !== null}
         <ProviderSetupButton {card} disabled={frozen} onopen={() => onsetup(inlineSetup)} />
       {:else if action?.kind === "toggle"}
-        <Switch label={name} disabled={frozen} bind:checked={() => action.enabled, ontoggle} />
+        <Switch label={t("providers.toggle", { provider: name })} disabled={frozen} bind:checked={() => action.enabled, ontoggle} />
       {/if}
     </Stack>
   </Stack>
@@ -115,5 +114,9 @@ function journalOf(install: ProviderInstall): JournalLine[] {
       {/if}
     </Stack>
   {/if}
-  <SettingsRefusal {refusal} />
+  {#if refusal !== null}
+    <Stack paddingCss="0 var(--space-14) var(--space-12) var(--size-58)">
+      <Text as="p" role="alert" size="xs" tone="err" wrap="anywhere">{refusal}</Text>
+    </Stack>
+  {/if}
 </Stack>

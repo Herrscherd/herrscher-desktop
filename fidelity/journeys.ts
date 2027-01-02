@@ -3691,6 +3691,192 @@ const journeys: Journey[] = [
       );
     },
   ],
+  [
+    "le premier lancement change d'étape au clic et au pied, et Retour attend la deuxième",
+    async (page) => {
+      await open(page, "ConnexionDepuisLeDebut");
+      await seen(page, "Étape 1 sur 5");
+      if (await button(page, "Retour").isEnabled()) {
+        throw new Error("Retour répond sur la première étape");
+      }
+      await button(page, "Continuer").click();
+      await seen(page, "Étape 2 sur 5");
+      await page.getByRole("button", { name: /^4 Forge/ }).click();
+      await seen(page, "Étape 4 sur 5");
+      await button(page, "Retour").click();
+      await seen(page, "Étape 3 sur 5");
+    },
+  ],
+  [
+    "Entrée continue le premier lancement, sauf depuis un bouton ou un dialogue",
+    async (page) => {
+      await open(page, "Connexion");
+      await button(page, "Rechercher").focus();
+      await page.keyboard.press("Enter");
+      await seen(page, "Étape 2 sur 5");
+      await page.getByRole("radio", { name: "Clé API", exact: true }).click();
+      await button(page, "Ajouter une clé").click();
+      await dialog(page).getByLabel("Clé API", { exact: true }).focus();
+      await page.keyboard.press("Enter");
+      await seen(page, "Étape 2 sur 5");
+      await page.keyboard.press("Escape");
+      await dialog(page).waitFor({ state: "detached" });
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press("Enter");
+      await seen(page, "Étape 3 sur 5");
+    },
+  ],
+  [
+    "installer et connecter depuis le premier lancement partent au daemon",
+    async (page) => {
+      await open(page, "Connexion");
+      await sends(
+        page,
+        () => button(page, "Installer, Grok CLI").click(),
+        "provider install",
+        "--name=grok",
+      );
+      await sends(
+        page,
+        () => button(page, "Se connecter avec Claude").click(),
+        "provider login",
+        "--name=claude",
+      );
+      await sends(
+        page,
+        () => button(page, "Se connecter, Cursor Agent").click(),
+        "provider login",
+        "--name=cursor",
+      );
+      if ((await dialog(page).count()) > 0) {
+        throw new Error("un dialogue s'ouvre alors que le daemon sait installer et connecter");
+      }
+    },
+  ],
+  [
+    "choisir la clé API remplace la connexion et enregistre la variable du provider",
+    async (page) => {
+      await open(page, "Connexion");
+      await page.getByRole("radio", { name: "Clé API", exact: true }).click();
+      if ((await button(page, "Se connecter avec Claude").count()) > 0) {
+        throw new Error("la connexion par abonnement reste proposée avec la clé API");
+      }
+      await button(page, "Ajouter une clé").click();
+      await dialog(page).getByLabel("Clé API", { exact: true }).fill("sk-ant-demo");
+      await sends(
+        page,
+        () => button(page, "Enregistrer la clé").click(),
+        "env set",
+        "ANTHROPIC_API_KEY",
+        "sk-ant-demo",
+      );
+    },
+  ],
+  [
+    "un refus du daemon se dit sur la ligne du provider et pas ailleurs",
+    async (page) => {
+      await open(page, "ConnexionRefusee");
+      const card = page.locator('[data-fid="firstrun-providers"]');
+      await button(page, "Installer, Grok CLI").click();
+      await card.getByRole("alert").first().waitFor({ state: "visible" });
+      const [refusal, grok, gemini] = await Promise.all([
+        card.getByRole("alert").first().boundingBox(),
+        page.locator('[data-fid="connect-grok"]').boundingBox(),
+        page.locator('[data-fid="connect-gemini"]').boundingBox(),
+      ]);
+      if (refusal === null || grok === null || gemini === null) {
+        throw new Error("le refus ou les lignes voisines sont absents de l'écran");
+      }
+      if (refusal.y < grok.y + grok.height - 1 || refusal.y + refusal.height > gemini.y + 1) {
+        throw new Error("le refus de Grok CLI n'est pas sous sa ligne");
+      }
+      await page.getByRole("switch", { name: "Activer Ollama", exact: true }).click();
+      await card.getByRole("alert").nth(1).waitFor({ state: "visible" });
+      if (!(await page.getByRole("switch", { name: "Activer Ollama" }).isChecked())) {
+        throw new Error("l'interrupteur d'Ollama feint une réussite");
+      }
+    },
+  ],
+  [
+    "sans commande du daemon, installer et connecter donnent la commande à copier",
+    async (page) => {
+      await open(page, "ConnexionACopier");
+      await button(page, "Installer, Grok CLI").click();
+      await seen(page, "npm install -g @xai/grok-cli");
+      await redetectCloses(page);
+      await button(page, "Se connecter avec Claude").click();
+      await seen(page, "claude login");
+    },
+  ],
+  [
+    "une installation finie se voit sans rien relancer",
+    async (page) => {
+      await open(page, "ConnexionAboutie");
+      await seen(page, "4 détectés, 1 en cours, 2 à installer");
+      await page.evaluate(() => dispatchEvent(new Event("fixture-release")));
+      await seen(page, "5 détectés, 0 en cours, 2 à installer");
+      if ((await page.getByRole("progressbar").count()) > 0) {
+        throw new Error("la barre d'une installation finie reste à l'écran");
+      }
+    },
+  ],
+  [
+    "Rechercher relance la détection, et rien ne la relance tout seul",
+    async (page) => {
+      await open(page, "ConnexionARelancer");
+      await page.evaluate(() => dispatchEvent(new Event("fixture-release")));
+      await page.waitForTimeout(6000);
+      const connected = page.getByText("connecté", { exact: true });
+      if ((await connected.count()) > 0) {
+        throw new Error("la détection repart sans demande");
+      }
+      await button(page, "Rechercher").click();
+      await connected.waitFor({ state: "visible", timeout: 1500 });
+    },
+  ],
+  [
+    "une connexion finie dans le navigateur revient toute seule à l'écran",
+    async (page) => {
+      await open(page, "ConnexionARelancer");
+      await button(page, "Se connecter avec Claude").click();
+      await page.evaluate(() => dispatchEvent(new Event("fixture-release")));
+      await seen(page, "connecté");
+    },
+  ],
+  [
+    "une installation sans mesure n'annonce pas de part, et son journal reste du texte",
+    async (page) => {
+      await open(page, "ConnexionSansMesure");
+      const bar = page.getByRole("progressbar");
+      if ((await bar.getAttribute("aria-valuenow")) !== null) {
+        throw new Error("une installation sans mesure annonce une part");
+      }
+      await seen(page, "npm error <b>EACCES</b>: permission denied");
+    },
+  ],
+  [
+    "les étapes passerelles et forge mènent à leurs réglages",
+    async (page) => {
+      for (const [step, settings] of [
+        [/^3 Passerelles/, "Passerelles"],
+        [/^4 Forge/, "Forges"],
+      ] as const) {
+        await open(page, "Connexion");
+        await page.getByRole("button", { name: step }).click();
+        await page
+          .locator("main")
+          .getByRole("button", { name: /réglages/i })
+          .click();
+        await page.getByRole("heading", { name: settings, exact: true }).first().waitFor();
+      }
+    },
+  ],
+  [
+    "le premier lancement tient à toutes les largeurs",
+    async (page) => {
+      await settingsPageFits(page, "Connexion", "firstrun-", '[data-fid="firstrun-providers"]');
+    },
+  ],
 ];
 
 async function failureOf(browser: Browser, walk: Journey[1]): Promise<string | null> {

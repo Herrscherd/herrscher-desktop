@@ -3163,6 +3163,14 @@ const connectedClaude = detected(backend("claude", "", "ok", notice(connectedCod
   login: "connected",
 });
 
+const installedCodex = detected(
+  backend("codex", "", "off", notice(notLoggedInCode), commandRemedy("codex login")),
+  {
+    cli: { command: "codex", version: "0.98.0", path: "/home/sam/.local/bin/codex" },
+    login: "signed_out",
+  },
+);
+
 const connectionReplies: Record<string, string> = {
   ...pageReplies(pageBasis),
   "health --json": JSON.stringify(connectionHealth),
@@ -3172,10 +3180,6 @@ const connectionReplies: Record<string, string> = {
   }),
   "commands --json": JSON.stringify([...daemonVerbs, ...providerConnectionVerbs]),
   "provider installs --json": JSON.stringify([codexInstall]),
-  "provider install --name=grok": "",
-  "provider install --name=gemini": "",
-  "provider login --name=claude": "",
-  "provider login --name=cursor": "",
   "ui contributions --json": JSON.stringify(providerBrands),
 };
 
@@ -3692,7 +3696,25 @@ export const fixtureScreens: Record<string, FixtureScreen> = {
       ]),
       "health --json": JSON.stringify({
         ...connectionHealth,
-        checks: [connectedClaude, ...connectionChecks.slice(1)],
+        checks: connectionHealth.checks.map((check) =>
+          check.name === "codex" ? installedCodex : check,
+        ),
+      }),
+    },
+  },
+  ConnexionARelancer: {
+    ...connectionScreen,
+    replies: {
+      ...connectionReplies,
+      "provider installs --json": "[]",
+      "provider login --name=claude": "",
+    },
+    repliesOnceReleased: {
+      "health --json": JSON.stringify({
+        ...connectionHealth,
+        checks: connectionHealth.checks.map((check) =>
+          check.name === "claude" ? connectedClaude : check,
+        ),
       }),
     },
   },
