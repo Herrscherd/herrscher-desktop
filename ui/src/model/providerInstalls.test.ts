@@ -5,6 +5,8 @@ import {
   parseProviderInstalls,
   providerInstallCall,
   providerLoginCall,
+  runningInstalls,
+  someInstallEnded,
 } from "./providerInstalls";
 
 function installs(...rows: object[]) {
@@ -42,6 +44,26 @@ describe("installations lues", () => {
     { provider: "codex", state: "done", lines: [{ tone: "ok" }] },
   ])("refuse la ligne illisible %j", (row) => {
     expect(installs(row)).toBeNull();
+  });
+});
+
+describe("suivi des installations", () => {
+  it("ne suit que les installations en cours", () => {
+    const followed = installs(
+      { provider: "codex", state: "running" },
+      { provider: "grok", state: "done" },
+      { provider: "gemini", state: "failed" },
+    );
+    expect(runningInstalls(followed ?? [])).toEqual(["codex"]);
+  });
+
+  it.each([
+    { before: ["codex"], now: [], ended: true },
+    { before: ["codex", "grok"], now: ["grok"], ended: true },
+    { before: ["codex"], now: ["codex", "grok"], ended: false },
+    { before: [], now: ["codex"], ended: false },
+  ])("voit une fin entre $before et $now : $ended", ({ before, now, ended }) => {
+    expect(someInstallEnded(before, now)).toBe(ended);
   });
 });
 
