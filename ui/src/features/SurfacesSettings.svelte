@@ -1,9 +1,8 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Card, Globe, Icon, PhoneGlyph, Segmented, Select, SettingRow, Switch, Terminal } from "../lib/ui";
+import { Card, Globe, Icon, PhoneGlyph, Segmented, Select, SettingRow, SquareTerminal, Switch } from "../lib/ui";
 import { loadSurfaceDevices, loadSurfaceSettings } from "../model/creation";
 import { daemonResource } from "../model/daemonResource.svelte";
-import { formatDuration } from "../model/duration";
 import { failureText } from "../model/failure";
 import { SettingsWrite } from "../model/settingsWrite.svelte";
 import {
@@ -101,9 +100,11 @@ function driveOptions() {
 }
 
 function backgroundLabel(seconds: number): string {
-  return seconds === 0
-    ? t("surfaces.background.never")
-    : t("surfaces.background.after", { duration: formatDuration(seconds, language, t) });
+  if (seconds === 0) {
+    return t("surfaces.background.never");
+  }
+  const duration = seconds % 60 === 0 ? t("time.minutes", { count: seconds / 60 }) : t("time.seconds", { count: seconds });
+  return t("surfaces.background.after", { duration });
 }
 
 function groupsOf(options: { value: string; label: string }[]) {
@@ -140,7 +141,7 @@ function backgroundGroups(terminal: TerminalSurface) {
             {#if current.browser.engine !== null}
               <SettingRow wrap title={t("surfaces.engine.title")} description={t("surfaces.engine.description")} problem={problemOf("engine")} problemId="surface-engine-problem">
                 {#snippet control()}
-                  <Select framed label={t("surfaces.engine.title")} width="var(--size-240)" groups={engineGroups(current.browser)} disabled={!daemonOnline || busy} bind:value={() => current.browser.engine ?? "", (value: string) => void change({ field: "engine", value })} />
+                  <Select framed leading="body" label={t("surfaces.engine.title")} width="var(--size-240)" groups={engineGroups(current.browser)} disabled={!daemonOnline || busy} bind:value={() => current.browser.engine ?? "", (value: string) => void change({ field: "engine", value })} />
                 {/snippet}
               </SettingRow>
             {/if}
@@ -168,13 +169,13 @@ function backgroundGroups(terminal: TerminalSurface) {
 
         <SettingsSection title={t("surfaces.terminal.title")}>
           {#snippet mark()}
-            <Icon glyph={Terminal} size={13} tone="mu" />
+            <Icon glyph={SquareTerminal} size={13} tone="mu" />
           {/snippet}
           <Card fid="surfaces-terminal" bare clip>
             {#if current.terminal.shell !== null}
               <SettingRow wrap title={t("surfaces.shell.title")} description={t("surfaces.shell.description")} problem={problemOf("shell")} problemId="surface-shell-problem">
                 {#snippet control()}
-                  <Select framed label={t("surfaces.shell.title")} mono width="var(--size-140)" groups={shellGroups(current.terminal)} disabled={!daemonOnline || busy} bind:value={() => current.terminal.shell ?? "", (value: string) => void change({ field: "shell", value })} />
+                  <Select framed leading="body" label={t("surfaces.shell.title")} mono width="var(--size-140)" groups={shellGroups(current.terminal)} disabled={!daemonOnline || busy} bind:value={() => current.terminal.shell ?? "", (value: string) => void change({ field: "shell", value })} />
                 {/snippet}
               </SettingRow>
             {/if}
@@ -188,7 +189,7 @@ function backgroundGroups(terminal: TerminalSurface) {
             {#if current.terminal.backgroundAfterSeconds !== null}
               <SettingRow wrap divided title={t("surfaces.background.title")} description={t("surfaces.background.description")} problem={problemOf("backgroundAfter")} problemId="surface-background-problem">
                 {#snippet control()}
-                  <Select framed label={t("surfaces.background.title")} width="var(--size-210)" groups={backgroundGroups(current.terminal)} disabled={!daemonOnline || busy} bind:value={() => String(current.terminal.backgroundAfterSeconds ?? 0), (value: string) => void change({ field: "backgroundAfter", value: Number(value) })} />
+                  <Select framed leading="body" label={t("surfaces.background.title")} width="var(--size-210)" groups={backgroundGroups(current.terminal)} disabled={!daemonOnline || busy} bind:value={() => String(current.terminal.backgroundAfterSeconds ?? 0), (value: string) => void change({ field: "backgroundAfter", value: Number(value) })} />
                 {/snippet}
               </SettingRow>
             {/if}
