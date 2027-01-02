@@ -132,8 +132,10 @@ export function learnedSkills(skills: readonly SkillOption[]): SkillOption[] {
   return skills.filter((skill) => skill.origin === learnedOrigin);
 }
 
+const activeStates = new Set(["", "active"]);
+
 export function learnedSkillsAwaitingApproval(skills: readonly SkillOption[]): SkillOption[] {
-  return learnedSkills(skills).filter((skill) => !skill.approved);
+  return learnedSkills(skills).filter((skill) => activeStates.has(skill.state) && !skill.approved);
 }
 
 export const skillListVerb = family("skill").read("list", parseSkillList, { json: true });
