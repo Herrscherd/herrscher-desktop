@@ -33,7 +33,7 @@ function pick(avatar: string) {
 </script>
 
 {#if versions.value !== null && count > 0}
-  <Popover bind:wrapper {open} label={t("agents.image.versionsLabel")} width={260} onclose={() => { open = false; }}>
+  <Popover bind:wrapper fixed {open} label={t("agents.image.versionsLabel")} width={260} onclose={() => { open = false; }}>
     {#snippet trigger()}
       <Button variant="ghost" size="sm" loose expanded={open} onclick={() => { open = !open; }}>
         <Icon glyph={History} size={13} />

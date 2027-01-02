@@ -3647,7 +3647,13 @@ const journeys: Journey[] = [
       await sends(
         page,
         async () => {
+          const before = await page.getByText("Moteur", { exact: true }).boundingBox();
           await button(page, "localhost").click();
+          await button(page, "Retirer").waitFor();
+          const after = await page.getByText("Moteur", { exact: true }).boundingBox();
+          if (before?.y !== after?.y) {
+            throw new Error("le menu d’un domaine fait défiler la carte");
+          }
           await button(page, "Retirer").click();
         },
         "surface domain remove",

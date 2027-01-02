@@ -40,7 +40,7 @@ function remove(domain: string) {
 <Stack direction="column" align="end" gapCss="var(--space-8)">
   <Stack direction="row" align="center" gapCss="var(--space-8)" wrap>
     {#each domains as domain (domain)}
-      <Popover hugging open={openMenu === domain} label={t("surfaces.domains.menu", { domain })} width={180} align="end" onclose={() => { openMenu = null; }}>
+      <Popover fixed hugging open={openMenu === domain} label={t("surfaces.domains.menu", { domain })} width={180} align="end" onclose={() => { openMenu = null; }}>
         {#snippet trigger()}
           <Button variant="plain" size="sm" disabled={disabled || adding} onclick={() => { openMenu = openMenu === domain ? null : domain; }}>
             <Chip mono>{domain}</Chip>

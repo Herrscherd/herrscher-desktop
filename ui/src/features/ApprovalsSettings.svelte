@@ -322,6 +322,7 @@ const projectsDescription = $derived(
   {:else if row.kind === "rule"}
     <Stack direction="row" justify="end">
       <ActionMenu
+        fixed
         label={t("approvals.rules.actions")}
         size="sm"
         glyphSize={14}
