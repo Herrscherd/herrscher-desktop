@@ -2037,7 +2037,7 @@
   "editors.inline.description": "The agent’s changes appear in the margin, accepted block by block.",
   "editors.approvals.title": "Approvals in the editor",
   "editors.approvals.description": "A notification with Allow and Refuse, as on Telegram.",
-  "surfaces.description": "Surfaces opened beside a session.",
+  "surfaces.description": "Surfaces opened beside a session. The agent can use them, you see everything it does and take back control with one click.",
   "surfaces.terminal.title": "Terminal",
   "surfaces.shell.title": "Shell",
   "surfaces.shell.description": "Opened in the session’s worktree, on its host.",

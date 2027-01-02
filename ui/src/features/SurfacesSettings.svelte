@@ -100,7 +100,7 @@ function backgroundGroups() {
 }
 </script>
 
-<SettingsPage title={t("settings.nav.surfaces")} description={t("surfaces.description")} headGapCss="var(--space-16)">
+<SettingsPage title={t("settings.nav.surfaces")} description={t("surfaces.description")}>
   <DaemonSection resource={settings} loadingKey="surfaces.unknown" offlineKey="surfaces.unknown">
     {#snippet content(current)}
       {#key revision}
@@ -108,7 +108,7 @@ function backgroundGroups() {
           {#snippet mark()}
             <Icon glyph={Globe} size={13} tone="mu" />
           {/snippet}
-          <Card bare clip>
+          <Card fid="surfaces-browser" bare clip>
             {#if current.browser.engine !== null}
               <SettingRow wrap title={t("surfaces.engine.title")} description={t("surfaces.engine.description")} problem={problemOf("engine")} problemId="surface-engine-problem">
                 {#snippet control()}
@@ -142,7 +142,7 @@ function backgroundGroups() {
           {#snippet mark()}
             <Icon glyph={Terminal} size={13} tone="mu" />
           {/snippet}
-          <Card bare clip>
+          <Card fid="surfaces-terminal" bare clip>
             {#if current.terminal.shell !== null}
               <SettingRow wrap title={t("surfaces.shell.title")} description={t("surfaces.shell.description")} problem={problemOf("shell")} problemId="surface-shell-problem">
                 {#snippet control()}
