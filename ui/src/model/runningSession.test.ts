@@ -147,6 +147,23 @@ describe("a message waiting behind the running turn", () => {
     expect(workspace.sendNoticeFor(session)).toBeNull();
   });
 
+  it("is left alone while the daemon is away", async () => {
+    await openRunningSession();
+    const line = onlyLine();
+    daemon.runCommand.mockResolvedValue({
+      ok: false,
+      failure: { code: "daemon_unreachable", detail: "" },
+    });
+    await workspace.refresh();
+    expect(workspace.online).toBe(false);
+    await workspace.editWaiting(line);
+    await workspace.sendWaitingNow(line);
+    await workspace.revokeGrant(subject);
+    expect(sent("queue", "drop")).toEqual([]);
+    expect(sent("queue", "now")).toEqual([]);
+    expect(sent("approve", "rule")).toEqual([]);
+  });
+
   it("follows the queue the daemon announces", async () => {
     await openRunningSession();
     replies["queue list"] = [];
