@@ -1,6 +1,5 @@
 import type { FlagStorage } from "./focus";
 import { checkReady, type HealthCheck, type HealthGroup, type HealthSnapshot } from "./health";
-import { normalizeSearch } from "./models";
 import { vendorHealthGroup } from "./vendors";
 
 export const firstRunSteps = ["daemon", "providers", "project"] as const;
@@ -69,20 +68,29 @@ export function daemonCheck(snapshot: HealthSnapshot): HealthCheck | null {
   );
 }
 
-export function searchChecks(checks: readonly HealthCheck[], query: string): HealthCheck[] {
-  const needle = normalizeSearch(query.trim());
-  if (needle === "") {
-    return [...checks];
-  }
-  return checks.filter((check) =>
-    [check.name, check.account].some((field) => normalizeSearch(field).includes(needle)),
-  );
-}
-
 export interface StateCounts {
   detected: number;
   pending: number;
   off: number;
+}
+
+const interactiveTags = new Set(["BUTTON", "INPUT", "SELECT", "TEXTAREA", "A"]);
+const interactiveRoles = '[role="dialog"], [role="button"], [role="switch"], [role="menu"]';
+
+export interface FocusProbe {
+  tagName: string;
+  isContentEditable: boolean;
+  closest(selector: string): unknown;
+}
+
+export function continuesOnEnter(focus: FocusProbe | null): boolean {
+  if (focus === null) {
+    return true;
+  }
+  if (interactiveTags.has(focus.tagName) || focus.isContentEditable) {
+    return false;
+  }
+  return focus.closest(interactiveRoles) === null;
 }
 
 export function stateCounts(checks: readonly HealthCheck[]): StateCounts {

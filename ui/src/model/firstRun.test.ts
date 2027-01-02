@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   checksForStep,
+  continuesOnEnter,
   daemonCheck,
   firstRunSteps,
   hasSeenFirstRun,
   interfaceChecks,
   markFirstRunSeen,
   neighbourStep,
-  searchChecks,
   shouldOpenFirstRun,
   stateCounts,
 } from "./firstRun";
@@ -155,17 +155,42 @@ describe("steps", () => {
   });
 });
 
-describe("search and counts", () => {
-  it("matches a name or an account, without case or accent", () => {
-    expect(searchChecks(snapshot.checks, "WORK").map((item) => item.name)).toEqual(["claude"]);
-    expect(searchChecks(snapshot.checks, "  codex ").map((item) => item.name)).toEqual(["codex"]);
-  });
-
-  it("keeps every row for an empty query", () => {
-    expect(searchChecks(snapshot.checks, "   ")).toHaveLength(snapshot.checks.length);
-  });
-
+describe("counts", () => {
   it("counts the rows by the state they show", () => {
     expect(stateCounts(snapshot.checks)).toEqual({ detected: 2, pending: 2, off: 1 });
+  });
+});
+
+describe("enter key", () => {
+  function focus(tagName: string, role: string | null = null, editable = false) {
+    return {
+      tagName,
+      isContentEditable: editable,
+      closest: (selector: string) => (role !== null && selector.includes(`"${role}"`) ? {} : null),
+    };
+  }
+
+  it("continues when nothing is focused", () => {
+    expect(continuesOnEnter(null)).toBe(true);
+  });
+
+  it("continues from a plain element", () => {
+    expect(continuesOnEnter(focus("DIV"))).toBe(true);
+  });
+
+  it("leaves Enter to a field, a button or a link", () => {
+    expect(continuesOnEnter(focus("INPUT"))).toBe(false);
+    expect(continuesOnEnter(focus("BUTTON"))).toBe(false);
+    expect(continuesOnEnter(focus("A"))).toBe(false);
+  });
+
+  it("leaves Enter to an open dialog, menu or switch", () => {
+    expect(continuesOnEnter(focus("DIV", "dialog"))).toBe(false);
+    expect(continuesOnEnter(focus("DIV", "menu"))).toBe(false);
+    expect(continuesOnEnter(focus("SPAN", "switch"))).toBe(false);
+  });
+
+  it("leaves Enter to an editable area", () => {
+    expect(continuesOnEnter(focus("DIV", null, true))).toBe(false);
   });
 });

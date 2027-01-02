@@ -13,7 +13,6 @@ import {
   Notice,
   Pane,
   RotateCw,
-  SearchField,
   Separator,
   Sidebar,
   Spacer,
@@ -25,12 +24,12 @@ import {
 import { failureDetail, failureLead } from "../model/failure";
 import {
   checksForStep,
+  continuesOnEnter,
   daemonCheck,
   type FirstRunStep,
   firstRunSteps,
   interfaceChecks,
   neighbourStep,
-  searchChecks,
   stateCounts,
 } from "../model/firstRun";
 import { type HealthSnapshot, healthGroupLooks } from "../model/health";
@@ -57,12 +56,10 @@ type Load =
 
 let load = $state<Load>({ kind: "loading" });
 let step = $state<FirstRunStep>("daemon");
-let query = $state("");
 const snapshot = $derived(load.kind === "ready" ? load.snapshot : null);
 const stepNumber = $derived(firstRunSteps.indexOf(step) + 1);
 const isLastStep = $derived(step === firstRunSteps[firstRunSteps.length - 1]);
 const stepChecks = $derived(snapshot === null ? [] : checksForStep(snapshot, step));
-const shownChecks = $derived(searchChecks(stepChecks, query));
 const leftOutInterfaces = $derived(snapshot === null ? [] : interfaceChecks(snapshot));
 const daemon = $derived(snapshot === null ? null : daemonCheck(snapshot));
 const counts = $derived(stateCounts(stepChecks));
@@ -86,12 +83,18 @@ function advance() {
     return;
   }
   step = neighbourStep(step, 1);
-  query = "";
 }
 
 function back() {
   step = neighbourStep(step, -1);
-  query = "";
+}
+
+function onWindowEnter(event: KeyboardEvent) {
+  if (event.key !== "Enter" || !continuesOnEnter(document.activeElement as HTMLElement | null)) {
+    return;
+  }
+  event.preventDefault();
+  advance();
 }
 
 onMount(() => {
@@ -114,7 +117,6 @@ onMount(() => {
         active={item === step}
         onclick={() => {
           step = item;
-          query = "";
         }}
       >
         <Stack direction="row" gap={3} align="center">
@@ -129,16 +131,9 @@ onMount(() => {
   </Stack>
 </Sidebar>
 
+<svelte:window onkeydown={onWindowEnter} />
+
 <Pane label={t("firstRun.label")}>
-  {#snippet header()}
-    <Spacer />
-    <Button
-      variant="ghost"
-      size="sm"
-      icon={RotateCw}
-      disabled={load.kind === "loading"}
-      onclick={() => void refresh()}>{t("firstRun.refresh")}</Button>
-  {/snippet}
   <Stage width={680} top={44} gap={14}>
     <Stack gap={1}>
       <Text size="sm" tone="di">{t("firstRun.stepOf", { step: stepNumber, total: firstRunSteps.length })}</Text>
@@ -166,17 +161,10 @@ onMount(() => {
         <DaemonFacts daemon={snapshot.daemon} />
       </Stack>
     {:else if step === "providers"}
-      <Stack direction="row" align="center">
-        <SearchField
-          bind:value={query}
-          label={t("firstRun.searchLabel")}
-          placeholder={t("firstRun.search")}
-        />
-      </Stack>
       {#if stepChecks.length === 0}
         <Text tone="mu">{t("firstRun.none.providers")}</Text>
       {:else}
-        <HealthCheckList checks={shownChecks}>
+        <HealthCheckList checks={stepChecks}>
           {#snippet header()}
             <Text size="sm" tone="di" numeric>
               {t("firstRun.summary", { detected: counts.detected, pending: counts.pending, off: counts.off })}
@@ -190,9 +178,6 @@ onMount(() => {
               onclick={() => void refresh()}>{t("firstRun.scan")}</Button>
           {/snippet}
         </HealthCheckList>
-        {#if shownChecks.length === 0}
-          <Text tone="mu">{t("firstRun.none.search")}</Text>
-        {/if}
       {/if}
     {:else}
       {#if projectFault !== undefined}

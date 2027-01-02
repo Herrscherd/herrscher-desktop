@@ -656,5 +656,6 @@ export function pageScreens(basis: PageBasis): Record<string, FixtureScreen> {
       ]),
     ),
     PremierLancement: { kind: "view", view: "firstRun", replies },
+    Connexion: { kind: "view", view: "firstRun", replies },
   };
 }
