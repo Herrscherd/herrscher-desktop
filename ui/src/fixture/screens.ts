@@ -3355,7 +3355,6 @@ const resumedDetails = withDetails({
 const costCapAnswers: Record<string, string> = {
   [`session set-budget --name=${mainSession} --cost-cap=10`]: "",
   [`session switch --name=${mainSession} --vendor=codex --resume=true`]: "",
-  [`session archive --name=${mainSession}`]: "",
 };
 
 const lastStateMs = Date.parse("2026-12-16T14:09:00Z");
