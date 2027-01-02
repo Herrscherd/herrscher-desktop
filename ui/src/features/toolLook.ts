@@ -19,6 +19,7 @@ export interface FoldedLook {
   glyph?: IconGlyph;
   tone?: Tone;
   threadsKey?: MessageKey;
+  placesKey?: MessageKey;
   countOf: (run: StepRun) => number;
   names: boolean;
 }
@@ -49,7 +50,12 @@ const looks = new Map<string, ToolLook>([
       stepGlyph: BookOpen,
       verb: "tool.read",
       request: "approval.request.read",
-      folded: { key: "tool.readMany", countOf: filesRead, names: true },
+      folded: {
+        key: "tool.readMany",
+        placesKey: "tool.readFiles",
+        countOf: filesRead,
+        names: true,
+      },
     },
   ],
   [
@@ -138,6 +144,10 @@ export function foldedCount(run: StepRun): FoldedRun | null {
   const look = toolLook(run.entries[0]?.tool ?? "").folded;
   const count = look?.countOf(run) ?? 0;
   return look === undefined || count < 2 ? null : { look, count };
+}
+
+export function runPlaces(run: StepRun): string[] {
+  return [...new Set(run.entries.flatMap(({ paths }) => paths ?? []))];
 }
 
 export function toolSubjectTone(tool: string): Tone | null {

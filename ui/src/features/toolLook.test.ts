@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stepRuns, type ToolEntry } from "../model/transcript";
-import { foldedCount, foldedKey, toolDoneTone, toolFolds, toolVerb } from "./toolLook";
+import { foldedCount, foldedKey, runPlaces, toolDoneTone, toolFolds, toolVerb } from "./toolLook";
 
 describe("toolVerb", () => {
   it("names a running shell step as launched", () => {
@@ -31,6 +31,29 @@ describe("toolDoneTone", () => {
 
   it("colours a finished edit with the sage tone", () => {
     expect(toolDoneTone("Edit")).toBe("sage");
+  });
+});
+
+describe("runPlaces", () => {
+  it("names once each place the folded reads went through", () => {
+    const read = (key: string, paths?: string[]): ToolEntry => ({
+      kind: "tool",
+      key,
+      id: key,
+      tool: "Read",
+      detail: key,
+      label: key,
+      state: "succeeded",
+      error: "",
+      since: null,
+      endedAt: null,
+      ...(paths === undefined ? {} : { paths }),
+    });
+    const [run] = stepRuns(
+      [read("1", ["core/"]), read("2", ["core/", "gateways/"]), read("3")],
+      toolFolds,
+    );
+    expect(run === undefined ? null : runPlaces(run)).toEqual(["core/", "gateways/"]);
   });
 });
 

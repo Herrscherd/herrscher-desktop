@@ -3,6 +3,7 @@ import type { Entry } from "./events";
 export type ToolEntry = Extract<Entry, { kind: "tool" }>;
 export type ReplyEntry = Extract<Entry, { kind: "assistant" }>;
 export type GrantEntry = Extract<Entry, { kind: "grant" }>;
+export type OutageEntry = Extract<Entry, { kind: "outage" }>;
 export type UserEntry = Extract<Entry, { kind: "user" }>;
 
 export interface StepsItem {
@@ -14,7 +15,8 @@ export interface StepsItem {
 export type TurnItem =
   | StepsItem
   | { kind: "reply"; key: string; entry: ReplyEntry }
-  | { kind: "grant"; key: string; entry: GrantEntry };
+  | { kind: "grant"; key: string; entry: GrantEntry }
+  | { kind: "outage"; key: string; entry: OutageEntry };
 
 export type Block =
   | { kind: "user"; key: string; entry: UserEntry }
@@ -56,7 +58,9 @@ export function groupTranscript(entries: Entry[]): Block[] {
       pushTool(agentItems(blocks, entry.key), entry);
     } else if (entry.kind === "grant") {
       agentItems(blocks, entry.key).push({ kind: "grant", key: entry.key, entry });
-    } else if (blocks.at(-1)?.kind === "agent" || !saysNothing(entry)) {
+    } else if (entry.kind === "outage") {
+      agentItems(blocks, entry.key).push({ kind: "outage", key: entry.key, entry });
+    } else if (!saysNothing(entry)) {
       agentItems(blocks, entry.key).push({ kind: "reply", key: entry.key, entry });
     }
   }

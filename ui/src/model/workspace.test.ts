@@ -1124,11 +1124,43 @@ describe("Workspace during a running turn", () => {
     await workspace.raiseCostCap();
     expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
+      about: "raiseCap",
       kind: "refused",
       reason: "budget",
     });
     expect(sentTexts()).toEqual([]);
     expect(workspace.draft).toBe("Continue");
+  });
+
+  it("asks the agent to go on after a raise when nothing is written, since the daemon restarts no turn", async () => {
+    onCommand = (argv) => {
+      if (argv[1] === "set-budget") {
+        listed = [raisedAndRunning];
+      }
+    };
+    await openCappedSession();
+    await workspace.raiseCostCap();
+    expect(sentTexts()).toEqual(["--text=Reprends le tour là où il s’est arrêté."]);
+  });
+
+  it("adds no message after a raise that leaves the session stopped", async () => {
+    await openCappedSession();
+    await workspace.raiseCostCap();
+    expect(commandCalls("set-budget")).toHaveLength(1);
+    expect(sentTexts()).toEqual([]);
+  });
+
+  it("adds no message after a raise when the daemon replays the ones it kept", async () => {
+    onCommand = (argv) => {
+      if (argv[1] === "set-budget") {
+        listed = [raisedAndRunning];
+      }
+    };
+    await openCappedSession();
+    workspace.waiting.messages = [{ id: "m1", text: "Et le test" }];
+    await workspace.raiseCostCap();
+    expect(commandCalls("set-budget")).toHaveLength(1);
+    expect(sentTexts()).toEqual([]);
   });
 
   it("archives the selected session by name and reads it as archived, with no notice", async () => {
@@ -1154,6 +1186,7 @@ describe("Workspace during a running turn", () => {
     await workspace.stopHere();
     expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
+      about: "stopHere",
       kind: "refused",
       reason: "turn busy",
     });
@@ -1166,6 +1199,7 @@ describe("Workspace during a running turn", () => {
     await workspace.stopHere();
     expect(workspace.sendNoticeFor(sessionName)).toEqual({
       session: sessionName,
+      about: "stopHere",
       kind: "failed",
       failure: unreachable.failure,
     });

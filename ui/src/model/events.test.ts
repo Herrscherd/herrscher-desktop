@@ -390,6 +390,22 @@ describe("step timing from the daemon", () => {
   });
 });
 
+describe("a turn stopped by the daemon", () => {
+  const paused = { t: "paused", reason: "cost", seq: 2, at_ms: 7000 };
+  const prompt = { t: "human", who: "alice", text: "fix it", seq: 1 };
+
+  it("dates the stop at the daemon instant", () => {
+    expect(fold([prompt, paused]).pausedAt).toBe(7000);
+  });
+
+  it.each([
+    ["a new prompt", { ...prompt, seq: 3 }],
+    ["a new step", { t: "status", text: "Read a.go", seq: 3 }],
+  ])("forgets the stop once %s arrives", (_, next) => {
+    expect(fold([prompt, paused, next]).pausedAt).toBeNull();
+  });
+});
+
 describe("human turn origin and instant", () => {
   it("keeps the instant and the origin of a human turn in its transcript entry", () => {
     const transcript = fold([

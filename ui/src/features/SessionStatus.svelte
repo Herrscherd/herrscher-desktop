@@ -1,7 +1,6 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
 import {
-  Chip,
   CircleAlert,
   CircleDashed,
   CirclePause,
@@ -64,9 +63,10 @@ const statusTitle = $derived(
 const restingText = $derived(restedRecently ? elapsedText : (restingLabel ?? elapsedText));
 const approvalWait = $derived(badge.kind === "awaiting" ? workspace.approvalWaitMs(session.name) : null);
 const ciFailed = $derived(pullRequestMarkOf(session, badge.kind === "awaiting")?.showsCiFailed ?? false);
+const capReached = $derived(badge.kind === "paused" && isCapPause(session));
 const working = $derived(busy || badge.kind === "working");
 const tone = $derived.by(() => {
-  if (ciFailed) {
+  if (ciFailed || capReached) {
     return "ci-failed";
   }
   if (badge.kind === "awaiting") {
@@ -96,11 +96,12 @@ const tone = $derived.by(() => {
     {#if elapsedText !== ""}
       <Text {size} {tone} truncate title={statusTitle}>{elapsedText}</Text>
     {/if}
+  {:else if capReached}
+    <Icon glyph={CircleAlert} size={12} strokeWidth={2} label={requesterText} title={statusTitle} />
+    <Text {size} {tone} truncate title={statusTitle}>{t("cap.badge")}</Text>
   {:else if badge.kind === "paused"}
     <Icon glyph={CirclePause} size={12} label={requesterText} title={statusTitle} />
-    {#if isCapPause(session)}
-      <Chip tone="warn" size="xs">{t("cap.badge")}</Chip>
-    {:else if elapsedText !== ""}
+    {#if elapsedText !== ""}
       <Text {size} {tone} truncate title={statusTitle}>{elapsedText}</Text>
     {/if}
   {:else if badge.kind === "unknown"}

@@ -8,8 +8,11 @@ import {
   pausedReasonLabel,
   raisedCostCap,
   spendOf,
+  stepsBeforeStop,
 } from "./cap";
+import type { Entry } from "./events";
 import type { Session, SessionUsage } from "./sessions";
+import { groupTranscript } from "./transcript";
 
 function sessionWith(
   usage: Partial<SessionUsage> | null,
@@ -134,20 +137,58 @@ describe("spendOf", () => {
 });
 
 describe("capActionsLocked", () => {
+  const idle = { raising: false, switching: false, stopping: false, offline: false };
+
   it("leaves the cap actions open when online and idle", () => {
-    expect(capActionsLocked({ raising: false, stopping: false, offline: false })).toBe(false);
+    expect(capActionsLocked(idle)).toBe(false);
   });
 
-  it("locks the cap actions while offline, since neither can reach the daemon", () => {
-    expect(capActionsLocked({ raising: false, stopping: false, offline: true })).toBe(true);
+  it.each(["raising", "switching", "stopping", "offline"] as const)(
+    "locks every cap action while %s",
+    (state) => {
+      expect(capActionsLocked({ ...idle, [state]: true })).toBe(true);
+    },
+  );
+});
+
+describe("stepsBeforeStop", () => {
+  const tool = (key: string): Entry => ({
+    kind: "tool",
+    key,
+    id: key,
+    tool: "Read",
+    detail: key,
+    label: key,
+    state: "succeeded",
+    error: "",
+    since: null,
+    endedAt: null,
+  });
+  const prompt = (key: string): Entry => ({
+    kind: "user",
+    key,
+    author: "alice",
+    text: "fix it",
+    at: null,
+    origin: null,
+    delegated: false,
+    from: null,
+    authorId: null,
   });
 
-  it("locks the cap actions while a raise is in flight", () => {
-    expect(capActionsLocked({ raising: true, stopping: false, offline: false })).toBe(true);
+  it("counts the steps of the stopped turn only", () => {
+    const blocks = groupTranscript([
+      prompt("u1"),
+      tool("t1"),
+      prompt("u2"),
+      tool("t2"),
+      tool("t3"),
+    ]);
+    expect(stepsBeforeStop(blocks)).toBe(2);
   });
 
-  it("locks the cap actions while a stop is in flight", () => {
-    expect(capActionsLocked({ raising: false, stopping: true, offline: false })).toBe(true);
+  it("counts no step for a turn stopped before its first one", () => {
+    expect(stepsBeforeStop(groupTranscript([prompt("u1"), tool("t1"), prompt("u2")]))).toBe(0);
   });
 });
 

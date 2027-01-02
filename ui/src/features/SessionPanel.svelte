@@ -23,7 +23,7 @@ import {
   Text,
   X,
 } from "../lib/ui";
-import { pausedReasonLabel } from "../model/cap";
+import { isCostPause, pausedReasonLabel } from "../model/cap";
 import { checkMarkOf, checkShownText } from "../model/checkLabel";
 import { formatDollars } from "../model/format";
 import { accountInUse } from "../model/health";
@@ -60,6 +60,7 @@ let { registry, workspace, session, onclose, overlay }: Props = $props();
 const { language, t } = useLocale();
 const vendorName = vendorNames();
 const usage = $derived(session.usage);
+const costCapped = $derived(isCostPause(session));
 const info = $derived(workspace.infoOf(session.name));
 const subagents = $derived(subagentThread(workspace.sessions, session.name, workspace.daemonNow));
 const lineage = $derived(lineageOf(workspace.sessions, session.name));
@@ -167,10 +168,10 @@ function dateTimeText(instant: number): string {
             <Field variant="flow" fid="session-cost" term={t("panel.cost")}>
               {#if usage.costCap > 0}
                 <Stack direction="row" align="center">
-                  <Text size="sm" numeric width="100%">
+                  <Text size="sm" tone={costCapped ? "err-soft" : "tx"} numeric width="100%">
                     {t("panel.costOf", { cost: formatDollars(usage.cost), cap: formatDollars(usage.costCap) })}
                   </Text>
-                  <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill="mu" />
+                  <Progress value={usage.cost / usage.costCap} label={t("panel.budget")} width={60} fill={costCapped ? "ci-failed" : "mu"} />
                 </Stack>
               {:else}
                 <Text size="sm" numeric>{formatDollars(usage.cost)}</Text>

@@ -16,6 +16,9 @@ const refusalTitles = {
   editWaiting: "composer.editWaitingRefused",
   sendWaitingNow: "composer.sendWaitingNowRefused",
   revoke: "grant.revokeRefused",
+  raiseCap: "cap.raiseRefused",
+  switchEngine: "cap.switchRefused",
+  stopHere: "cap.stopRefused",
 } as const satisfies Record<RefusedAction, string>;
 </script>
 

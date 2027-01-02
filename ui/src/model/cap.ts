@@ -1,5 +1,6 @@
 import type { MessageKey, Translate } from "../i18n";
 import type { Session } from "./sessions";
+import { type Block, stepCount } from "./transcript";
 
 export type CapKind = "cost" | "tokens" | "cohort";
 
@@ -30,10 +31,11 @@ export function isCostPause(session: Session): boolean {
 
 export function capActionsLocked(state: {
   raising: boolean;
+  switching: boolean;
   stopping: boolean;
   offline: boolean;
 }): boolean {
-  return state.raising || state.stopping || state.offline;
+  return state.raising || state.switching || state.stopping || state.offline;
 }
 
 export function raisedCostCap(costCap: number): number {
@@ -43,6 +45,11 @@ export function raisedCostCap(costCap: number): number {
 export function spendOf(session: Session): { cost: number; cap: number } | null {
   const usage = session.usage;
   return usage !== null && usage.costCap > 0 ? { cost: usage.cost, cap: usage.costCap } : null;
+}
+
+export function stepsBeforeStop(blocks: readonly Block[]): number {
+  const last = blocks.at(-1);
+  return last?.kind === "agent" ? stepCount(last.items) : 0;
 }
 
 const pausedReasonKeys = new Map<string, MessageKey>([

@@ -143,10 +143,8 @@ describe("header chip tone follows the sidebar tone of each status", () => {
     expect(look.tone).toBe(chipToneOf(statusTone("running")));
   });
 
-  it("paints a cap pause with the paused tone of the sidebar", () => {
-    expect(sessionLook(sessionWith("paused", "cost"), quiet).tone).toBe(
-      chipToneOf(statusTone("paused")),
-    );
+  it.each(["cost", "tokens", "cohort_cost"])("paints a %s cap pause as a failure", (reason) => {
+    expect(sessionLook(sessionWith("paused", reason), quiet).tone).toBe("err");
   });
 });
 

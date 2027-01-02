@@ -18,7 +18,8 @@ export type Tone =
   | "title-active"
   | "warn-soft"
   | "agent-soft"
-  | "info-soft";
+  | "info-soft"
+  | "err-soft";
 
 export type VerdictTone = "unreviewed" | "keep" | "maybe" | "reject";
 

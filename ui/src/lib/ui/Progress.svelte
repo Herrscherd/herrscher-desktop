@@ -3,7 +3,7 @@ interface Props {
   value: number | null;
   label: string;
   width?: number;
-  fill?: "auto" | "quiet" | "info" | "mu";
+  fill?: "auto" | "quiet" | "info" | "mu" | "ci-failed";
   decorative?: boolean;
   grow?: boolean;
   fluid?: boolean;
@@ -104,6 +104,10 @@ const tone = $derived(fill === "auto" || fill === "quiet" ? (pressure ?? restTon
 
   .fill[data-variant="err"] {
     background: var(--err);
+  }
+
+  .fill[data-variant="ci-failed"] {
+    background: var(--ci-failed);
   }
 
   .fill[data-variant="info"] {

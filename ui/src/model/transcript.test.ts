@@ -58,6 +58,26 @@ describe("groupTranscript", () => {
     expect(groupTranscript([{ ...empty, outcome: "failed" }])).toHaveLength(1);
   });
 
+  it("keeps an outage line between the steps it interrupted", () => {
+    const outage: Entry = {
+      kind: "outage",
+      key: "o1",
+      provider: "Anthropic",
+      code: 529,
+      at: 0,
+      attempt: 2,
+      lostMs: 8000,
+    };
+    expect(groupTranscript([user, tool("t1"), outage, tool("t2")])[1]).toMatchObject({
+      kind: "agent",
+      items: [
+        { kind: "steps", entries: [{ key: "t1" }] },
+        { kind: "outage", entry: { key: "o1" } },
+        { kind: "steps", entries: [{ key: "t2" }] },
+      ],
+    });
+  });
+
   it("keeps a user message in its own block", () => {
     expect(groupTranscript([user])).toEqual([{ kind: "user", key: "u1", entry: user }]);
   });

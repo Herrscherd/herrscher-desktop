@@ -38,6 +38,14 @@ export interface QuotedReply {
   text: string;
 }
 
+export interface ProviderOutage {
+  provider: string;
+  code: number;
+  at: number;
+  attempt: number;
+  lostMs: number | null;
+}
+
 export interface ToolMeasures {
   added?: number;
   removed?: number;
@@ -101,7 +109,7 @@ type Frame<T extends EventType, Payload extends object = object> = Envelope & {
 export type EventFrame =
   | Frame<"chunk", { text: string; table: ReplyTable | null; quote: QuotedReply | null }>
   | Frame<"thinking", { text: string }>
-  | Frame<"status", { text: string; toolCall: ToolCall | null }>
+  | Frame<"status", { text: string; toolCall: ToolCall | null; outage: ProviderOutage | null }>
   | Frame<"tool_done", { toolCall: ToolCall | null }>
   | Frame<"todos", { todos: TodoItem[] }>
   | Frame<"subagent", { subagent: Subagent | null }>
@@ -300,6 +308,20 @@ function quotedReplyOf(value: unknown): QuotedReply | null {
   return who === "" || text === "" ? null : { who, text };
 }
 
+function outageOf(value: unknown): ProviderOutage | null {
+  if (!isFields(value)) {
+    return null;
+  }
+  const provider = textOf(value.provider);
+  const code = integerOf(value.code);
+  const at = instantOf(value.at);
+  const attempt = integerOf(value.attempt);
+  if (provider === "" || code === null || at === null || attempt === null) {
+    return null;
+  }
+  return { provider, code, at, attempt, lostMs: integerOf(value.lost_ms) };
+}
+
 function subagentOf(value: unknown): Subagent | null {
   if (!isFields(value)) {
     return null;
@@ -374,7 +396,13 @@ function decodeKnown(t: EventType, envelope: Envelope, fields: Fields): EventFra
     case "thinking":
       return { ...envelope, t, text: textOf(fields.text) };
     case "status":
-      return { ...envelope, t, text: textOf(fields.text), toolCall: toolCallOf(fields.tool_call) };
+      return {
+        ...envelope,
+        t,
+        text: textOf(fields.text),
+        toolCall: toolCallOf(fields.tool_call),
+        outage: outageOf(fields.outage),
+      };
     case "tool_done":
       return { ...envelope, t, toolCall: toolCallOf(fields.tool_call) };
     case "todos":

@@ -162,13 +162,12 @@ const menuEntries = $derived.by<MenuAction[]>(() => {
         <AwaitingChip />
       {:else}
         {@const look = sessionLook(session, headerSignals)}
-        {@const chipText = (look.spin ? runningForText(session, workspace.daemonNow, t) : null) ?? t(look.short ?? look.label)}
-        {@const chipTitle = look.short === undefined ? undefined : t(look.label)}
+        {@const chipText = (look.spin ? runningForText(session, workspace.daemonNow, t) : null) ?? t(look.label)}
         <Stack direction="row" marginCss="0 0 0 var(--space-4)" minWidthCss="max-content">
           {#if look.spin}
-            <Chip tone={look.tone} icon={look.glyph} iconSize={11} spin title={chipTitle}>{chipText}</Chip>
+            <Chip tone={look.tone} icon={look.glyph} iconSize={11} spin>{chipText}</Chip>
           {:else}
-            <Chip tone={look.tone} title={chipTitle}>{chipText}</Chip>
+            <Chip tone={look.tone} icon={look.tone === "err" ? look.glyph : undefined} iconSize={11}>{chipText}</Chip>
           {/if}
         </Stack>
       {/if}

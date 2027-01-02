@@ -40,10 +40,11 @@ import {
 } from "./approval";
 import type { Attachments } from "./attachments.svelte";
 import { isDue } from "./cadence";
-import { raisedCostCap } from "./cap";
+import { isCapPause, raisedCostCap } from "./cap";
 import { ChannelDraft, type ChannelRefusal, type Undelivered } from "./channelDraft.svelte";
 import { DaemonClock } from "./clock.svelte";
 import { Draft } from "./draft.svelte";
+import { spareEngineOf, switchAndResumeCall } from "./engineSwitch";
 import {
   type ApprovalRisk,
   type DecodedEvent,
@@ -165,7 +166,14 @@ export type CreateOutcome =
   | { kind: "refused"; reason: string }
   | { kind: "failed"; failure: Failure };
 
-export type RefusedAction = "interrupt" | "editWaiting" | "sendWaitingNow" | "revoke";
+export type RefusedAction =
+  | "interrupt"
+  | "editWaiting"
+  | "sendWaitingNow"
+  | "revoke"
+  | "raiseCap"
+  | "switchEngine"
+  | "stopHere";
 
 export type SendNotice = { session: string; about?: RefusedAction } & (
   | { kind: "refused"; reason: string }
@@ -214,6 +222,13 @@ function keptDraft<Kept extends Draft>(
 const pause = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
+function withoutKey<Value>(
+  record: Readonly<Record<string, Value>>,
+  name: string,
+): Record<string, Value> {
+  return Object.fromEntries(Object.entries(record).filter(([key]) => key !== name));
+}
+
 export class Workspace {
   connection = $state<Connection>({ state: "checking" });
   everOnline = $state(false);
@@ -238,6 +253,8 @@ export class Workspace {
   #delivering = $state.raw<readonly HeldMessage[]>([]);
   #interrupting = $state.raw<ReadonlySet<string>>(new Set());
   raising = $state(false);
+  switching = $state(false);
+  #switchedEngines = $state.raw<Readonly<Record<string, string>>>({});
   stopping = $state(false);
   sendNotices = $state<Record<string, SendNotice>>({});
   mutedNotices = $state<readonly string[]>([]);
@@ -827,31 +844,70 @@ export class Workspace {
     }
     const lifetime = this.#lifetime;
     const cap = raisedCostCap(session.usage.costCap);
+    const daemonResumes = this.waiting.messages.length > 0;
     this.raising = true;
+    this.#clearSendNotice(session.name);
     try {
       const outcome = await reply(
         sessionSetBudget,
         { name: session.name, "cost-cap": cap },
         this.#language,
       );
-      if (!outcome.ok) {
-        this.#notify({ session: session.name, kind: "failed", failure: outcome.failure });
+      if (!this.#applied(session.name, outcome, "raiseCap") || this.#outlived(lifetime)) {
         return;
       }
-      if (outcome.reply.kind === "refused") {
-        this.#notify({ session: session.name, kind: "refused", reason: outcome.reply.reason });
-        return;
-      }
-      if (this.#outlived(lifetime)) {
-        return;
-      }
+      this.#switchedEngines = withoutKey(this.#switchedEngines, session.name);
       await this.refresh();
-      const draft = this.#draftOf(session.name);
-      if (draft.text.trim() !== "") {
-        await this.#submit({ session: session.name, ...draft.take() });
-      }
+      await this.#resumeStopped(session.name, daemonResumes);
     } finally {
       this.raising = false;
+    }
+  }
+
+  async #resumeStopped(name: string, daemonResumes: boolean) {
+    const draft = this.#draftOf(name);
+    if (draft.text.trim() !== "") {
+      await this.#submit({ session: name, ...draft.take() });
+      return;
+    }
+    const raised = this.sessions.find((session) => session.name === name);
+    if (daemonResumes || raised === undefined || isCapPause(raised) || !this.online) {
+      return;
+    }
+    const text = translator(this.#language)("cap.resumeMessage");
+    await this.#submit({ session: name, text, attached: [] });
+  }
+
+  get spareEngine(): string | null {
+    const session = this.selected;
+    return session === null || !this.waiting.switchesEngine
+      ? null
+      : spareEngineOf(this.usageLimits, session.agent);
+  }
+
+  switchedEngineOf(name: string): string | null {
+    return this.#switchedEngines[name] ?? null;
+  }
+
+  async resumeOnSpareEngine() {
+    const session = this.selected;
+    const vendor = this.spareEngine;
+    if (session === null || vendor === null || !this.online || this.switching) {
+      return;
+    }
+    const { name } = session;
+    const lifetime = this.#lifetime;
+    this.switching = true;
+    this.#clearSendNotice(name);
+    try {
+      const outcome = await sendCall(switchAndResumeCall(name, vendor), this.#language);
+      if (!this.#applied(name, outcome, "switchEngine") || this.#outlived(lifetime)) {
+        return;
+      }
+      this.#switchedEngines = { ...this.#switchedEngines, [name]: vendor };
+      await this.refresh();
+    } finally {
+      this.switching = false;
     }
   }
 
@@ -862,17 +918,10 @@ export class Workspace {
     }
     const lifetime = this.#lifetime;
     this.stopping = true;
+    this.#clearSendNotice(session.name);
     try {
       const outcome = await reply(sessionArchive, { name: session.name }, this.#language);
-      if (!outcome.ok) {
-        this.#notify({ session: session.name, kind: "failed", failure: outcome.failure });
-        return;
-      }
-      if (outcome.reply.kind === "refused") {
-        this.#notify({ session: session.name, kind: "refused", reason: outcome.reply.reason });
-        return;
-      }
-      if (this.#outlived(lifetime)) {
+      if (!this.#applied(session.name, outcome, "stopHere") || this.#outlived(lifetime)) {
         return;
       }
       await this.refresh();

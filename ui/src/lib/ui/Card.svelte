@@ -99,6 +99,10 @@ const group = $derived(label === undefined ? {} : { role: "group", "aria-label":
     border-color: var(--err-edge);
   }
 
+  .card.washed[data-variant="err"] {
+    background: linear-gradient(180deg, var(--err-faint), transparent 60%), var(--card);
+  }
+
   .head {
     height: 38px;
     padding: 0 var(--space-10) 0 var(--space-14);

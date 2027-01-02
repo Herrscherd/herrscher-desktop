@@ -3,13 +3,16 @@ import type { Snippet } from "svelte";
 
 interface Props {
   size?: "md" | "sm";
+  tone?: "err-soft" | undefined;
+  truncate?: boolean;
+  title?: string | undefined;
   children: Snippet;
 }
 
-let { size = "md", children }: Props = $props();
+let { size = "md", tone = undefined, truncate = false, title = undefined, children }: Props = $props();
 </script>
 
-<code class="code" data-size={size}>{@render children()}</code>
+<code class="code" class:truncate data-size={size} data-tone={tone} {title}>{@render children()}</code>
 
 <style>
   .code {
@@ -19,6 +22,17 @@ let { size = "md", children }: Props = $props();
     border-radius: 4px;
     background: var(--code);
     color: var(--tx);
+  }
+
+  .code[data-tone="err-soft"] {
+    color: var(--err-soft);
+  }
+
+  .code.truncate {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .code[data-size="sm"] {

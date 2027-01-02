@@ -40,11 +40,13 @@ import {
   type TurnItem,
 } from "../model/transcript";
 import { shortVendorNames } from "../model/vendors";
+import OutageLine from "./OutageLine.svelte";
 import ReplyTable from "./ReplyTable.svelte";
 import RichRuns from "./RichRuns.svelte";
 import ToolOutcome from "./ToolOutcome.svelte";
+import ToolPlaces from "./ToolPlaces.svelte";
 import ToolSentence from "./ToolSentence.svelte";
-import { foldedCount, foldedKey, stepGlyph, toolDoneTone, toolFolds } from "./toolLook";
+import { foldedCount, foldedKey, runPlaces, stepGlyph, toolDoneTone, toolFolds } from "./toolLook";
 
 interface Props {
   agent: string;
@@ -193,9 +195,11 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
       {#snippet aside()}{elapsedOf(entry)}{/snippet}
     </Step>
   {:else if entry.state === "failed"}
-    <Step glyph={CircleX} tone="err">
+    <Step glyph={CircleX} tone="ci-failed" failed>
       <ToolSentence tool={entry} running={false} />
-      {#snippet aside()}{entry.error}{/snippet}
+      {#snippet aside()}
+        {#if entry.error !== ""}<Code tone="err-soft" truncate title={entry.error}>{entry.error}</Code>{/if}
+      {/snippet}
     </Step>
   {:else}
     <Step glyph={stepGlyph(entry.tool)} tone={toolDoneTone(entry.tool)}>
@@ -213,6 +217,7 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
       {#each stepRuns(item.entries, toolFolds) as run (run.key)}
         {@const folded = foldedCount(run)}
         {@const [first] = run.entries}
+        {@const places = runPlaces(run)}
         {#if folded !== null && first !== undefined}
           {@const open = openRuns.has(run.key)}
           <Step
@@ -221,9 +226,14 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
             expanded={open}
             onclick={() => toggleRun(run.key)}
           >
-            {t(foldedKey(folded, threadCountAfter(item.key)), { count: folded.count })}
-            {#if folded.look.names}
-              <Code>{run.subjects.at(-1)}</Code>
+            {#if folded.look.placesKey !== undefined && places.length > 0}
+              {t(folded.look.placesKey, { count: folded.count })}
+              <ToolPlaces paths={places} />
+            {:else}
+              {t(foldedKey(folded, threadCountAfter(item.key)), { count: folded.count })}
+              {#if folded.look.names}
+                <Code>{run.subjects.at(-1)}</Code>
+              {/if}
             {/if}
           </Step>
           {#if open}
@@ -295,6 +305,8 @@ function isLastText(blocks: ReplyBlock[], index: number): boolean {
       {@render afterSteps?.(item.key)}
     {:else if item.kind === "grant"}
       {@render grantRow?.(item.entry)}
+    {:else if item.kind === "outage"}
+      <OutageLine outage={item.entry} />
     {:else}
       {@render replyBody(item)}
     {/if}

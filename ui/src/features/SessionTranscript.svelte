@@ -25,7 +25,7 @@ import {
   Unplug,
   WifiOff,
 } from "../lib/ui";
-import { capKindOf, spendOf } from "../model/cap";
+import { capKindOf, spendOf, stepsBeforeStop } from "../model/cap";
 import { agentPaints } from "../model/channel";
 import { Dictation, speechRecognizerOf, withHeard } from "../model/dictation.svelte";
 import { isTurnRunning } from "../model/events";
@@ -151,7 +151,7 @@ const capKind = $derived(capKindOf(session));
 const capSpend = $derived(capKind === "cost" ? spendOf(session) : null);
 const hostMissing = $derived(isHostMissing(session.host, workspace.hostRows));
 const sessionHost = $derived(workspace.hostRows.find((host) => hostValueOf(host) === session.host));
-const composerBusy = $derived(workspace.sending || workspace.raising || workspace.stopping);
+const composerBusy = $derived(workspace.sending || workspace.raising || workspace.switching || workspace.stopping);
 const brand = $derived(registry.brandMark(session.agent));
 const composerPlaceholder = $derived.by(() => {
   if (archived) {
@@ -317,11 +317,18 @@ $effect(() => {
         <CapCard
           kind={capKind}
           spend={capSpend}
-          hasDraft={workspace.draft.trim() !== ""}
+          inWorktree={session.worktree !== ""}
+          step={stepsBeforeStop(blocks)}
+          stoppedAt={transcript.pausedAt}
+          spareEngine={workspace.spareEngine}
+          spareEngineMark={workspace.spareEngine === null ? null : registry.brandMark(workspace.spareEngine)}
+          switchedEngine={workspace.switchedEngineOf(session.name)}
           raising={workspace.raising}
+          switching={workspace.switching}
           stopping={workspace.stopping}
           {offline}
           onraise={() => workspace.raiseCostCap()}
+          onswitch={() => workspace.resumeOnSpareEngine()}
           onstop={() => workspace.stopHere()}
         />
       {/if}
