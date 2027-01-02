@@ -122,4 +122,14 @@ let { glyph, tone = "di", spin = false, active = false, failed = false, aside, e
   .active .aside {
     color: var(--info-soft);
   }
+
+  @media (max-width: 560px) {
+    .failed .label {
+      white-space: normal;
+    }
+
+    .failed .aside {
+      max-width: 50%;
+    }
+  }
 </style>

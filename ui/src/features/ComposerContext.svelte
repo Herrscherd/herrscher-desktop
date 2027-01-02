@@ -54,7 +54,7 @@ const summary = $derived.by(() => {
         <Icon glyph={Bot} size={13} tone="agent-soft" />
         <Text size="sm" tone="agent-soft" wrap="nowrap">{countLabel}</Text>
       </Stack>
-      <Text size="sm" tone="di" truncate narrow={tellsStop ? "below" : undefined} grow>{summary}</Text>
+      <Text size="sm" tone="di" truncate narrow={tellsStop ? "line" : undefined} grow>{summary}</Text>
     {:else}
       <Spacer />
     {/if}

@@ -444,9 +444,14 @@ function capCard(page: Page, title = "Plafond de la session atteint") {
 }
 
 async function keepsWhole(text: Locator) {
-  const cut = await text.evaluate(
-    (element) => element.clientWidth === 0 || element.scrollWidth > element.clientWidth,
-  );
+  await text.waitFor({ state: "visible" });
+  const cut = await text.evaluate((element) => {
+    let box: Element | null = element;
+    while (box !== null && getComputedStyle(box).display === "inline") {
+      box = box.parentElement;
+    }
+    return box === null || box.scrollWidth > box.clientWidth;
+  });
   if (cut) {
     throw new Error(`${text} est coupé`);
   }
@@ -558,6 +563,7 @@ const journeys: Journey[] = [
       for (const name of [raiseLabel, switchLabel, stopLabel, "Envoyer"]) {
         await keepsInView(page, name);
       }
+      await keepsWhole(page.getByText("Tests du schéma, 2 échecs sur 20", { exact: true }));
       await keepsWhole(page.getByText(/^Anthropic a répondu 529/));
       await keepsWhole(
         page.getByText("arrêtés avec le tour, reprennent avec lui", { exact: true }),

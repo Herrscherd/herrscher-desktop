@@ -14,7 +14,7 @@ interface Props extends Fidable {
   italic?: boolean;
   numeric?: boolean;
   truncate?: boolean;
-  narrow?: "wrap" | "below" | undefined;
+  narrow?: "wrap" | "line" | undefined;
   dense?: boolean;
   grow?: boolean;
   width?: string | undefined;
@@ -271,8 +271,7 @@ let {
       overflow: visible;
     }
 
-    .text[data-narrow="below"] {
-      order: 1;
+    .text[data-narrow="line"] {
       flex-basis: 100%;
     }
   }
