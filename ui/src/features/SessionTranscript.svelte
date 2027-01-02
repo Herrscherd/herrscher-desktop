@@ -321,7 +321,6 @@ $effect(() => {
           step={stepsBeforeStop(blocks)}
           stoppedAt={transcript.pausedAt}
           spareEngine={workspace.spareEngine}
-          spareEngineMark={workspace.spareEngine === null ? null : registry.brandMark(workspace.spareEngine)}
           switchedEngine={workspace.switchedEngineOf(session.name)}
           raising={workspace.raising}
           switching={workspace.switching}

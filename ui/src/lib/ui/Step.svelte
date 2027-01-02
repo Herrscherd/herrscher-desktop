@@ -116,6 +116,7 @@ let { glyph, tone = "di", spin = false, active = false, failed = false, aside, e
   .failed .aside {
     flex: 0 1 auto;
     min-width: 0;
+    padding-bottom: var(--space-2);
   }
 
   .active .aside {

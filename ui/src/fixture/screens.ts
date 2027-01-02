@@ -3327,7 +3327,10 @@ const costCappedReplies: Record<string, string> = {
   "approve list --json": JSON.stringify(
     threadApprovals.filter(({ id }) => id === "approbation-roblox"),
   ),
-  "usage --json": JSON.stringify(sparedEngineLimits),
+  "usage --range=24h --json": JSON.stringify({
+    ...fleetUsage,
+    ...sparedEngineLimits,
+  }),
   "account list --json": JSON.stringify([
     ...accountRows,
     { vendor: "codex", name: codexAccount, default: true, state: "connected", login: "" },

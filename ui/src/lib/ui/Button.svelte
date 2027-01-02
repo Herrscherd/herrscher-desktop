@@ -202,11 +202,11 @@ const descriptionId = `${uid}-description`;
     line-height: var(--lh-17-4);
   }
 
-  .button:is([data-size="md"], [data-size="sm"]) > :global(:is(.icon, .mark):first-child) {
+  .button:is([data-size="md"], [data-size="sm"]) > :global(:is(.icon, .mark, .ink):first-child) {
     margin-left: var(--tight-inset);
   }
 
-  .button:is([data-size="md"], [data-size="sm"]) > :global(:is(.icon, .mark):nth-last-child(1 of :not([hidden]))) {
+  .button:is([data-size="md"], [data-size="sm"]) > :global(:is(.icon, .mark, .ink):nth-last-child(1 of :not([hidden]))) {
     margin-right: var(--tight-inset);
   }
 
@@ -323,7 +323,7 @@ const descriptionId = `${uid}-description`;
     border-radius: 2px;
   }
 
-  .button[data-variant="plain"]:is([data-size="md"], [data-size="sm"]) > :global(:is(.icon, .mark):nth-last-child(1 of :not([hidden]))) {
+  .button[data-variant="plain"]:is([data-size="md"], [data-size="sm"]) > :global(:is(.icon, .mark, .ink):nth-last-child(1 of :not([hidden]))) {
     margin-right: 0;
   }
 

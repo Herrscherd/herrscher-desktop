@@ -1,10 +1,11 @@
 <script lang="ts">
 import { useLocale } from "../i18n/context";
-import { Button, Card, CircleAlert, Gauge, Icon, LiveStatus, LogoTile, Progress, Spacer, Stack, SvgMark, Text } from "../lib/ui";
+import { Button, Card, CircleAlert, Gauge, Icon, LiveStatus, LogoTile, Progress, Spacer, Stack, Text } from "../lib/ui";
 import { type CapKind, capActionsLocked, raisedCostCap } from "../model/cap";
 import { formatDollars } from "../model/format";
 import { clockOfDay } from "../model/time";
 import { shortVendorNames } from "../model/vendors";
+import BrandMark from "./BrandMark.svelte";
 import { capTitle, stoppedSentence } from "./capWords";
 
 interface Spend {
@@ -19,7 +20,6 @@ interface Props {
   step: number;
   stoppedAt: number | null;
   spareEngine: string | null;
-  spareEngineMark: string | null;
   switchedEngine: string | null;
   raising: boolean;
   switching: boolean;
@@ -37,7 +37,6 @@ let {
   step,
   stoppedAt,
   spareEngine,
-  spareEngineMark,
   switchedEngine,
   raising,
   switching,
@@ -99,7 +98,7 @@ const switchedText = $derived(
     {/if}
     {#if spareEngine !== null && switchedEngine === null}
       <Button variant="secondary" size="sm" disabled={locked} {blocked} onclick={onswitch}>
-        {#if spareEngineMark !== null}<SvgMark svg={spareEngineMark} size={12} />{/if}
+        <BrandMark name={spareEngine} size="logo" />
         {t("cap.resumeOn", { engine: engineName(spareEngine) })}
       </Button>
     {/if}
